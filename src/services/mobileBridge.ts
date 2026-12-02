@@ -633,6 +633,20 @@ export function detectMobileDeviceName(): string {
 export async function acquireMobileMedia(
   facing: MobileCameraFacing = 'user'
 ): Promise<MediaStream> {
+  if (
+    typeof navigator === 'undefined' ||
+    !navigator.mediaDevices ||
+    typeof navigator.mediaDevices.getUserMedia !== 'function'
+  ) {
+    const err = new Error(
+      'This browser view does not allow camera access. Open this link in Chrome or Safari.'
+    );
+    err.name = 'UnsupportedBrowserError';
+    throw err;
+  }
+
+  let primaryError: unknown = null;
+
   try {
     return await navigator.mediaDevices.getUserMedia({
       video: {
@@ -647,18 +661,45 @@ export async function acquireMobileMedia(
         autoGainControl: true,
       },
     });
+  } catch (err) {
+    primaryError = err;
+  }
+
+  try {
+    return await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: facing },
+      audio: true,
+    });
   } catch {
-    try {
-      return await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: facing },
-        audio: true,
-      });
-    } catch {
-      return await navigator.mediaDevices.getUserMedia({
-        video: true,
-        audio: true,
-      });
-    }
+    // continue fallback chain
+  }
+
+  try {
+    return await navigator.mediaDevices.getUserMedia({
+      video: true,
+      audio: true,
+    });
+  } catch {
+    // continue fallback chain
+  }
+
+  // Fallback: if microphone permission/hardware failed, still allow camera-only pairing
+  try {
+    return await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: facing } },
+      audio: false,
+    });
+  } catch {
+    // continue fallback chain
+  }
+
+  try {
+    return await navigator.mediaDevices.getUserMedia({
+      video: true,
+      audio: false,
+    });
+  } catch (videoOnlyErr) {
+    throw primaryError || videoOnlyErr;
   }
 }
 

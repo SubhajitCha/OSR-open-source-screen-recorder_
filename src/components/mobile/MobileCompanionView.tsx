@@ -194,10 +194,38 @@ export const MobileCompanionView: React.FC<MobileCompanionViewProps> = ({
       try {
         stream = await acquireMobileMedia('user');
       } catch (err: unknown) {
-        const msg =
-          err instanceof Error && err.name === 'NotAllowedError'
-            ? 'Camera & microphone permission is required. Tap Allow when prompted.'
-            : 'Could not access your phone camera or microphone.';
+        const errName = err instanceof Error ? err.name : '';
+        const host = typeof window !== 'undefined' ? window.location.hostname : 'this site';
+        let msg = 'Could not access your phone camera or microphone.';
+
+        if (errName === 'UnsupportedBrowserError') {
+          msg =
+            'Camera access is unavailable in this in-app browser. Open this link in Chrome or Safari instead.';
+        } else if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError') {
+          let isPermanentlyBlocked = false;
+          try {
+            if (navigator.permissions?.query) {
+              const camPerm = await navigator.permissions.query({
+                name: 'camera' as PermissionName,
+              });
+              if (camPerm.state === 'denied') {
+                isPermanentlyBlocked = true;
+              }
+            }
+          } catch {
+            // Safari does not support camera in permissions.query
+          }
+
+          msg = isPermanentlyBlocked
+            ? `Camera permission is blocked for ${host}. Tap the lock/settings icon in your address bar → Permissions → Allow Camera & Mic, then reload.`
+            : `Camera permission was denied for ${host}. Tap Allow when prompted, or enable Camera & Mic in your browser's site settings for ${host}.`;
+        } else if (errName === 'NotReadableError' || errName === 'TrackStartError') {
+          msg =
+            'Your phone camera is currently in use by another app (like a QR scanner). Close it and tap Retry.';
+        } else if (errName === 'NotFoundError' || errName === 'DevicesNotFoundError') {
+          msg = 'No camera was detected on this device.';
+        }
+
         setErrorMessage(msg);
         setStage('ready_to_pair');
         return;
@@ -508,6 +536,20 @@ export const MobileCompanionView: React.FC<MobileCompanionViewProps> = ({
               Start Camera & Connect
             </button>
           </form>
+        )}
+
+        {stage === 'acquiring_media' && (
+          <div className="w-full max-w-sm p-6 rounded-3xl bg-zinc-900/90 backdrop-blur-xl border border-white/15 shadow-2xl space-y-3 text-center">
+            <div className="w-12 h-12 rounded-2xl bg-[#8DB355]/15 border border-[#8DB355]/30 text-[#a2c86b] flex items-center justify-center mx-auto">
+              <Camera01Icon className="w-6 h-6 animate-pulse" />
+            </div>
+            <div>
+              <h1 className="text-lg font-bold">Starting Camera...</h1>
+              <p className="text-xs text-zinc-300 mt-1 leading-relaxed">
+                Tap Allow if your browser asks for camera and microphone permission.
+              </p>
+            </div>
+          </div>
         )}
 
         {(stage === 'ready_to_pair' || stage === 'error' || stage === 'disconnected') && (

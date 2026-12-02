@@ -109,7 +109,7 @@ export const ModeSelectionScreen: React.FC<ModeSelectionScreenProps> = ({
         <div className="relative z-10 max-w-5xl w-full flex flex-col items-center text-center space-y-8">
           {/* Minimal Header */}
           <div className="space-y-2.5 max-w-xl flex flex-col items-center">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#6b8e36] dark:text-[#8DB355]">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
               {t.hero.title}
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-zinc-400">

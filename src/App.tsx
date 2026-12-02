@@ -1189,6 +1189,10 @@ export default function App() {
         size: 'medium',
         borderWidth: 2,
         borderColor: 'rgba(255, 255, 255, 0.3)',
+        customX: undefined,
+        customY: undefined,
+        customWidth: undefined,
+        customHeight: undefined,
       }));
     }
     if (recorderEngineRef.current) {
@@ -1677,7 +1681,17 @@ export default function App() {
             pipConfig={pipConfig}
             onUpdatePipConfig={(updates) => {
               setPipConfig((prev) => {
-                const next = { ...prev, ...updates };
+                const shouldResetCustomDimensions =
+                  (updates.shape !== undefined || updates.size !== undefined) &&
+                  updates.customWidth === undefined &&
+                  updates.customHeight === undefined;
+                const next: PipConfig = {
+                  ...prev,
+                  ...updates,
+                  ...(shouldResetCustomDimensions
+                    ? { customWidth: undefined, customHeight: undefined }
+                    : {}),
+                };
                 recorderEngineRef.current?.updatePipConfig(next);
                 return next;
               });

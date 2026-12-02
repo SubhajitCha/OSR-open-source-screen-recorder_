@@ -275,7 +275,13 @@ export const CameraPopover: React.FC<CameraPopoverProps> = ({
               <button
                 key={shape.id}
                 type="button"
-                onClick={() => onUpdatePipConfig({ shape: shape.id as PipConfig['shape'] })}
+                onClick={() =>
+                  onUpdatePipConfig({
+                    shape: shape.id as PipConfig['shape'],
+                    customWidth: undefined,
+                    customHeight: undefined,
+                  })
+                }
                 className={`py-1.5 px-1 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1 transition-all cursor-pointer border ${
                   pipConfig.shape === shape.id
                     ? 'bg-slate-800 dark:bg-[#31394D] text-white border-slate-800 dark:border-white/25 shadow-xs'
@@ -309,7 +315,13 @@ export const CameraPopover: React.FC<CameraPopoverProps> = ({
               <button
                 key={sz}
                 type="button"
-                onClick={() => onUpdatePipConfig({ size: sz })}
+                onClick={() =>
+                  onUpdatePipConfig({
+                    size: sz,
+                    customWidth: undefined,
+                    customHeight: undefined,
+                  })
+                }
                 className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase transition-all cursor-pointer border ${
                   pipConfig.size === sz
                     ? 'bg-slate-800 dark:bg-[#31394D] text-white border-slate-800 dark:border-white/25 shadow-xs'

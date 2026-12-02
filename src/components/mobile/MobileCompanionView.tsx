@@ -49,11 +49,19 @@ export const MobileCompanionView: React.FC<MobileCompanionViewProps> = ({
   const callRef = useRef<MediaConnection | null>(null);
   const dataConnRef = useRef<DataConnection | null>(null);
   const wakeLockRef = useRef<WakeLockSentinel | null>(null);
+  const connectTimeoutRef = useRef<number | null>(null);
   const micMutedRef = useRef<boolean>(false);
   const camMutedRef = useRef<boolean>(false);
   const stageRef = useRef<CompanionStage>(stage);
   stageRef.current = stage;
   const isMountedRef = useRef<boolean>(true);
+
+  const clearConnectTimeout = useCallback(() => {
+    if (connectTimeoutRef.current !== null) {
+      window.clearTimeout(connectTimeoutRef.current);
+      connectTimeoutRef.current = null;
+    }
+  }, []);
 
   const releaseWakeLock = useCallback(() => {
     if (wakeLockRef.current) {
@@ -89,6 +97,7 @@ export const MobileCompanionView: React.FC<MobileCompanionViewProps> = ({
 
   const teardownConnection = useCallback(
     (notifyHost = true) => {
+      clearConnectTimeout();
       if (notifyHost && dataConnRef.current && dataConnRef.current.open) {
         try {
           dataConnRef.current.send({ type: 'bye' } satisfies BridgeControlMessage);
@@ -115,7 +124,7 @@ export const MobileCompanionView: React.FC<MobileCompanionViewProps> = ({
       releaseWakeLock();
       stopLocalMedia();
     },
-    [releaseWakeLock, stopLocalMedia]
+    [clearConnectTimeout, releaseWakeLock, stopLocalMedia]
   );
 
   const sendStatusToHost = useCallback(() => {
@@ -219,15 +228,33 @@ export const MobileCompanionView: React.FC<MobileCompanionViewProps> = ({
       peerRef.current = peer;
       const hostId = getHostPeerId(cleanCode);
 
+      clearConnectTimeout();
+      connectTimeoutRef.current = window.setTimeout(() => {
+        connectTimeoutRef.current = null;
+        if (isMountedRef.current && peerRef.current === peer && stageRef.current === 'connecting') {
+          teardownConnection(false);
+          setErrorMessage(
+            'Timed out connecting to Desktop studio. Check that the QR modal is open and your network allows peer-to-peer WebRTC.'
+          );
+          setStage('error');
+        }
+      }, 15000);
+
+      const markConnected = () => {
+        if (!isMountedRef.current || peerRef.current !== peer) return;
+        clearConnectTimeout();
+        setStage('connected');
+      };
+
       peer.on('open', () => {
-        if (!isMountedRef.current) return;
+        if (!isMountedRef.current || peerRef.current !== peer) return;
 
         // 1. Open DataChannel for handshake & remote mute control
         const conn = peer.connect(hostId, { reliable: true });
         dataConnRef.current = conn;
 
         conn.on('open', () => {
-          if (!isMountedRef.current) return;
+          if (!isMountedRef.current || dataConnRef.current !== conn) return;
           const helloMsg: BridgeControlMessage = {
             type: 'hello',
             deviceName: detectMobileDeviceName(),
@@ -242,18 +269,14 @@ export const MobileCompanionView: React.FC<MobileCompanionViewProps> = ({
             camMuted: camMutedRef.current,
           };
           conn.send(helloMsg);
-
-          setTimeout(() => {
-            if (isMountedRef.current && callRef.current) {
-              setStage((prev) => (prev === 'connecting' ? 'connected' : prev));
-            }
-          }, 600);
         });
 
         conn.on('data', (raw) => {
           const msg = raw as BridgeControlMessage;
           if (!msg || typeof msg !== 'object') return;
-          if (msg.type === 'toggle-mic') {
+          if (msg.type === 'stream-ready') {
+            markConnected();
+          } else if (msg.type === 'toggle-mic') {
             toggleMic(msg.muted);
           } else if (msg.type === 'toggle-cam') {
             toggleCam(msg.muted);
@@ -264,9 +287,17 @@ export const MobileCompanionView: React.FC<MobileCompanionViewProps> = ({
         });
 
         conn.on('close', () => {
-          if (isMountedRef.current && stageRef.current !== 'disconnected') {
+          if (isMountedRef.current && dataConnRef.current === conn && stageRef.current === 'connected') {
             teardownConnection(false);
             setStage('disconnected');
+          }
+        });
+
+        conn.on('error', () => {
+          if (isMountedRef.current && dataConnRef.current === conn && stageRef.current === 'connected') {
+            teardownConnection(false);
+            setErrorMessage('Connection to desktop studio was interrupted.');
+            setStage('error');
           }
         });
 
@@ -278,23 +309,21 @@ export const MobileCompanionView: React.FC<MobileCompanionViewProps> = ({
         const pc = call.peerConnection;
         if (pc) {
           const checkConnected = () => {
+            if (!isMountedRef.current || callRef.current !== call) return;
             if (
               pc.iceConnectionState === 'connected' ||
               pc.iceConnectionState === 'completed' ||
               pc.connectionState === 'connected'
             ) {
-              if (isMountedRef.current) {
-                setStage('connected');
-              }
+              markConnected();
             } else if (
               pc.iceConnectionState === 'failed' ||
               pc.iceConnectionState === 'closed' ||
               pc.connectionState === 'failed'
             ) {
-              if (isMountedRef.current) {
-                setErrorMessage('Could not reach Desktop studio. Ensure both devices are online.');
-                setStage('error');
-              }
+              clearConnectTimeout();
+              setErrorMessage('Could not reach Desktop studio. Ensure both devices are online.');
+              setStage('error');
             }
           };
           pc.addEventListener('iceconnectionstatechange', checkConnected);
@@ -302,14 +331,15 @@ export const MobileCompanionView: React.FC<MobileCompanionViewProps> = ({
         }
 
         call.on('close', () => {
-          if (isMountedRef.current) {
+          if (isMountedRef.current && callRef.current === call) {
             teardownConnection(false);
             setStage('disconnected');
           }
         });
 
         call.on('error', (err) => {
-          if (isMountedRef.current) {
+          if (isMountedRef.current && callRef.current === call) {
+            clearConnectTimeout();
             setErrorMessage(err?.message || 'Media call failed');
             setStage('error');
           }
@@ -317,7 +347,21 @@ export const MobileCompanionView: React.FC<MobileCompanionViewProps> = ({
       });
 
       peer.on('error', (err: Error & { type?: string }) => {
-        if (!isMountedRef.current) return;
+        if (!isMountedRef.current || peerRef.current !== peer) return;
+
+        // Once P2P media is active, a transient signaling server drop does not interrupt the stream
+        const isTransientSignalingError =
+          err?.type === 'network' ||
+          err?.type === 'disconnected' ||
+          err?.type === 'socket-error' ||
+          err?.type === 'socket-closed' ||
+          err?.type === 'server-error';
+
+        if (isTransientSignalingError && stageRef.current === 'connected') {
+          return;
+        }
+
+        clearConnectTimeout();
         const msg =
           err?.type === 'peer-unavailable'
             ? `Studio code "${cleanCode}" was not found. Make sure the QR modal is open on your computer.`
@@ -326,7 +370,7 @@ export const MobileCompanionView: React.FC<MobileCompanionViewProps> = ({
         setStage('error');
       });
     },
-    [requestWakeLock, teardownConnection, toggleCam, toggleMic]
+    [clearConnectTimeout, requestWakeLock, teardownConnection, toggleCam, toggleMic]
   );
 
   // Auto-start when opened via QR code (?pair=XXXXXX)

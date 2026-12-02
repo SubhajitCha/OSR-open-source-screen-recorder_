@@ -13,6 +13,7 @@ const ICE_SERVERS: RTCIceServer[] = [
   { urls: 'stun:stun2.l.google.com:19302' },
   { urls: 'stun:stun3.l.google.com:19302' },
   { urls: 'stun:stun4.l.google.com:19302' },
+  { urls: 'stun:stun.cloudflare.com:3478' },
 ];
 
 export function generateRoomCode(length = 6): string {
@@ -54,6 +55,7 @@ export type BridgeControlMessage =
       micMuted?: boolean;
       camMuted?: boolean;
     }
+  | { type: 'stream-ready' }
   | { type: 'switch-camera'; facing: MobileCameraFacing }
   | { type: 'toggle-mic'; muted: boolean }
   | { type: 'toggle-cam'; muted: boolean }
@@ -94,6 +96,11 @@ export class MobileHostSession {
   };
   private isDestroyed = false;
   private heartbeatInterval: number | null = null;
+  private reconnectTimer: number | null = null;
+  private streamReadyTimer: number | null = null;
+  private iceDisconnectTimer: number | null = null;
+  private reconnectAttempts = 0;
+  private readonly maxReconnectAttempts = 5;
   private idRetryCount = 0;
 
   constructor(private callbacks: MobileHostCallbacks) {}
@@ -157,6 +164,7 @@ export class MobileHostSession {
   public start(): string {
     this.isDestroyed = false;
     this.idRetryCount = 0;
+    this.reconnectAttempts = 0;
     this.initPeer();
     return this.roomCode;
   }
@@ -165,6 +173,7 @@ export class MobileHostSession {
     this.cleanupConnections();
     this.roomCode = generateRoomCode();
     this.idRetryCount = 0;
+    this.reconnectAttempts = 0;
     this.initPeer();
     return this.roomCode;
   }
@@ -172,6 +181,55 @@ export class MobileHostSession {
   private setStatus(next: MobileConnectionStatus, errorMessage?: string): void {
     this.status = next;
     this.callbacks.onStatusChange(next, this.roomCode, errorMessage);
+  }
+
+  private clearReconnectTimer(): void {
+    if (this.reconnectTimer !== null) {
+      window.clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+  }
+
+  private clearStreamReadyTimer(): void {
+    if (this.streamReadyTimer !== null) {
+      window.clearTimeout(this.streamReadyTimer);
+      this.streamReadyTimer = null;
+    }
+  }
+
+  private clearIceDisconnectTimer(): void {
+    if (this.iceDisconnectTimer !== null) {
+      window.clearTimeout(this.iceDisconnectTimer);
+      this.iceDisconnectTimer = null;
+    }
+  }
+
+  private scheduleSignalingReconnect(): void {
+    if (this.isDestroyed || !this.peer || this.peer.destroyed) return;
+    if (this.reconnectTimer !== null) return;
+
+    if (this.reconnectAttempts >= this.maxReconnectAttempts) {
+      // Only surface a signaling error if we are not already actively streaming P2P
+      if (this.status !== 'connected') {
+        this.setStatus('error', 'Lost connection to signaling server. Click Retry to reconnect.');
+      }
+      return;
+    }
+
+    const delayMs = Math.min(1500 * Math.pow(1.8, this.reconnectAttempts), 12000);
+    this.reconnectAttempts++;
+
+    this.reconnectTimer = window.setTimeout(() => {
+      this.reconnectTimer = null;
+      if (this.isDestroyed || !this.peer || this.peer.destroyed) return;
+      if (this.peer.disconnected) {
+        try {
+          this.peer.reconnect();
+        } catch {
+          // Ignore synchronous reconnect errors; next error/retry will handle
+        }
+      }
+    }, delayMs);
   }
 
   private initPeer(): void {
@@ -182,7 +240,8 @@ export class MobileHostSession {
     const peerId = getHostPeerId(this.roomCode);
 
     const peer = new Peer(peerId, {
-      debug: 1,
+      debug: 0,
+      pingInterval: 10000,
       config: {
         iceServers: ICE_SERVERS,
         iceCandidatePoolSize: 4,
@@ -191,12 +250,17 @@ export class MobileHostSession {
     this.peer = peer;
 
     peer.on('open', () => {
-      if (this.isDestroyed) return;
-      this.setStatus('waiting_for_phone');
+      if (this.isDestroyed || this.peer !== peer) return;
+      this.clearReconnectTimer();
+      this.reconnectAttempts = 0;
+      // Do not clobber an active P2P phone stream if signaling merely reconnected in the background
+      if (this.status !== 'connected' && this.status !== 'connecting') {
+        this.setStatus('waiting_for_phone');
+      }
     });
 
     peer.on('connection', (conn) => {
-      if (this.isDestroyed) {
+      if (this.isDestroyed || this.peer !== peer) {
         conn.close();
         return;
       }
@@ -206,7 +270,17 @@ export class MobileHostSession {
         } catch (_) {}
       }
       this.dataConn = conn;
-      this.setStatus('connecting');
+      if (this.status !== 'connected') {
+        this.setStatus('connecting');
+      }
+
+      conn.on('open', () => {
+        if (this.isDestroyed || this.dataConn !== conn) return;
+        // If media stream already arrived before the DataChannel opened, notify phone immediately
+        if (this.status === 'connected' && (this.hasLiveVideo() || this.hasLiveAudio())) {
+          this.sendCommand({ type: 'stream-ready' });
+        }
+      });
 
       conn.on('data', (raw) => {
         const msg = raw as BridgeControlMessage;
@@ -250,14 +324,14 @@ export class MobileHostSession {
       });
 
       conn.on('error', () => {
-        if (this.status === 'connected') {
+        if (this.dataConn === conn && this.status === 'connected') {
           this.handleRemoteDisconnect('Connection lost');
         }
       });
     });
 
     peer.on('call', (call) => {
-      if (this.isDestroyed) {
+      if (this.isDestroyed || this.peer !== peer) {
         call.close();
         return;
       }
@@ -267,13 +341,17 @@ export class MobileHostSession {
         } catch (_) {}
       }
       this.mediaCall = call;
+      this.clearStreamReadyTimer();
+      this.clearIceDisconnectTimer();
       this.setStatus('connecting');
 
       // Answer with empty stream (receive-only on desktop so phone has zero echo)
       call.answer();
 
+      let hasNotifiedStreamReady = false;
+
       call.on('stream', (remoteStream) => {
-        if (this.isDestroyed) return;
+        if (this.isDestroyed || this.mediaCall !== call) return;
         this.rawRemoteStream = remoteStream;
         this.attachHiddenAudioSink(remoteStream);
 
@@ -291,63 +369,115 @@ export class MobileHostSession {
               : this.deviceInfo.videoResolution,
         };
 
-        this.setStatus('connected');
-        this.startHeartbeat();
-        this.callbacks.onStreamReady(this.getDeviceInfo());
-
         if (videoTrack) {
           videoTrack.onended = () => {
-            if (!this.isDestroyed && this.status === 'connected') {
+            if (!this.isDestroyed && this.mediaCall === call && this.status === 'connected') {
               this.handleRemoteDisconnect('Mobile camera stream ended');
             }
           };
         }
+
+        // PeerJS emits 'stream' per track (video then audio); debounce briefly so both tracks
+        // are present before attaching to the Studio once without tearing down the first track.
+        if (!hasNotifiedStreamReady) {
+          this.clearStreamReadyTimer();
+          this.streamReadyTimer = window.setTimeout(() => {
+            this.streamReadyTimer = null;
+            if (this.isDestroyed || this.mediaCall !== call || hasNotifiedStreamReady) return;
+            hasNotifiedStreamReady = true;
+            this.setStatus('connected');
+            this.startHeartbeat();
+            this.sendCommand({ type: 'stream-ready' });
+            this.callbacks.onStreamReady(this.getDeviceInfo());
+          }, 120);
+        } else {
+          this.callbacks.onDeviceInfoUpdate(this.getDeviceInfo());
+        }
       });
 
       call.on('close', () => {
-        if (!this.isDestroyed && this.status === 'connected') {
+        if (!this.isDestroyed && this.mediaCall === call && this.status === 'connected') {
           this.handleRemoteDisconnect('Mobile stream closed');
         }
       });
 
-      call.on('error', (err) => {
-        console.warn('MobileHostSession MediaConnection error:', err);
-        if (!this.isDestroyed && this.status !== 'waiting_for_phone') {
+      call.on('error', () => {
+        if (!this.isDestroyed && this.mediaCall === call && this.status !== 'waiting_for_phone') {
           this.handleRemoteDisconnect('Media stream interrupted');
         }
       });
 
-      // Monitor ICE state for abrupt phone tab closes / Wi-Fi drops
+      // Monitor ICE state via addEventListener (never overwrite PeerJS's own handler)
       const pc = call.peerConnection;
       if (pc) {
-        pc.oniceconnectionstatechange = () => {
+        const handleIceStateChange = () => {
+          if (this.isDestroyed || this.mediaCall !== call) return;
           const iceState = pc.iceConnectionState;
-          if (iceState === 'disconnected' || iceState === 'failed' || iceState === 'closed') {
-            if (!this.isDestroyed && this.status === 'connected') {
-              this.handleRemoteDisconnect('Phone network disconnected');
+
+          if (iceState === 'connected' || iceState === 'completed') {
+            this.clearIceDisconnectTimer();
+          } else if (iceState === 'failed' || iceState === 'closed') {
+            this.clearIceDisconnectTimer();
+            if (this.status === 'connected' || this.status === 'connecting') {
+              this.handleRemoteDisconnect(
+                this.status === 'connecting'
+                  ? 'Could not establish direct WebRTC media connection'
+                  : 'Phone network disconnected'
+              );
+            }
+          } else if (iceState === 'disconnected') {
+            // Brief wireless jitter can transiently enter 'disconnected' before recovering
+            if (this.status === 'connected' && this.iceDisconnectTimer === null) {
+              this.iceDisconnectTimer = window.setTimeout(() => {
+                this.iceDisconnectTimer = null;
+                if (
+                  !this.isDestroyed &&
+                  this.mediaCall === call &&
+                  this.status === 'connected' &&
+                  (pc.iceConnectionState === 'disconnected' || pc.iceConnectionState === 'failed')
+                ) {
+                  this.handleRemoteDisconnect('Phone network disconnected');
+                }
+              }, 3500);
             }
           }
         };
+        pc.addEventListener('iceconnectionstatechange', handleIceStateChange);
       }
     });
 
     peer.on('error', (err: Error & { type?: string }) => {
-      if (this.isDestroyed) return;
+      if (this.isDestroyed || this.peer !== peer) return;
+
       if (err?.type === 'unavailable-id' && this.idRetryCount < 5) {
         this.idRetryCount++;
         this.roomCode = generateRoomCode();
         this.initPeer();
         return;
       }
-      console.warn('MobileHostSession Peer error:', err);
-      this.setStatus('error', err?.message || 'Signaling server connection failed');
+
+      // Transient signaling server disconnects are handled by exponential backoff reconnect
+      // without spamming errors or interrupting an active P2P stream.
+      const isTransientSignalingError =
+        err?.type === 'network' ||
+        err?.type === 'disconnected' ||
+        err?.type === 'socket-error' ||
+        err?.type === 'socket-closed' ||
+        err?.type === 'server-error';
+
+      if (isTransientSignalingError) {
+        this.scheduleSignalingReconnect();
+        return;
+      }
+
+      if (this.status !== 'connected') {
+        this.setStatus('error', err?.message || 'Signaling server connection failed');
+      }
     });
 
     peer.on('disconnected', () => {
-      if (!this.isDestroyed && this.peer && !this.peer.destroyed) {
-        try {
-          this.peer.reconnect();
-        } catch (_) {}
+      if (!this.isDestroyed && this.peer === peer && !peer.destroyed) {
+        this.scheduleSignalingReconnect();
       }
     });
   }
@@ -407,6 +537,8 @@ export class MobileHostSession {
 
   private handleRemoteDisconnect(reason: string): void {
     this.stopHeartbeat();
+    this.clearStreamReadyTimer();
+    this.clearIceDisconnectTimer();
     this.removeHiddenAudioSink();
     if (this.mediaCall) {
       try {
@@ -448,6 +580,9 @@ export class MobileHostSession {
 
   private cleanupConnections(): void {
     this.stopHeartbeat();
+    this.clearReconnectTimer();
+    this.clearStreamReadyTimer();
+    this.clearIceDisconnectTimer();
     this.removeHiddenAudioSink();
     if (this.mediaCall) {
       try {
@@ -466,6 +601,7 @@ export class MobileHostSession {
   }
 
   private destroyPeerOnly(): void {
+    this.clearReconnectTimer();
     if (this.peer) {
       try {
         this.peer.destroy();
@@ -529,7 +665,8 @@ export async function acquireMobileMedia(
 export function createPhonePeer(): Peer {
   const randomSuffix = Math.random().toString(36).substring(2, 7);
   return new Peer(`fsr-phone-${randomSuffix}`, {
-    debug: 1,
+    debug: 0,
+    pingInterval: 10000,
     config: {
       iceServers: ICE_SERVERS,
       iceCandidatePoolSize: 4,

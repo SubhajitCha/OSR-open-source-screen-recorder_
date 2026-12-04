@@ -73,47 +73,17 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const t = useMemo(() => getTranslation(currentLang), [currentLang]);
   const currentLangMeta = useMemo(() => getLanguageMeta(currentLang), [currentLang]);
 
-  // Synchronize HTML element lang attribute and dynamic SEO meta tags
+  // Synchronize HTML element lang and dir attributes (route-aware SEO meta tags are managed in App.tsx)
   useEffect(() => {
     try {
       if (typeof document !== 'undefined') {
         document.documentElement.lang = currentLang;
         document.documentElement.dir = currentLangMeta.dir || 'ltr';
-
-        // Update document title and description if available
-        if (t.meta) {
-          document.title = t.meta.title;
-
-          const descMeta = document.querySelector('meta[name="description"]');
-          if (descMeta) {
-            descMeta.setAttribute('content', t.meta.description);
-          }
-
-          const ogTitleMeta = document.querySelector('meta[property="og:title"]');
-          if (ogTitleMeta) {
-            ogTitleMeta.setAttribute('content', t.meta.ogTitle);
-          }
-
-          const ogDescMeta = document.querySelector('meta[property="og:description"]');
-          if (ogDescMeta) {
-            ogDescMeta.setAttribute('content', t.meta.ogDescription);
-          }
-
-          const twTitleMeta = document.querySelector('meta[name="twitter:title"]');
-          if (twTitleMeta) {
-            twTitleMeta.setAttribute('content', t.meta.ogTitle);
-          }
-
-          const twDescMeta = document.querySelector('meta[name="twitter:description"]');
-          if (twDescMeta) {
-            twDescMeta.setAttribute('content', t.meta.ogDescription);
-          }
-        }
       }
     } catch {
       // ignore
     }
-  }, [currentLang, t, currentLangMeta]);
+  }, [currentLang, currentLangMeta]);
 
   const setLanguage = useCallback((newLang: LanguageCode, updateUrl: boolean = true) => {
     setCurrentLangState(newLang);

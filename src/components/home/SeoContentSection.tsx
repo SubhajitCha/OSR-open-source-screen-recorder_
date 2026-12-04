@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { ActiveView } from '../../types';
 import { useLanguage } from '../../context/LanguageContext';
 
@@ -8,13 +8,15 @@ interface SeoContentSectionProps {
 
 export const SeoContentSection: React.FC<SeoContentSectionProps> = ({ onNavigate }) => {
   const { t } = useLanguage();
-  const [activeFaq, setActiveFaq] = useState<number | null>(null);
-
-  const toggleFaq = (index: number) => {
-    setActiveFaq((prev) => (prev === index ? null : index));
-  };
-
   const seo = t.seoSection;
+
+  const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, target: ActiveView) => {
+    if (onNavigate) {
+      e.preventDefault();
+      onNavigate(target);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
 
   return (
     <section
@@ -30,9 +32,9 @@ export const SeoContentSection: React.FC<SeoContentSectionProps> = ({ onNavigate
             <span>{seo.badge}</span>
           </div>
 
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight">
+          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight">
             {seo.mainHeading}
-          </h1>
+          </h2>
 
           <p className="text-base sm:text-lg text-slate-600 dark:text-zinc-400 leading-relaxed">
             {seo.introParagraph}
@@ -54,6 +56,28 @@ export const SeoContentSection: React.FC<SeoContentSectionProps> = ({ onNavigate
             {seo.section1P2}
           </p>
         </article>
+
+        {/* Desktop Sound Recorder Section */}
+        {seo.desktopSoundTitle && (
+          <article className="space-y-4 bg-white dark:bg-[#212734] p-6 sm:p-8 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-sm">
+            <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2.5">
+              <span className="w-1.5 h-6 bg-emerald-500 rounded-full" />
+              {seo.desktopSoundTitle}
+            </h2>
+
+            {seo.desktopSoundP1 && (
+              <p className="text-sm sm:text-base text-slate-600 dark:text-zinc-300 leading-relaxed">
+                {seo.desktopSoundP1}
+              </p>
+            )}
+
+            {seo.desktopSoundP2 && (
+              <p className="text-sm sm:text-base text-slate-600 dark:text-zinc-300 leading-relaxed">
+                {seo.desktopSoundP2}
+              </p>
+            )}
+          </article>
+        )}
 
         {/* Section 2: Step-by-Step Workflow */}
         <article className="space-y-4 bg-white dark:bg-[#212734] p-6 sm:p-8 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-sm">
@@ -97,6 +121,51 @@ export const SeoContentSection: React.FC<SeoContentSectionProps> = ({ onNavigate
           </p>
         </article>
 
+        {/* Comparison Table: Browser vs Desktop & Cloud Recorders */}
+        {seo.comparisonTitle && seo.comparisonRows && seo.comparisonRows.length > 0 && (
+          <article className="space-y-4">
+            <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2.5">
+              <span className="w-1.5 h-6 bg-amber-500 rounded-full" />
+              {seo.comparisonTitle}
+            </h2>
+
+            {seo.comparisonIntro && (
+              <p className="text-sm sm:text-base text-slate-600 dark:text-zinc-300 leading-relaxed">
+                {seo.comparisonIntro}
+              </p>
+            )}
+
+            <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#212734] shadow-sm">
+              <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr className="bg-slate-100/80 dark:bg-[#283040] border-b border-slate-200 dark:border-white/10 text-slate-900 dark:text-white">
+                    <th className="py-3 px-4 font-bold">{seo.comparisonColumns?.feature || 'Feature'}</th>
+                    <th className="py-3 px-4 font-bold text-emerald-700 dark:text-emerald-400">
+                      {seo.comparisonColumns?.fsr || 'FSR Studio'}
+                    </th>
+                    <th className="py-3 px-4 font-semibold text-slate-600 dark:text-zinc-300">
+                      {seo.comparisonColumns?.desktop || 'Desktop Installers'}
+                    </th>
+                    <th className="py-3 px-4 font-semibold text-slate-600 dark:text-zinc-300">
+                      {seo.comparisonColumns?.cloud || 'Cloud Recorders'}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200/70 dark:divide-white/10">
+                  {seo.comparisonRows.map((row, idx) => (
+                    <tr key={idx} className="hover:bg-slate-50/70 dark:hover:bg-white/[0.02]">
+                      <td className="py-3 px-4 font-semibold text-slate-900 dark:text-white">{row.feature}</td>
+                      <td className="py-3 px-4 font-medium text-emerald-700 dark:text-emerald-400">{row.fsr}</td>
+                      <td className="py-3 px-4 text-slate-600 dark:text-zinc-400">{row.desktop}</td>
+                      <td className="py-3 px-4 text-slate-600 dark:text-zinc-400">{row.cloud}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </article>
+        )}
+
         {/* Section 4: Privacy & Client-Side Advantages */}
         <article className="space-y-4 bg-slate-100/70 dark:bg-[#212734]/85 p-6 sm:p-8 rounded-2xl border border-slate-200/60 dark:border-white/10">
           <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
@@ -121,9 +190,37 @@ export const SeoContentSection: React.FC<SeoContentSectionProps> = ({ onNavigate
               <strong>{seo.privacyBullet4Title}:</strong> {seo.privacyBullet4Desc}
             </li>
           </ul>
+
+          {/* Contextual Internal Links */}
+          <div className="pt-3 border-t border-slate-200/70 dark:border-white/10 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs sm:text-sm">
+            <span className="text-slate-500 dark:text-zinc-400 font-medium">
+              {seo.exploreMoreLabel || 'Explore more:'}
+            </span>
+            <a
+              href="/docs"
+              onClick={(e) => handleLinkClick(e, 'docs')}
+              className="font-semibold text-slate-900 dark:text-white underline decoration-slate-300 dark:decoration-white/30 underline-offset-4 hover:text-[#D90000] dark:hover:text-red-400 transition-colors"
+            >
+              {seo.linkDocs || t.footer.tools.architecture}
+            </a>
+            <a
+              href="/about"
+              onClick={(e) => handleLinkClick(e, 'about')}
+              className="font-semibold text-slate-900 dark:text-white underline decoration-slate-300 dark:decoration-white/30 underline-offset-4 hover:text-[#D90000] dark:hover:text-red-400 transition-colors"
+            >
+              {seo.linkAbout || t.footer.links.about}
+            </a>
+            <a
+              href="/privacy"
+              onClick={(e) => handleLinkClick(e, 'privacy')}
+              className="font-semibold text-slate-900 dark:text-white underline decoration-slate-300 dark:decoration-white/30 underline-offset-4 hover:text-[#D90000] dark:hover:text-red-400 transition-colors"
+            >
+              {seo.linkPrivacy || t.footer.links.privacy}
+            </a>
+          </div>
         </article>
 
-        {/* Section 5: SEO FAQs with Accordion */}
+        {/* Section 5: SEO FAQs using semantic details/summary so answers remain in DOM for crawlers */}
         <article className="space-y-4">
           <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2.5">
             <span className="w-1.5 h-6 bg-emerald-500 rounded-full" />
@@ -132,26 +229,24 @@ export const SeoContentSection: React.FC<SeoContentSectionProps> = ({ onNavigate
 
           <div className="space-y-3 pt-2">
             {seo.faqs.map((faq, idx) => (
-              <div
+              <details
                 key={idx}
-                className="border border-slate-200 dark:border-white/10 rounded-xl overflow-hidden bg-white dark:bg-[#212734]"
+                open={idx < 2}
+                className="group border border-slate-200 dark:border-white/10 rounded-xl overflow-hidden bg-white dark:bg-[#212734]"
               >
-                <button
-                  type="button"
-                  onClick={() => toggleFaq(idx)}
-                  className="w-full flex items-center justify-between p-4 text-left font-semibold text-sm sm:text-base text-slate-900 dark:text-white hover:bg-slate-50 dark:hover:bg-white/[0.05] transition-colors cursor-pointer"
-                >
+                <summary className="w-full flex items-center justify-between p-4 text-left font-semibold text-sm sm:text-base text-slate-900 dark:text-white hover:bg-slate-50 dark:hover:bg-white/[0.05] transition-colors cursor-pointer list-none [&::-webkit-details-marker]:hidden">
                   <span>{faq.q}</span>
-                  <span className="text-slate-400 dark:text-zinc-500 font-mono text-base ml-2">
-                    {activeFaq === idx ? '−' : '+'}
+                  <span
+                    aria-hidden="true"
+                    className="text-slate-400 dark:text-zinc-500 font-mono text-base ml-2 shrink-0 group-open:rotate-45 transition-transform"
+                  >
+                    +
                   </span>
-                </button>
-                {activeFaq === idx && (
-                  <div className="px-4 pb-4 pt-1 text-xs sm:text-sm text-slate-600 dark:text-zinc-300 leading-relaxed border-t border-slate-100 dark:border-white/10">
-                    {faq.a}
-                  </div>
-                )}
-              </div>
+                </summary>
+                <div className="px-4 pb-4 pt-2 text-xs sm:text-sm text-slate-600 dark:text-zinc-300 leading-relaxed border-t border-slate-100 dark:border-white/10">
+                  {faq.a}
+                </div>
+              </details>
             ))}
           </div>
         </article>

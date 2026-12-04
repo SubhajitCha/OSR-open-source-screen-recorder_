@@ -12,16 +12,13 @@ interface AppFooterProps {
 export const AppFooter: React.FC<AppFooterProps> = ({ onNavigate, activeView, isRecording = false }) => {
   const { t } = useLanguage();
 
-  const handleNav = (targetView: ActiveView) => {
-    if (onNavigate) {
-      onNavigate(targetView);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+  const handleLinkNav = (e: React.MouseEvent<HTMLAnchorElement>, targetView: ActiveView) => {
+    // Allow open-in-new-tab / modifier clicks to work natively
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
     }
-  };
 
-  // Dedicated hard page-refresh navigation for About Us, Privacy Policy, Terms & Conditions, Contact Us
-  const handleHardPageNav = (e: React.MouseEvent<HTMLAnchorElement>, _targetView: 'about' | 'privacy' | 'terms' | 'contact') => {
-    if (isRecording) {
+    if (isRecording && targetView !== 'studio') {
       const confirmLeave = window.confirm(
         'A recording is currently in progress. Navigating to another page will stop and reset the current recording. Do you want to continue?'
       );
@@ -29,6 +26,12 @@ export const AppFooter: React.FC<AppFooterProps> = ({ onNavigate, activeView, is
         e.preventDefault();
         return;
       }
+    }
+
+    if (onNavigate) {
+      e.preventDefault();
+      onNavigate(targetView);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
@@ -43,10 +46,10 @@ export const AppFooter: React.FC<AppFooterProps> = ({ onNavigate, activeView, is
         <div className="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-[1.45fr_1fr_1fr_1fr] gap-6 lg:gap-8 text-left">
           {/* Brand Column */}
           <div className="sm:col-span-3 md:col-span-1 space-y-2.5">
-            <button
-              type="button"
-              onClick={() => handleNav('studio')}
-              className="flex items-center gap-2 cursor-pointer group text-left border-0 bg-transparent p-0"
+            <a
+              href="/"
+              onClick={(e) => handleLinkNav(e, 'studio')}
+              className="inline-flex items-center gap-2 cursor-pointer group text-left"
               aria-label="FSR Studio - Home"
             >
               <div className="w-7 h-7 rounded-lg bg-black flex items-center justify-center p-1 border border-white/10 group-hover:scale-105 transition-transform">
@@ -57,7 +60,7 @@ export const AppFooter: React.FC<AppFooterProps> = ({ onNavigate, activeView, is
               <span className="font-extrabold text-base tracking-tight text-slate-900 dark:text-white">
                 FSR Studio
               </span>
-            </button>
+            </a>
             <p className="text-xs text-slate-600 dark:text-zinc-400 leading-relaxed max-w-sm">
               {f.brandTagline}
             </p>
@@ -91,49 +94,49 @@ export const AppFooter: React.FC<AppFooterProps> = ({ onNavigate, activeView, is
             </h3>
             <ul className="space-y-1.5 text-xs text-slate-600 dark:text-zinc-400">
               <li>
-                <button
-                  type="button"
-                  onClick={() => handleNav('studio')}
-                  className="hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer text-left"
+                <a
+                  href="/"
+                  onClick={(e) => handleLinkNav(e, 'studio')}
+                  className="hover:text-slate-900 dark:hover:text-white transition-colors inline-block text-left"
                 >
                   {f.modes.screenCam}
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => handleNav('studio')}
-                  className="hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer text-left"
+                <a
+                  href="/"
+                  onClick={(e) => handleLinkNav(e, 'studio')}
+                  className="hover:text-slate-900 dark:hover:text-white transition-colors inline-block text-left"
                 >
                   {f.modes.desktopWindow}
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => handleNav('studio')}
-                  className="hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer text-left"
+                <a
+                  href="/"
+                  onClick={(e) => handleLinkNav(e, 'studio')}
+                  className="hover:text-slate-900 dark:hover:text-white transition-colors inline-block text-left"
                 >
                   {f.modes.tabShare}
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => handleNav('studio')}
-                  className="hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer text-left"
+                <a
+                  href="/"
+                  onClick={(e) => handleLinkNav(e, 'studio')}
+                  className="hover:text-slate-900 dark:hover:text-white transition-colors inline-block text-left"
                 >
                   {f.modes.camOnly}
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => handleNav('studio')}
-                  className="hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer text-left"
+                <a
+                  href="/"
+                  onClick={(e) => handleLinkNav(e, 'studio')}
+                  className="hover:text-slate-900 dark:hover:text-white transition-colors inline-block text-left"
                 >
                   {f.modes.audioOnly}
-                </button>
+                </a>
               </li>
             </ul>
           </div>
@@ -149,26 +152,26 @@ export const AppFooter: React.FC<AppFooterProps> = ({ onNavigate, activeView, is
               <li>{f.tools.trimmer}</li>
               <li>{f.tools.canvasRadii}</li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => handleNav('docs')}
-                  className={`hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer text-left ${
+                <a
+                  href="/docs"
+                  onClick={(e) => handleLinkNav(e, 'docs')}
+                  className={`inline-block hover:text-slate-900 dark:hover:text-white transition-colors text-left ${
                     activeView === 'docs' ? 'font-bold text-slate-900 dark:text-white' : ''
                   }`}
                 >
                   {f.tools.architecture}
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => handleNav('services')}
-                  className={`hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer text-left ${
+                <a
+                  href="/services"
+                  onClick={(e) => handleLinkNav(e, 'services')}
+                  className={`inline-block hover:text-slate-900 dark:hover:text-white transition-colors text-left ${
                     activeView === 'services' ? 'font-bold text-slate-900 dark:text-white' : ''
                   }`}
                 >
                   {f.tools.diagnostics}
-                </button>
+                </a>
               </li>
             </ul>
           </div>
@@ -181,9 +184,9 @@ export const AppFooter: React.FC<AppFooterProps> = ({ onNavigate, activeView, is
             <ul className="space-y-1.5 text-xs text-slate-600 dark:text-zinc-400">
               <li>
                 <a
-                  href="?view=about"
+                  href="/about"
                   id="footer-about-link"
-                  onClick={(e) => handleHardPageNav(e, 'about')}
+                  onClick={(e) => handleLinkNav(e, 'about')}
                   className={`inline-block hover:text-slate-900 dark:hover:text-white transition-colors text-left ${
                     activeView === 'about' ? 'font-bold text-[#D90000] dark:text-[#FFEA93]' : ''
                   }`}
@@ -193,9 +196,9 @@ export const AppFooter: React.FC<AppFooterProps> = ({ onNavigate, activeView, is
               </li>
               <li>
                 <a
-                  href="?view=privacy"
+                  href="/privacy"
                   id="footer-privacy-link"
-                  onClick={(e) => handleHardPageNav(e, 'privacy')}
+                  onClick={(e) => handleLinkNav(e, 'privacy')}
                   className={`inline-block hover:text-slate-900 dark:hover:text-white transition-colors text-left ${
                     activeView === 'privacy' ? 'font-bold text-[#D90000] dark:text-[#FFEA93]' : ''
                   }`}
@@ -205,9 +208,9 @@ export const AppFooter: React.FC<AppFooterProps> = ({ onNavigate, activeView, is
               </li>
               <li>
                 <a
-                  href="?view=terms"
+                  href="/terms"
                   id="footer-terms-link"
-                  onClick={(e) => handleHardPageNav(e, 'terms')}
+                  onClick={(e) => handleLinkNav(e, 'terms')}
                   className={`inline-block hover:text-slate-900 dark:hover:text-white transition-colors text-left ${
                     activeView === 'terms' ? 'font-bold text-[#D90000] dark:text-[#FFEA93]' : ''
                   }`}
@@ -217,9 +220,9 @@ export const AppFooter: React.FC<AppFooterProps> = ({ onNavigate, activeView, is
               </li>
               <li>
                 <a
-                  href="?view=contact"
+                  href="/contact"
                   id="footer-contact-link"
-                  onClick={(e) => handleHardPageNav(e, 'contact')}
+                  onClick={(e) => handleLinkNav(e, 'contact')}
                   className={`inline-block hover:text-slate-900 dark:hover:text-white transition-colors text-left ${
                     activeView === 'contact' ? 'font-bold text-[#D90000] dark:text-[#FFEA93]' : ''
                   }`}
@@ -228,16 +231,16 @@ export const AppFooter: React.FC<AppFooterProps> = ({ onNavigate, activeView, is
                 </a>
               </li>
               <li>
-                <button
-                  type="button"
+                <a
+                  href="/library"
                   id="footer-library-link"
-                  onClick={() => handleNav('library')}
-                  className={`hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer text-left ${
+                  onClick={(e) => handleLinkNav(e, 'library')}
+                  className={`inline-block hover:text-slate-900 dark:hover:text-white transition-colors text-left ${
                     activeView === 'library' ? 'font-bold text-[#D90000] dark:text-[#FFEA93]' : ''
                   }`}
                 >
                   {f.links.library}
-                </button>
+                </a>
               </li>
             </ul>
           </div>
@@ -256,32 +259,15 @@ export const AppFooter: React.FC<AppFooterProps> = ({ onNavigate, activeView, is
           <LanguageSelector variant="inline-links" />
         </div>
 
-        {/* Authentic Application Keywords Index for SEO */}
-        <div className="pt-4 border-t border-slate-200/60 dark:border-white/10 space-y-3 text-center sm:text-left">
-          <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-            {f.searchTermsHeading}
-          </h4>
-          <div className="flex flex-wrap justify-center sm:justify-start gap-1.5 text-[11px] text-slate-600 dark:text-zinc-300">
-            {f.searchTerms.map((kw, i) => (
-              <span
-                key={i}
-                className="px-2.5 py-1 rounded-md bg-white dark:bg-[#232936] border border-slate-200/80 dark:border-white/10 font-medium text-slate-700 dark:text-zinc-300 shadow-2xs hover:border-[#D90000]/40 transition-colors"
-              >
-                {kw}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        {/* Copyright & Security Disclaimer */}
+        {/* Copyright & Legal Links */}
         <div className="pt-4 border-t border-slate-200/50 dark:border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-zinc-400 text-center sm:text-left">
           <p>
             &copy; {new Date().getFullYear()} {f.copyright}
           </p>
           <div className="flex flex-wrap items-center justify-center sm:justify-end gap-x-4 gap-y-1.5 text-xs">
             <a
-              href="?view=about"
-              onClick={(e) => handleHardPageNav(e, 'about')}
+              href="/about"
+              onClick={(e) => handleLinkNav(e, 'about')}
               className={`hover:text-slate-900 dark:hover:text-white transition-colors ${
                 activeView === 'about' ? 'font-bold text-[#D90000] dark:text-[#FFEA93]' : ''
               }`}
@@ -290,8 +276,8 @@ export const AppFooter: React.FC<AppFooterProps> = ({ onNavigate, activeView, is
             </a>
             <span>&bull;</span>
             <a
-              href="?view=privacy"
-              onClick={(e) => handleHardPageNav(e, 'privacy')}
+              href="/privacy"
+              onClick={(e) => handleLinkNav(e, 'privacy')}
               className={`hover:text-slate-900 dark:hover:text-white transition-colors ${
                 activeView === 'privacy' ? 'font-bold text-[#D90000] dark:text-[#FFEA93]' : ''
               }`}
@@ -300,8 +286,8 @@ export const AppFooter: React.FC<AppFooterProps> = ({ onNavigate, activeView, is
             </a>
             <span>&bull;</span>
             <a
-              href="?view=terms"
-              onClick={(e) => handleHardPageNav(e, 'terms')}
+              href="/terms"
+              onClick={(e) => handleLinkNav(e, 'terms')}
               className={`hover:text-slate-900 dark:hover:text-white transition-colors ${
                 activeView === 'terms' ? 'font-bold text-[#D90000] dark:text-[#FFEA93]' : ''
               }`}
@@ -310,8 +296,8 @@ export const AppFooter: React.FC<AppFooterProps> = ({ onNavigate, activeView, is
             </a>
             <span>&bull;</span>
             <a
-              href="?view=contact"
-              onClick={(e) => handleHardPageNav(e, 'contact')}
+              href="/contact"
+              onClick={(e) => handleLinkNav(e, 'contact')}
               className={`hover:text-slate-900 dark:hover:text-white transition-colors ${
                 activeView === 'contact' ? 'font-bold text-[#D90000] dark:text-[#FFEA93]' : ''
               }`}

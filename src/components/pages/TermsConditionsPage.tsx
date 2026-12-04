@@ -27,7 +27,12 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
       {/* Navigation Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-zinc-800 pb-6">
         <a
-          href="?view=studio"
+          href="/"
+          onClick={(e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+            e.preventDefault();
+            onOpenStudio();
+          }}
           className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition-colors group w-fit"
         >
           <ArrowLeft01Icon className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
@@ -192,12 +197,11 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
               </div>
             </div>
             <a
-              href="?view=contact"
+              href="/contact"
               onClick={(e) => {
-                if (onNavigate) {
-                  e.preventDefault();
-                  onNavigate('contact');
-                }
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0 || !onNavigate) return;
+                e.preventDefault();
+                onNavigate('contact');
               }}
               className="px-3.5 py-2 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-black text-xs font-bold hover:opacity-90 transition-opacity"
             >
@@ -211,21 +215,36 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
       <div className="pt-8 border-t border-slate-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-4 text-xs">
         <div className="flex items-center gap-4 text-slate-500 dark:text-zinc-400">
           <a
-            href="?view=about"
+            href="/about"
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0 || !onNavigate) return;
+              e.preventDefault();
+              onNavigate('about');
+            }}
             className="hover:text-slate-900 dark:hover:text-white transition-colors"
           >
             About Us
           </a>
           <span>&bull;</span>
           <a
-            href="?view=privacy"
+            href="/privacy"
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0 || !onNavigate) return;
+              e.preventDefault();
+              onNavigate('privacy');
+            }}
             className="hover:text-slate-900 dark:hover:text-white transition-colors"
           >
             Privacy Policy
           </a>
           <span>&bull;</span>
           <a
-            href="?view=contact"
+            href="/contact"
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0 || !onNavigate) return;
+              e.preventDefault();
+              onNavigate('contact');
+            }}
             className="hover:text-slate-900 dark:hover:text-white transition-colors"
           >
             Contact Us
@@ -233,7 +252,12 @@ export const TermsConditionsPage: React.FC<TermsConditionsPageProps> = ({
         </div>
 
         <a
-          href="?view=studio"
+          href="/"
+          onClick={(e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+            e.preventDefault();
+            onOpenStudio();
+          }}
           className="px-4 py-2 rounded-xl bg-[#000000] dark:bg-white text-white dark:text-black font-bold hover:opacity-90 transition-opacity"
         >
           Launch Studio Recorder

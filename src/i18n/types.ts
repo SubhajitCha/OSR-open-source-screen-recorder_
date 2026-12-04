@@ -285,6 +285,30 @@ export interface TranslationDictionary {
     privacyBullet4Title: string;
     privacyBullet4Desc: string;
 
+    desktopSoundTitle?: string;
+    desktopSoundP1?: string;
+    desktopSoundP2?: string;
+
+    comparisonTitle?: string;
+    comparisonIntro?: string;
+    comparisonColumns?: {
+      feature: string;
+      fsr: string;
+      desktop: string;
+      cloud: string;
+    };
+    comparisonRows?: Array<{
+      feature: string;
+      fsr: string;
+      desktop: string;
+      cloud: string;
+    }>;
+
+    exploreMoreLabel?: string;
+    linkDocs?: string;
+    linkAbout?: string;
+    linkPrivacy?: string;
+
     faqTitle: string;
     faqs: FaqItem[];
   };

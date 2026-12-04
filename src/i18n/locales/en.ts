@@ -2,14 +2,14 @@ import { TranslationDictionary } from '../types';
 
 export const en: TranslationDictionary = {
   meta: {
-    title: 'Free Screen Record Studio | No Watermark & Private',
+    title: 'Free Online Screen Recorder — No Watermark | FSR Studio',
     description:
-      'Free online screen recorder with webcam PIP, system audio mixing, instant MP4 export, and video trimming. 100% browser-based, no watermark, unlimited recording duration, and zero cloud uploads.',
+      'Free online screen recorder & desktop sound recorder. Capture screen, webcam PIP, and system audio in MP4 with no watermark and 100% browser privacy.',
     keywords:
-      'free screen record, free screen record studio, screen record studio, online screen recorder, free online screen recorder, screen recorder chrome, best free online screen recorder, free screen video recorder, record screen online, how to use free screen video recorder, screen recorder no watermark, record screen with audio, browser screen recorder, screen and camera recorder, free screen recorder download, mp4 screen recorder, unlimited screen recorder',
-    ogTitle: 'Free Screen Record Studio | No Watermark & Private',
+      'free screen record, free screen record studio, fsr studio, fsr online, osr studio, online screen recorder, free online screen recorder, screen recorder online no watermark, online screen recorder without watermark, desktop sound recorder, record screen free, screen record website, screen recorder chrome, free screen video recorder, mp4 screen recorder, unlimited screen recorder',
+    ogTitle: 'Free Online Screen Recorder — No Watermark | FSR Studio',
     ogDescription:
-      'Free online screen recorder with webcam PIP, system audio mixing, instant MP4 export, and video trimming. 100% browser-based, no watermark, unlimited recording, and zero cloud uploads.',
+      'Free online screen recorder & desktop sound recorder. Capture screen, webcam PIP, and system audio in MP4 with no watermark and 100% browser privacy.',
   },
   common: {
     loading: 'Loading...',
@@ -74,7 +74,7 @@ export const en: TranslationDictionary = {
       },
       audioOnly: {
         title: 'Audio',
-        desc: 'Record studio-grade microphone & system audio tracks',
+        desc: 'Desktop sound recorder for microphone & system audio tracks',
       },
     },
   },
@@ -202,16 +202,16 @@ export const en: TranslationDictionary = {
   seoSection: {
     badge: 'Complete Guide & Technical Overview',
     mainHeading:
-      'The Ultimate Free Online Screen Recorder for Video Creators, Educators & Developers',
+      'Free Online Screen Recorder & Desktop Sound Recorder — No Watermark',
     introParagraph:
-      'In today’s fast-paced digital creation ecosystem, having an agile, browser-based online screen recorder is essential for software developers, product managers, educators, designers, and content creators. Traditional desktop recording utilities often burden users with heavy system overhead, mandatory software installations, invasive background telemetry, and restrictive subscription paywalls. Our modern free online screen recorder solves this problem entirely by operating natively within standard web browsers using cutting-edge MediaStream, WebCodecs, and HTML5 Canvas technologies. Without installing a single executable file, you can record crystal-clear 1080p and 4K displays, capture system audio alongside microphone narration, overlay a picture-in-picture webcam feed, annotate on screen in real time, and export directly in universal MP4 or lightweight WebM formats.',
+      'Free Screen Record Studio (FSR Studio, formerly OSR Studio) is a free online screen recorder and desktop sound recorder that runs 100% inside Chrome, Edge, Firefox, and Brave with zero watermarks, zero sign-ups, and zero cloud uploads. Capture 1080p or 4K screens, webcam picture-in-picture, internal system audio, and microphone narration, then trim and export directly to MP4 or WebM on your own device.',
 
     section1Title:
-      'Why Choose an In-Browser Online Screen Recorder Over Desktop Bloatware',
+      'Why Choose an In-Browser Online Screen Recorder Without Watermarks',
     section1P1:
-      'Traditional desktop screen capture applications demand substantial local disk storage, continuous background updater daemons, and administrative installation privileges. When you need to quickly record a bug reproduction, demonstrate a new feature to stakeholders, or produce an educational lecture, launching our free screen video recorder in your browser takes mere seconds.',
+      'Unlike desktop installers that require admin rights or free web tools that stamp a watermark after 5 minutes, FSR Studio launches instantly in your browser tab with unlimited recording time. Every frame is encoded locally using native MediaStream, HTML5 Canvas, and WebCodecs APIs.',
     section1P2:
-      'Because our application executes client-side through standard Web APIs—including navigator.mediaDevices.getDisplayMedia and MediaRecorder—it delivers native hardware-accelerated capture speeds with zero software installations. It runs seamlessly on Windows, macOS, Linux, and Chromebook devices, eliminating the frustration of cross-platform version discrepancies.',
+      'It works seamlessly across Windows, macOS, Linux, and Chromebooks—giving developers, educators, designers, and product teams a fast screen record website with zero software bloat.',
 
     section2Title:
       'Step-by-Step Guide: How to Use Free Screen Video Recorder',
@@ -264,60 +264,109 @@ export const en: TranslationDictionary = {
     privacyBullet4Desc:
       'Install FSR Studio as a standalone desktop app from your browser address bar for instant offline access even without an active internet connection.',
 
+    desktopSoundTitle:
+      'Free Desktop Sound Recorder: Capture Internal System Audio & Microphone',
+    desktopSoundP1:
+      'FSR Studio doubles as a free desktop sound recorder that captures internal computer audio (browser tabs, presentations, music, calls, or app sound) together with your microphone directly in your browser. You do not need virtual loopback drivers or third-party desktop audio plugins.',
+    desktopSoundP2:
+      'Choose Audio mode or Screen & Camera mode, enable both System Audio and Microphone, and check "Also share system audio" (or tab audio) in the browser prompt. Our Web Audio API mixer balances both channels in real time with optional noise suppression, echo cancellation, and live volume meters.',
+
+    comparisonTitle:
+      'FSR Studio vs. Desktop Screen Recorders & Cloud Tools',
+    comparisonIntro:
+      'Compare how FSR Studio’s client-side browser architecture stacks up against traditional desktop installers and cloud-based online recorders:',
+    comparisonColumns: {
+      feature: 'Feature',
+      fsr: 'FSR Studio (Browser)',
+      desktop: 'Desktop Installers',
+      cloud: 'Cloud Web Recorders',
+    },
+    comparisonRows: [
+      {
+        feature: 'Watermark on Free Plan',
+        fsr: 'None (100% watermark-free)',
+        desktop: 'Often on trial versions',
+        cloud: 'Usually added unless paid',
+      },
+      {
+        feature: 'Recording Time Limit',
+        fsr: 'Unlimited (local RAM/disk)',
+        desktop: 'Unlimited or 5–10 min trial',
+        cloud: 'Typically capped at 5 min',
+      },
+      {
+        feature: 'Privacy & Video Storage',
+        fsr: '100% local (zero uploads)',
+        desktop: 'Local files',
+        cloud: 'Uploaded to third-party servers',
+      },
+      {
+        feature: 'Desktop Sound Recording',
+        fsr: 'Built-in system + mic mixer',
+        desktop: 'Often needs audio drivers',
+        cloud: 'Limited or paid add-on',
+      },
+      {
+        feature: 'Installation & Account',
+        fsr: 'No download, no sign-up',
+        desktop: 'Installer + admin rights',
+        cloud: 'Account & login required',
+      },
+      {
+        feature: 'Export Formats',
+        fsr: 'Instant MP4 & WebM + trimmer',
+        desktop: 'MP4 / MKV / MOV',
+        cloud: 'MP4 often paywalled',
+      },
+    ],
+
+    exploreMoreLabel: 'Learn more about how FSR Studio works:',
+    linkDocs: 'Technical Architecture & Docs',
+    linkAbout: 'About FSR Studio',
+    linkPrivacy: 'Zero-Upload Privacy Policy',
+
     faqTitle:
       'Frequently Asked Questions About Our Free Online Screen Recorder',
     faqs: [
       {
+        q: 'How do I record my screen online with no watermark?',
+        a: 'Open FSR Studio in Chrome, Edge, Firefox, or Brave, pick a recording mode, select the screen or tab you want to share, and click Record. Every clip exports cleanly in HD or 4K MP4 and WebM with zero watermarks, no time limits, and no account required.',
+      },
+      {
+        q: 'How do I use a free desktop sound recorder online?',
+        a: 'Select Audio mode (or Screen & Camera mode) in FSR Studio, enable System Audio and Microphone, and check "Also share system audio" in the browser picker. FSR Studio mixes internal computer sound and microphone voice locally via the Web Audio API without installing audio drivers.',
+      },
+      {
         q: 'What is the best free online screen recorder?',
-        a: 'FSR Studio is one of the best free online screen recorders available. It runs 100% inside your web browser without requiring any software downloads, account registration, or subscriptions. It delivers watermark-free HD and 4K recording, webcam picture-in-picture overlay, system audio and microphone mixing, and instant offline exports in both WebM and MP4 formats.',
+        a: 'FSR Studio (formerly OSR Studio) is a free online screen recorder that runs 100% inside your browser without software downloads, sign-ups, or subscriptions. It delivers watermark-free HD and 4K recording, webcam picture-in-picture, desktop sound mixing, built-in trimming, and offline MP4 and WebM export.',
       },
       {
         q: 'How to use free screen video recorder',
-        a: 'Using our free screen video recorder takes just three simple steps: 1) Select your recording mode (Screen & Camera, Screen Only, Audio Only, or Camera Only) from the home screen. 2) Grant browser permission to choose the screen, window, or Chrome tab you wish to capture, along with audio sources. 3) Click Record. When finished, pause or stop the recording to trim and download your video instantly.',
+        a: 'Choose a mode (Screen & Camera, Screen Only, Camera Only, or Audio), grant browser permission to share your screen and audio, and click Record. When finished, trim unnecessary pauses in the timeline and download your video immediately.',
       },
       {
         q: 'How to download free screen recorder',
-        a: 'You do not need to download or install any desktop application to use our free screen recorder—it works directly inside modern web browsers like Chrome, Edge, and Firefox. However, you can install it as a Progressive Web App (PWA) directly from your browser’s address bar for instant offline desktop access with zero installation bloat.',
-      },
-      {
-        q: 'What is a screen recorder?',
-        a: 'A screen recorder is software or a web application that captures digital visual output from a computer, laptop, or mobile screen and encodes it into a shareable video file (such as MP4 or WebM). Screen recorders are widely used for software tutorials, product demonstrations, bug reports, video meetings, online courses, and gaming walkthroughs.',
+        a: 'No desktop installer is needed because FSR Studio runs natively inside modern web browsers like Chrome, Edge, and Firefox. You can also install it as a Progressive Web App (PWA) from your browser address bar for one-click offline desktop access.',
       },
       {
         q: 'Can I screen record on Chrome?',
-        a: 'Yes, you can easily screen record on Google Chrome. Modern versions of Chrome natively support the Screen Capture API (navigator.mediaDevices.getDisplayMedia). With our web-based tool, you can record an entire desktop monitor, a specific application window, or an individual Chrome tab with tab audio directly inside Chrome on Windows, Mac, Linux, and Chromebooks.',
+        a: 'Yes, Google Chrome natively supports the Screen Capture API used by FSR Studio. You can record a full desktop monitor, a single application window, or an individual Chrome tab with tab audio on Windows, macOS, Linux, and Chromebooks.',
       },
       {
-        q: 'Can I screen record for 1 hour?',
-        a: 'Yes! Unlike commercial screen recording software that imposes artificial 5-minute or 10-minute paywalls, our free online screen recorder has no hardcoded duration limits. You can record for 1 hour or longer, limited only by your computer’s available RAM and local storage.',
+        q: 'Can I screen record for 1 hour or longer?',
+        a: 'Yes, FSR Studio has no hardcoded 5-minute or 10-minute paywalls. You can record for 1 hour or longer, limited only by your computer’s available RAM and local disk storage.',
       },
       {
-        q: 'Can I record my screen online?',
-        a: 'Yes, you can record your screen online directly through modern web browsers. Our tool leverages native browser APIs (MediaRecorder, WebCodecs, and HTML5 Canvas) so you can capture full-resolution video and audio without installing third-party browser extensions or desktop clients.',
+        q: 'Is online screen recording safe and private?',
+        a: 'Yes, FSR Studio operates 100% client-side inside your local browser sandbox. Your screen video, webcam stream, and desktop audio are never uploaded to external servers or cloud databases.',
       },
       {
-        q: 'How long can I record my screen?',
-        a: 'There is no arbitrary time restriction on our screen recorder. You can record for a few seconds or multiple hours. Because processing is done client-side on your device, the maximum recording duration depends primarily on your system memory (RAM) and free disk space.',
-      },
-      {
-        q: 'How do I activate my screen record?',
-        a: 'To activate screen recording: 1) Open our online screen recorder in your web browser. 2) Click on your preferred recording setup (e.g., "Screen & Camera" or "Screen only"). 3) In the browser prompt, select the screen or window you want to share and ensure "Share system audio" is checked if you need internal sound. 4) Hit the red "Start Recording" button or use the keyboard shortcut to activate capture.',
-      },
-      {
-        q: "Why can't I screen record?",
-        a: 'If you cannot screen record, the most common causes include: 1) Missing browser permissions (ensure your browser has permission in OS Settings > Privacy & Security > Screen Recording on macOS or Display Settings on Windows). 2) Denied browser dialog prompt when asked to share your screen. 3) Using an outdated or unsupported browser (ensure you are using the latest version of Chrome, Edge, Brave, or Firefox). 4) Restrictive enterprise or school administrator security policies.',
-      },
-      {
-        q: 'How to screen record on a browser?',
-        a: 'To record your screen in a browser, navigate to our free online recorder, choose your recording mode, and click Start. When the browser displays the screen-sharing prompt, pick the screen, window, or browser tab you wish to capture, enable audio sharing if needed, and click Share. The recorder captures frames in real time and lets you edit or download when completed.',
-      },
-      {
-        q: 'Is screen recording safe?',
-        a: 'Yes, screen recording with our tool is completely safe and private. Because our application operates 100% client-side in your local browser sandbox, your recorded video and audio streams are never sent or uploaded to any remote server or cloud database. Your footage stays strictly on your machine.',
+        q: "Why can't I screen record in my browser?",
+        a: 'The most common causes are missing OS screen recording permissions (macOS Privacy & Security > Screen Recording), dismissing the browser share dialog, or using an outdated browser. Updating to the latest Chrome, Edge, Brave, or Firefox and granting screen permission resolves the issue.',
       },
       {
         q: 'Can websites track screen recording?',
-        a: 'Standard websites cannot directly detect if you are recording your screen using a system-level or independent browser tab recorder, as browsers do not expose a general API to notify regular web pages when your screen is being captured. However, certain specialized proctoring platforms or DRM-protected video streaming services use protected media paths that will display a black screen if capture is attempted.',
+        a: 'Standard websites cannot detect when you record your screen because browsers do not expose a general screen-capture detection API to web pages. However, DRM-protected streaming services and specialized exam proctoring platforms may block capture with a black screen.',
       },
     ],
   },

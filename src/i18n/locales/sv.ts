@@ -2,14 +2,14 @@ import { TranslationDictionary } from '../types';
 
 export const sv: TranslationDictionary = {
   meta: {
-    title: 'FSR Studio — Gratis Skärminspelare Online | Utan Vattenstämpel & Privat',
+    title: 'Gratis Skärminspelning & Skärminspelare Online | FSR Studio',
     description:
-      'Gratis skärminspelare online med webbkamera PIP, mixning av systemljud och mikrofon, snabb MP4-export och videoklippning. 100% i webbläsaren, utan vattenstämpel eller tidsgränser.',
+      'Gratis skärminspelning direkt i webbläsaren utan vattenstämpel. Spela in skärm, webbkamera och datorljud i MP4 med vår gratis skärminspelare – 100% privat.',
     keywords:
-      'skärminspelare online, spela in skärmen gratis, skärminspelning chrome, skärminspelare utan vattenstämpel, spela in skärm och kamera, spela in skärm med ljud',
-    ogTitle: 'FSR Studio — Gratis Skärminspelare Online',
+      'gratis skärminspelning, gratis skärminspelare, skärminspelare online, spela in skärmen gratis, skärminspelning utan vattenstämpel, spela in datorljud, skärminspelning chrome',
+    ogTitle: 'Gratis Skärminspelning & Skärminspelare Online | FSR Studio',
     ogDescription:
-      'Spela in din datorskärm, mikrofon och webbkamera direkt i webbläsaren utan installation.',
+      'Gratis skärminspelning direkt i webbläsaren utan vattenstämpel. Spela in skärm, webbkamera och datorljud i MP4 – 100% privat.',
   },
   common: {
     loading: 'Laddar...',
@@ -133,67 +133,115 @@ export const sv: TranslationDictionary = {
   },
   seoSection: {
     badge: 'Komplett Guide & Teknisk Översikt',
-    mainHeading: 'Den Ultimata Gratis Skärminspelaren Online för Kreatörer och Utvecklare',
+    mainHeading: 'Gratis Skärminspelning & Skärminspelare Online – Utan Vattenstämpel',
     introParagraph:
-      'FSR Studio körs 100% i webbläsaren via WebCodecs och HTML5 Canvas, helt utan programvaruinstallationer.',
-    section1Title: 'Varför välja en webbläsarbaserad skärminspelare?',
+      'FSR Studio är en gratis skärminspelare online för snabb och privat skärminspelning direkt i Chrome, Edge, Firefox och Brave. Spela in skärm, webbkamera, datorljud och mikrofon i HD eller 4K och exportera till MP4 utan vattenstämpel, konto eller molnuppladdning.',
+    section1Title: 'Varför välja gratis skärminspelning direkt i webbläsaren?',
     section1P1:
-      'Traditionella skrivbordsprogram tar stor plats och kräver administratörsbehörighet. FSR Studio startar på sekunder i din webbläsare.',
+      'Traditionella skrivbordsprogram kräver installation, administratörsrättigheter och ofta dyra abonnemang. Med vår gratis skärminspelare startar du en skärminspelning på sekunder direkt i webbläsarfliken utan tidsgränser.',
     section1P2:
-      'Fungerar smidigt på Windows, macOS, Linux och Chromebook med hårdvaruacceleration.',
-    section2Title: 'Steg-för-steg: Så spelar du in skärmen gratis',
-    section2Intro: 'Skapa professionella inspelningar i 4 enkla steg:',
+      'Verktyget fungerar smidigt på Windows, macOS, Linux och Chromebook med hårdvaruaccelererad lokal kodning via WebCodecs och HTML5 Canvas.',
+    section2Title: 'Steg-för-steg: Så gör du en gratis skärminspelning',
+    section2Intro: 'Skapa skarpa inspelningar utan vattenstämpel i 4 enkla steg:',
     steps: [
       {
         step: 'Steg 1',
-        title: 'Välj läge',
+        title: 'Välj inspelningsläge',
         desc: 'Välj Skärm & Kamera, Endast Skärm, Endast Kamera eller Endast Ljud.',
       },
       {
         step: 'Steg 2',
-        title: 'Ge tillåtelse',
-        desc: 'Välj skärm eller fönster och aktivera systemljud.',
+        title: 'Dela skärm och datorljud',
+        desc: 'Välj skärm, programfönster eller flik och kryssa i systemljud vid behov.',
       },
       {
         step: 'Steg 3',
-        title: 'Spela in',
-        desc: 'Starta inspelningen utan vattenstämpel eller tidsgräns.',
+        title: 'Spela in utan vattenstämpel',
+        desc: 'Starta din gratis skärminspelning utan tidsgräns och justera kamerabubblan live.',
       },
       {
         step: 'Steg 4',
-        title: 'Klipp och ladda ner',
-        desc: 'Ta bort onödiga delar och ladda ner som MP4.',
+        title: 'Klipp och ladda ner MP4',
+        desc: 'Trimma onödiga pauser i redigeraren och spara direkt som MP4 eller WebM.',
       },
     ],
     section3Title: 'Avancerade funktioner: PIP-webbkamera, ljudmixning och MP4',
     section3P1:
-      'Flytta webbkameran fritt och anpassa dess form och bakgrund.',
+      'Flytta webbkameran fritt i bild-i-bild, byt mellan rundad, kvadratisk eller cirkulär ram och anpassa bakgrunden.',
     section3P2:
-      'Kombinera datorljud med din mikrofon med integrerad brusreducering.',
+      'Kombinera internt datorljud med din mikrofon i realtid med inbyggd brusreducering och nivåmätare.',
     section4Title: '100% Integritet: Behandlas lokalt på din enhet',
     section4Intro:
       'Dina inspelningar laddas aldrig upp till externa molnservrar:',
     privacyBullet1Title: 'Inga molnuppladdningar',
-    privacyBullet1Desc: 'Allt bearbetas i din webbläsares lokala minne.',
+    privacyBullet1Desc: 'Allt bearbetas i din webbläsares lokala minne och IndexedDB.',
     privacyBullet2Title: 'Inget konto krävs',
-    privacyBullet2Desc: 'Kom igång direkt utan inloggning.',
+    privacyBullet2Desc: 'Starta en gratis skärminspelning direkt utan inloggning.',
     privacyBullet3Title: 'Utan vattenstämpel & obegränsad tid',
-    privacyBullet3Desc: 'Rena videor för professionellt bruk.',
+    privacyBullet3Desc: 'Rena MP4- och WebM-videor utan logotyper eller 5-minutersgränser.',
     privacyBullet4Title: 'Progressive Web App (PWA)',
-    privacyBullet4Desc: 'Installera som skrivbordsapp och använd även offline.',
-    faqTitle: 'Vanliga Frågor (FAQ)',
+    privacyBullet4Desc: 'Installera som skrivbordsapp från adressfältet och använd även offline.',
+    desktopSoundTitle: 'Spela in datorljud och mikrofon gratis direkt i webbläsaren',
+    desktopSoundP1:
+      'FSR Studio fungerar även som gratis ljudinspelare för datorljud och mikrofon utan extra drivrutiner. Du kan fånga internt ljud från webbläsarflikar, presentationer och möten samtidigt som din röst.',
+    desktopSoundP2:
+      'Välj Endast Ljud eller Skärm & Kamera, aktivera Systemljud och kryssa i "Dela systemljud" i webbläsarens delningsruta för balanserad mixning i realtid.',
+    comparisonTitle: 'FSR Studio jämfört med skrivbordsprogram och molninspelare',
+    comparisonIntro:
+      'Se hur vår lokala gratis skärminspelare i webbläsaren står sig mot installerade program och molntjänster:',
+    comparisonColumns: {
+      feature: 'Funktion',
+      fsr: 'FSR Studio (Webbläsare)',
+      desktop: 'Skrivbordsprogram',
+      cloud: 'Molninspelare',
+    },
+    comparisonRows: [
+      {
+        feature: 'Vattenstämpel',
+        fsr: 'Ingen (helt fri från vattenstämpel)',
+        desktop: 'Ofta i gratisversioner',
+        cloud: 'Vanligt utan betalplan',
+      },
+      {
+        feature: 'Tidsgräns',
+        fsr: 'Obegränsad (lokalt minne/disk)',
+        desktop: 'Obegränsad eller 5–10 min',
+        cloud: 'Ofta begränsad till 5 min',
+      },
+      {
+        feature: 'Integritet & lagring',
+        fsr: '100% lokalt (inga uppladdningar)',
+        desktop: 'Lokala filer',
+        cloud: 'Laddas upp till externa servrar',
+      },
+      {
+        feature: 'Installation & konto',
+        fsr: 'Ingen nedladdning, inget konto',
+        desktop: 'Kräver installation',
+        cloud: 'Kräver registrering',
+      },
+    ],
+    exploreMoreLabel: 'Läs mer om hur FSR Studio fungerar:',
+    linkDocs: 'Teknisk dokumentation',
+    linkAbout: 'Om FSR Studio',
+    linkPrivacy: 'Integritetspolicy',
+    faqTitle: 'Vanliga frågor om gratis skärminspelning (FAQ)',
     faqs: [
       {
-        q: 'Vilken är den bästa gratis skärminspelaren online?',
-        a: 'FSR Studio erbjuder 4K-inspelning, webbkamera PIP och MP4-nedladdning utan vattenstämpel.',
+        q: 'Vilken är den bästa gratis skärminspelaren online utan vattenstämpel?',
+        a: 'FSR Studio är en helt gratis skärminspelare som körs direkt i webbläsaren utan vattenstämpel, konto eller nedladdning. Den stöder 4K-skärminspelning, webbkamera PIP, datorljud och snabb export i MP4 och WebM.',
       },
       {
-        q: 'Kan jag spela in längre än 1 timme?',
-        a: 'Ja! Det finns inga tidsbegränsningar.',
+        q: 'Hur gör man en gratis skärminspelning med ljud?',
+        a: 'Välj Skärm & Kamera eller Endast Skärm i FSR Studio, klicka på Spela in och kryssa i rutan för systemljud i webbläsarens fönster. Då spelas både datorns interna ljud och din mikrofon in samtidigt.',
       },
       {
-        q: 'Är online-skärminspelning säker?',
-        a: 'Ja, all data behandlas lokalt på din egen dator.',
+        q: 'Kan jag spela in skärmen längre än 1 timme gratis?',
+        a: 'Ja, det finns inga konstgjorda tidsgränser för gratis skärminspelning i FSR Studio. Inspelningens längd begränsas enbart av datorns lediga arbetsminne och diskutrymme.',
+      },
+      {
+        q: 'Är skärminspelning online säker och privat?',
+        a: 'Ja, all video- och ljudbearbetning sker lokalt i din egen webbläsare. Inga inspelningar skickas eller lagras på externa molnservrar.',
       },
     ],
   },

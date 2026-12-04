@@ -51,8 +51,123 @@ import { ContactUsPage } from './components/pages/ContactUsPage';
 import { NotFoundPage } from './components/pages/NotFoundPage';
 import { ServerErrorPage } from './components/pages/ServerErrorPage';
 import { AppFooter } from './components/AppFooter';
+import { useLanguage } from './context/LanguageContext';
+
+const SITE_ORIGIN = 'https://freescreenrecord.com';
+
+const ROUTE_SEO_META: Record<
+  Exclude<ActiveView, 'studio'>,
+  { path: string; title: string; description: string; robots?: string }
+> = {
+  about: {
+    path: '/about',
+    title: 'About FSR Studio — Free Online Screen Recorder',
+    description:
+      'Learn how FSR Studio (formerly OSR Studio) delivers free, watermark-free online screen recording and desktop sound capture 100% locally in your browser.',
+  },
+  privacy: {
+    path: '/privacy',
+    title: 'Privacy Policy — Zero-Upload Browser Recorder | FSR Studio',
+    description:
+      "Read FSR Studio's zero-upload Privacy Policy. Every screen, webcam, and desktop sound recording stays locally in your browser with no cloud storage.",
+  },
+  terms: {
+    path: '/terms',
+    title: 'Terms & Conditions — Free Screen Record Studio',
+    description:
+      "Review FSR Studio's Terms & Conditions. You keep 100% ownership of all screen and audio recordings created locally with zero royalties or watermarks.",
+  },
+  contact: {
+    path: '/contact',
+    title: 'Contact Us — FSR Studio Support & Feedback',
+    description:
+      'Contact the FSR Studio team for screen recorder troubleshooting, desktop sound setup help, bug reports, feature requests, or open-source collaboration.',
+  },
+  docs: {
+    path: '/docs',
+    title: 'Technical Architecture & Docs — FSR Studio',
+    description:
+      "Explore FSR Studio's browser recording architecture: MediaStream capture, Web Audio API desktop sound mixing, HTML5 Canvas compositing, and MP4 muxing.",
+  },
+  services: {
+    path: '/services',
+    title: 'Browser Capability & System Diagnostics — FSR Studio',
+    description:
+      "Check your browser's MediaRecorder, WebCodecs MP4 export, system audio capture, and IndexedDB storage readiness for online screen recording.",
+  },
+  library: {
+    path: '/library',
+    title: 'Recordings Library — Local Offline Videos | FSR Studio',
+    description:
+      "Access, preview, trim, and export your offline screen and desktop audio recordings saved securely inside your browser's local IndexedDB storage.",
+  },
+  logbook: {
+    path: '/logbook',
+    title: 'Session Logbook — FSR Studio',
+    description: 'Inspect local recording session diagnostics and browser media events inside FSR Studio.',
+    robots: 'noindex, follow',
+  },
+  '404': {
+    path: '/',
+    title: 'Page Not Found (404) — FSR Studio',
+    description: 'The requested page could not be found. Return to Free Screen Record Studio to record your screen online.',
+    robots: 'noindex, follow',
+  },
+  '500': {
+    path: '/',
+    title: 'Application Error (500) — FSR Studio',
+    description: 'An unexpected browser error occurred. Return to Free Screen Record Studio to resume recording.',
+    robots: 'noindex, follow',
+  },
+};
+
+function resolveViewFromLocation(): ActiveView {
+  try {
+    if (typeof window !== 'undefined') {
+      const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
+      const searchParams = new URLSearchParams(window.location.search);
+      const rawPath = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+
+      let requested = (searchParams.get('view') || hash || rawPath || '').toLowerCase();
+
+      // Standardize common SEO path aliases
+      if (requested === 'about-us') requested = 'about';
+      if (requested === 'privacy-policy') requested = 'privacy';
+      if (requested === 'terms-conditions' || requested === 'terms-of-service') requested = 'terms';
+      if (requested === 'contact-us') requested = 'contact';
+      if (requested === 'documentation') requested = 'docs';
+      if (requested === 'status') requested = 'services';
+      if (requested === 'recordings') requested = 'library';
+
+      const validViews: ActiveView[] = [
+        'studio',
+        'library',
+        'docs',
+        'services',
+        'logbook',
+        'privacy',
+        'about',
+        'terms',
+        'contact',
+        '404',
+        '500',
+      ];
+
+      if (requested) {
+        if (validViews.includes(requested as ActiveView)) {
+          return requested as ActiveView;
+        }
+        return '404';
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return 'studio';
+}
 
 export default function App() {
+  const { currentLang, t } = useLanguage();
   // Phone Companion Route Check (?pair=XXXXXX or /mobile)
   const [mobilePairParam] = useState<{ isMobile: boolean; code: string }>(() => {
     try {
@@ -70,54 +185,43 @@ export default function App() {
     return { isMobile: false, code: '' };
   });
 
-  // Navigation & Views with deep-link hash/search support
-  const getInitialView = (): ActiveView => {
-    try {
-      if (typeof window !== 'undefined') {
-        const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
-        const searchParams = new URLSearchParams(window.location.search);
-        const rawPath = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+  // Navigation & Views with deep-link path/hash/search support
+  const [activeView, setActiveView] = useState<ActiveView>(resolveViewFromLocation);
 
-        let requested = (searchParams.get('view') || hash || rawPath || '').toLowerCase();
-
-        // Standardize common SEO path aliases
-        if (requested === 'about-us') requested = 'about';
-        if (requested === 'privacy-policy') requested = 'privacy';
-        if (requested === 'terms-conditions' || requested === 'terms-of-service') requested = 'terms';
-        if (requested === 'contact-us') requested = 'contact';
-        if (requested === 'documentation') requested = 'docs';
-        if (requested === 'status') requested = 'services';
-        if (requested === 'recordings') requested = 'library';
-
-        const validViews: ActiveView[] = [
-          'studio',
-          'library',
-          'docs',
-          'services',
-          'logbook',
-          'privacy',
-          'about',
-          'terms',
-          'contact',
-          '404',
-          '500',
-        ];
-
-        if (requested) {
-          if (validViews.includes(requested as ActiveView)) {
-            return requested as ActiveView;
+  const navigateToView = useCallback(
+    (targetView: ActiveView, replaceHistory: boolean = false) => {
+      setActiveView(targetView);
+      try {
+        if (typeof window !== 'undefined' && targetView !== '404' && targetView !== '500') {
+          const targetPath = targetView === 'studio' ? '/' : ROUTE_SEO_META[targetView].path;
+          const nextUrl = new URL(window.location.href);
+          nextUrl.pathname = targetPath;
+          nextUrl.searchParams.delete('view');
+          nextUrl.hash = '';
+          if (targetView === 'studio') {
+            if (currentLang !== 'en') {
+              nextUrl.searchParams.set('lang', currentLang);
+            } else {
+              nextUrl.searchParams.delete('lang');
+            }
+          } else {
+            nextUrl.searchParams.delete('lang');
           }
-          // If a non-empty route/param was requested but does not exist, route to 404
-          return '404';
+          const relativeUrl = `${nextUrl.pathname}${nextUrl.search}`;
+          if (relativeUrl !== `${window.location.pathname}${window.location.search}` || window.location.hash) {
+            if (replaceHistory) {
+              window.history.replaceState({}, '', relativeUrl);
+            } else {
+              window.history.pushState({}, '', relativeUrl);
+            }
+          }
         }
+      } catch {
+        // ignore
       }
-    } catch {
-      // ignore
-    }
-    return 'studio';
-  };
-
-  const [activeView, setActiveView] = useState<ActiveView>(getInitialView);
+    },
+    [currentLang]
+  );
   const [hasSelectedInitialMode, setHasSelectedInitialMode] = useState<boolean>(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
   const [recordingsCount, setRecordingsCount] = useState<number>(0);
@@ -340,38 +444,26 @@ export default function App() {
     };
   }, [stopAllActiveMediaAccess]);
 
-  // Hash and popstate listener for back/forward browser navigation and direct URLs
+  // Normalize legacy ?view= URLs to clean canonical paths on mount
+  useEffect(() => {
+    try {
+      if (typeof window !== 'undefined') {
+        const searchParams = new URLSearchParams(window.location.search);
+        if (searchParams.has('view') && activeView !== '404' && activeView !== '500') {
+          navigateToView(activeView, true);
+        }
+      }
+    } catch {
+      // ignore
+    }
+    // Only normalize on initial mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Hash, pathname, and popstate listener for back/forward browser navigation and direct URLs
   useEffect(() => {
     const handleUrlChange = () => {
-      try {
-        const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
-        const searchParams = new URLSearchParams(window.location.search);
-        const viewParam = (searchParams.get('view') || hash || '').toLowerCase();
-
-        const validViews: ActiveView[] = [
-          'studio',
-          'library',
-          'docs',
-          'services',
-          'logbook',
-          'privacy',
-          'about',
-          'terms',
-          'contact',
-          '404',
-          '500',
-        ];
-
-        if (viewParam) {
-          if (validViews.includes(viewParam as ActiveView)) {
-            setActiveView(viewParam as ActiveView);
-          } else {
-            setActiveView('404');
-          }
-        }
-      } catch {
-        // ignore
-      }
+      setActiveView(resolveViewFromLocation());
     };
 
     window.addEventListener('hashchange', handleUrlChange);
@@ -393,19 +485,62 @@ export default function App() {
     });
   }, [activeView, recordingState, videoSettings.resolution, videoSettings.codec, mode]);
 
-  // Keep document.title synchronized so user can see live recording status even in background tabs
+  // Keep document.title, description, OpenGraph, Twitter, robots, and canonical URL synchronized per view & language
   useEffect(() => {
-    if (recordingState === 'recording') {
-      const mins = Math.floor(durationSeconds / 60);
-      const secs = durationSeconds % 60;
-      const formatted = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-      document.title = `🔴 Recording (${formatted}) — FSR Studio`;
-    } else if (recordingState === 'paused') {
-      document.title = `⏸️ Paused — FSR Studio`;
-    } else {
-      document.title = `Free Screen Record Studio | No Watermark & Private`;
+    try {
+      if (typeof document === 'undefined') return;
+
+      const isStudio = activeView === 'studio';
+      const routeMeta = isStudio ? null : ROUTE_SEO_META[activeView];
+
+      const pageTitle = isStudio
+        ? t.meta?.title || 'Free Online Screen Recorder — No Watermark | FSR Studio'
+        : routeMeta!.title;
+      const pageDescription = isStudio
+        ? t.meta?.description ||
+          'Free online screen recorder & desktop sound recorder. Capture screen, webcam PIP, and system audio in MP4 with no watermark and 100% browser privacy.'
+        : routeMeta!.description;
+      const pageOgTitle = isStudio ? t.meta?.ogTitle || pageTitle : pageTitle;
+      const pageOgDescription = isStudio ? t.meta?.ogDescription || pageDescription : pageDescription;
+      const canonicalUrl = isStudio
+        ? currentLang === 'en'
+          ? `${SITE_ORIGIN}/`
+          : `${SITE_ORIGIN}/?lang=${encodeURIComponent(currentLang)}`
+        : `${SITE_ORIGIN}${routeMeta!.path}`;
+      const robotsContent = routeMeta?.robots || 'index, follow';
+
+      if (recordingState === 'recording') {
+        const mins = Math.floor(durationSeconds / 60);
+        const secs = durationSeconds % 60;
+        const formatted = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        document.title = `🔴 Recording (${formatted}) — FSR Studio`;
+      } else if (recordingState === 'paused') {
+        document.title = `⏸️ Paused — FSR Studio`;
+      } else {
+        document.title = pageTitle;
+      }
+
+      const setMetaContent = (selector: string, content: string) => {
+        const el = document.querySelector(selector);
+        if (el) el.setAttribute('content', content);
+      };
+
+      setMetaContent('meta[name="description"]', pageDescription);
+      setMetaContent('meta[name="robots"]', robotsContent);
+      setMetaContent('meta[property="og:title"]', pageOgTitle);
+      setMetaContent('meta[property="og:description"]', pageOgDescription);
+      setMetaContent('meta[property="og:url"]', canonicalUrl);
+      setMetaContent('meta[name="twitter:title"]', pageOgTitle);
+      setMetaContent('meta[name="twitter:description"]', pageOgDescription);
+
+      const canonicalEl = document.querySelector('link[rel="canonical"]');
+      if (canonicalEl) {
+        canonicalEl.setAttribute('href', canonicalUrl);
+      }
+    } catch {
+      // ignore
     }
-  }, [recordingState, durationSeconds]);
+  }, [activeView, currentLang, t, recordingState, durationSeconds]);
 
   // Session Recovery: Restore active editing or review session on browser refresh or reload
   useEffect(() => {
@@ -932,6 +1067,16 @@ export default function App() {
       setMode(selectedMode);
       if (suggestedLayout) {
         setCompositionLayout(suggestedLayout);
+        if (suggestedLayout === 'framed') {
+          setPipConfig((prev) => ({
+            ...prev,
+            position: 'bottom-left',
+            customX: undefined,
+            customY: undefined,
+            customWidth: undefined,
+            customHeight: undefined,
+          }));
+        }
       } else {
         setCompositionLayout((currentLayout) => {
           if (selectedMode === 'screen') return 'screen';
@@ -1180,20 +1325,50 @@ export default function App() {
 
   const handleSelectLayout = useCallback((newLayout: CompositionLayout) => {
     setCompositionLayout(newLayout);
-    if (newLayout === 'corner-cam') {
-      setPipConfig((prev) => ({
-        ...prev,
-        enabled: true,
-        position: 'bottom-right',
-        shape: 'rounded',
-        size: 'medium',
-        borderWidth: 2,
-        borderColor: 'rgba(255, 255, 255, 0.3)',
-        customX: undefined,
-        customY: undefined,
-        customWidth: undefined,
-        customHeight: undefined,
-      }));
+    if (newLayout === 'framed') {
+      setPipConfig((prev) => {
+        const next: PipConfig = {
+          ...prev,
+          position: 'bottom-left',
+          customX: undefined,
+          customY: undefined,
+          customWidth: undefined,
+          customHeight: undefined,
+        };
+        recorderEngineRef.current?.updatePipConfig(next);
+        return next;
+      });
+    } else if (newLayout === 'corner-cam') {
+      setPipConfig((prev) => {
+        const next: PipConfig = {
+          ...prev,
+          enabled: true,
+          position: 'bottom-right',
+          shape: 'rounded',
+          size: 'medium',
+          borderWidth: 2,
+          borderColor: 'rgba(255, 255, 255, 0.3)',
+          customX: undefined,
+          customY: undefined,
+          customWidth: undefined,
+          customHeight: undefined,
+        };
+        recorderEngineRef.current?.updatePipConfig(next);
+        return next;
+      });
+    } else if (newLayout === 'overlay') {
+      setPipConfig((prev) => {
+        const next: PipConfig = {
+          ...prev,
+          position: 'bottom-right',
+          customX: undefined,
+          customY: undefined,
+          customWidth: undefined,
+          customHeight: undefined,
+        };
+        recorderEngineRef.current?.updatePipConfig(next);
+        return next;
+      });
     }
     if (recorderEngineRef.current) {
       recorderEngineRef.current.updateLayoutAndBackground(newLayout, background);
@@ -1358,7 +1533,7 @@ export default function App() {
       await saveRecordingToDB(rec);
       refreshLibraryCount();
       setRecordingState('idle');
-      setActiveView('library');
+      navigateToView('library');
       showToast('Saved to your recording library!', 'success');
     } catch (err) {
       console.error('Failed to save to library:', err);
@@ -1406,13 +1581,13 @@ export default function App() {
         }
       } else if (e.altKey && e.key.toLowerCase() === 'd') {
         e.preventDefault();
-        setActiveView((prev) => (prev === 'docs' ? 'studio' : 'docs'));
+        navigateToView(activeView === 'docs' ? 'studio' : 'docs');
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [recordingState, audioSettings.micVolume, micMuted]);
+  }, [activeView, navigateToView, recordingState, audioSettings.micVolume, micMuted]);
 
   const handleOpenRecordingInStudio = (rec: SavedRecording) => {
     const data = {
@@ -1424,7 +1599,7 @@ export default function App() {
       project: rec.project,
     };
     setLastRecordingData(data);
-    setActiveView('studio');
+    navigateToView('studio');
     setRecordingState('review');
     saveActiveEditingSession(data);
     try {
@@ -1444,13 +1619,13 @@ export default function App() {
     setLastRecordingData(null);
     updateActiveWebcamStream(null);
     setHasSelectedInitialMode(false);
-    setActiveView('studio');
+    navigateToView('studio');
     setRecordingState('idle');
     setDurationSeconds(0);
     setBytesRecorded(0);
     setBitrateMbps(0);
     refreshLibraryCount();
-  }, [refreshLibraryCount, updateActiveWebcamStream]);
+  }, [navigateToView, refreshLibraryCount, updateActiveWebcamStream]);
 
   if (mobilePairParam.isMobile) {
     return <MobileCompanionView initialRoomCode={mobilePairParam.code} />;
@@ -1463,7 +1638,7 @@ export default function App() {
         activeView={activeView}
         recordingsCount={recordingsCount}
         onSelectView={(v) => {
-          setActiveView(v);
+          navigateToView(v);
         }}
         isRecording={recordingState === 'recording' || recordingState === 'paused'}
         recordingState={recordingState}
@@ -1491,7 +1666,7 @@ export default function App() {
           /* VIEW 1: Recordings Library Gallery */
           <RecordingsLibrary
             onOpenStudio={() => {
-              setActiveView('studio');
+              navigateToView('studio');
               setRecordingState('idle');
             }}
             onSelectRecordingForEdit={handleOpenRecordingInStudio}
@@ -1504,7 +1679,7 @@ export default function App() {
           /* VIEW 3: Live Session Logbook & Inspect Observer */
           <LogbookPage
             onBackToStudio={() => {
-              setActiveView('studio');
+              navigateToView('studio');
               setRecordingState('idle');
             }}
           />
@@ -1512,7 +1687,7 @@ export default function App() {
           /* VIEW 4: Technical Documentation & Architecture Page */
           <TechDocsPage
             onOpenStudio={() => {
-              setActiveView('studio');
+              navigateToView('studio');
               setRecordingState('idle');
             }}
           />
@@ -1520,11 +1695,11 @@ export default function App() {
           /* VIEW 5: Privacy Policy Page */
           <PrivacyPolicyPage
             onOpenStudio={() => {
-              setActiveView('studio');
+              navigateToView('studio');
               setRecordingState('idle');
             }}
             onNavigate={(view) => {
-              setActiveView(view);
+              navigateToView(view);
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
           />
@@ -1532,11 +1707,11 @@ export default function App() {
           /* VIEW 6: About Us Page */
           <AboutUsPage
             onOpenStudio={() => {
-              setActiveView('studio');
+              navigateToView('studio');
               setRecordingState('idle');
             }}
             onNavigate={(view) => {
-              setActiveView(view);
+              navigateToView(view);
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
           />
@@ -1544,11 +1719,11 @@ export default function App() {
           /* VIEW 7: Terms & Conditions Page */
           <TermsConditionsPage
             onOpenStudio={() => {
-              setActiveView('studio');
+              navigateToView('studio');
               setRecordingState('idle');
             }}
             onNavigate={(view) => {
-              setActiveView(view);
+              navigateToView(view);
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
           />
@@ -1556,11 +1731,11 @@ export default function App() {
           /* VIEW 8: Contact Us Page */
           <ContactUsPage
             onOpenStudio={() => {
-              setActiveView('studio');
+              navigateToView('studio');
               setRecordingState('idle');
             }}
             onNavigate={(view) => {
-              setActiveView(view);
+              navigateToView(view);
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
           />
@@ -1568,11 +1743,11 @@ export default function App() {
           /* VIEW 9: 404 Not Found Page */
           <NotFoundPage
             onOpenStudio={() => {
-              setActiveView('studio');
+              navigateToView('studio');
               setRecordingState('idle');
             }}
             onNavigate={(view) => {
-              setActiveView(view);
+              navigateToView(view);
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
           />
@@ -1580,11 +1755,11 @@ export default function App() {
           /* VIEW 10: 500 Server / Application Error Page */
           <ServerErrorPage
             onOpenStudio={() => {
-              setActiveView('studio');
+              navigateToView('studio');
               setRecordingState('idle');
             }}
             onNavigate={(view) => {
-              setActiveView(view);
+              navigateToView(view);
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
           />
@@ -1640,7 +1815,7 @@ export default function App() {
               setBytesRecorded(0);
               setBitrateMbps(0);
               setRecordingState('idle');
-              setActiveView('studio');
+              navigateToView('studio');
               refreshLibraryCount();
               if (inputSourceRef.current === 'mobile' && mobileHostRef.current) {
                 applyMobileStreamsToStudio(mobileHostRef.current, mobileDeviceInfo);
@@ -1657,7 +1832,7 @@ export default function App() {
               } catch (_) {}
               refreshLibraryCount();
               updateActiveWebcamStream(null);
-              setActiveView('library');
+              navigateToView('library');
               setRecordingState('idle');
             }}
           />
@@ -1669,7 +1844,7 @@ export default function App() {
             }}
             currentMode={mode}
             onSelectView={(selectedView) => {
-              setActiveView(selectedView);
+              navigateToView(selectedView);
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
           />
@@ -1706,7 +1881,7 @@ export default function App() {
             onRetake={handleRetake}
             onAddBookmark={handleAddBookmark}
             onOpenSettings={() => setIsSettingsOpen(true)}
-            onOpenDocs={() => setActiveView('docs')}
+            onOpenDocs={() => navigateToView('docs')}
             onBackToModeSelect={() => setHasSelectedInitialMode(false)}
             recordingState={recordingState}
             durationSeconds={durationSeconds}
@@ -1745,7 +1920,7 @@ export default function App() {
           activeView={activeView}
           isRecording={recordingState === 'recording' || recordingState === 'paused'}
           onNavigate={(view) => {
-            setActiveView(view);
+            navigateToView(view);
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
         />

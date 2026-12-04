@@ -236,7 +236,7 @@ export function drawCompositionScene({
   // Setup Unified PiP Config matching streamCompositor
   const pipConfig: PipConfig = {
     enabled: !cameraHidden,
-    position: cameraPosition || 'bottom-right',
+    position: cameraPosition || (layout === 'framed' ? 'bottom-left' : 'bottom-right'),
     shape: cameraShape || (layout === 'corner-cam' ? 'rounded' : 'rectangle'),
     size: cameraSize ? (cameraSize <= 18 ? 'small' : cameraSize >= 32 ? 'large' : 'medium') : 'medium',
     mirror: true,

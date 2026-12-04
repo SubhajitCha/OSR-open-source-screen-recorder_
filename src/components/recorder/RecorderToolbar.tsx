@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  ComputerIcon,
+  ComputerScreenShareIcon,
   Camera01Icon,
   CameraOff01Icon,
   Mic01Icon,
@@ -8,7 +8,6 @@ import {
   Layers01Icon,
   ColorsIcon,
   Settings01Icon,
-  ArrowUp01Icon,
   SparklesIcon,
   ArrowDown01Icon,
   AlertCircleIcon,
@@ -322,7 +321,7 @@ export const RecorderToolbar: React.FC<RecorderToolbarProps> = ({
                     : 'bg-slate-200 dark:bg-[#262C3A] hover:bg-slate-300 dark:hover:bg-[#333B4D] text-slate-600 dark:text-zinc-300'
                 }`}
               >
-                <ArrowUp01Icon className="w-5 h-5 stroke-[2.5]" />
+                <ComputerScreenShareIcon className="w-5 h-5 stroke-[1.8]" />
               </div>
             </button>
           </div>
@@ -645,7 +644,7 @@ export const RecorderToolbar: React.FC<RecorderToolbarProps> = ({
                   : 'bg-slate-200 dark:bg-[#262C3A] hover:bg-slate-300 dark:hover:bg-[#333B4D] text-slate-600 dark:text-zinc-300'
               }`}
             >
-              <ArrowUp01Icon className="w-5 h-5 stroke-[2.5]" />
+              <ComputerScreenShareIcon className="w-5 h-5 stroke-[1.8]" />
             </div>
             <span
               className={`text-xs font-semibold whitespace-nowrap ${

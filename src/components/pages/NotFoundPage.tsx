@@ -183,7 +183,12 @@ export const NotFoundPage: React.FC<NotFoundPageProps> = ({
           <p>
             FSR Studio operates with 100% client-side privacy. If you switched browser profiles, opened an incognito session, or cleared site storage, previous recordings may not appear. Visit the{' '}
             <a
-              href="?view=contact"
+              href="/contact"
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0 || !onNavigate) return;
+                e.preventDefault();
+                onNavigate('contact');
+              }}
               className="text-indigo-600 dark:text-indigo-400 underline hover:no-underline font-medium"
             >
               Contact page

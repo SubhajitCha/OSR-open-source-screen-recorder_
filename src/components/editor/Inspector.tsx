@@ -133,6 +133,7 @@ export const Inspector: React.FC<InspectorProps> = ({
         padding: 0,
         borderRadius: 0,
         shadow: 0,
+        cameraPosition: 'bottom-right',
       });
     } else if (layoutId === 'corner-cam') {
       onUpdateAppearance({
@@ -140,6 +141,7 @@ export const Inspector: React.FC<InspectorProps> = ({
         padding: 0,
         borderRadius: 0,
         shadow: 0,
+        cameraPosition: 'bottom-right',
       });
     } else if (layoutId === 'framed') {
       onUpdateAppearance({
@@ -147,6 +149,7 @@ export const Inspector: React.FC<InspectorProps> = ({
         padding: 32,
         borderRadius: 16,
         shadow: 25,
+        cameraPosition: 'bottom-left',
       });
     } else if (layoutId === 'split') {
       onUpdateAppearance({

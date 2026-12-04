@@ -32,7 +32,12 @@ export const AboutUsPage: React.FC<AboutUsPageProps> = ({
       {/* Navigation Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-zinc-800 pb-6">
         <a
-          href="?view=studio"
+          href="/"
+          onClick={(e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+            e.preventDefault();
+            onOpenStudio();
+          }}
           className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition-colors group w-fit"
         >
           <ArrowLeft01Icon className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
@@ -73,7 +78,7 @@ export const AboutUsPage: React.FC<AboutUsPageProps> = ({
           About FSR Studio
         </h1>
         <p className="text-base sm:text-lg text-slate-600 dark:text-zinc-400 leading-relaxed max-w-3xl">
-          FSR Studio was created with a clear objective: to build the fastest, most private, and most capable screen recording studio right inside the modern web browser—with zero installation, zero cloud uploads, and zero paywalls.
+          FSR Studio (Free Screen Record Studio, formerly OSR Studio) was created with a clear objective: to build the fastest, most private, and most capable online screen recorder and desktop sound recorder right inside the modern web browser—with zero installation, zero cloud uploads, and zero paywalls.
         </p>
       </header>
 
@@ -218,21 +223,36 @@ export const AboutUsPage: React.FC<AboutUsPageProps> = ({
       <div className="pt-8 border-t border-slate-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-4 text-xs">
         <div className="flex items-center gap-4 text-slate-500 dark:text-zinc-400">
           <a
-            href="?view=privacy"
+            href="/privacy"
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0 || !onNavigate) return;
+              e.preventDefault();
+              onNavigate('privacy');
+            }}
             className="hover:text-slate-900 dark:hover:text-white transition-colors"
           >
             Privacy Policy
           </a>
           <span>&bull;</span>
           <a
-            href="?view=terms"
+            href="/terms"
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0 || !onNavigate) return;
+              e.preventDefault();
+              onNavigate('terms');
+            }}
             className="hover:text-slate-900 dark:hover:text-white transition-colors"
           >
             Terms &amp; Conditions
           </a>
           <span>&bull;</span>
           <a
-            href="?view=contact"
+            href="/contact"
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0 || !onNavigate) return;
+              e.preventDefault();
+              onNavigate('contact');
+            }}
             className="hover:text-slate-900 dark:hover:text-white transition-colors"
           >
             Contact Us
@@ -240,7 +260,12 @@ export const AboutUsPage: React.FC<AboutUsPageProps> = ({
         </div>
 
         <a
-          href="?view=studio"
+          href="/"
+          onClick={(e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+            e.preventDefault();
+            onOpenStudio();
+          }}
           className="px-4 py-2 rounded-xl bg-[#000000] dark:bg-white text-white dark:text-black font-bold hover:opacity-90 transition-opacity"
         >
           Launch Studio Recorder

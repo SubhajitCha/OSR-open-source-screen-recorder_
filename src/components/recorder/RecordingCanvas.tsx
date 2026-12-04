@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import {
   ComputerIcon,
+  ComputerScreenShareIcon,
   Camera01Icon,
   RotateRight01Icon,
   PlayIcon,
@@ -179,11 +180,12 @@ export const RecordingCanvas: React.FC<RecordingCanvasProps> = ({
     const stageH = stage?.height || 1080;
 
     // When selecting a layout preset, clear custom coordinates so preset takes immediate effect
+    const defaultPresetPosition = layout === 'framed' ? ('bottom-left' as const) : ('bottom-right' as const);
     const activePipConfig =
       pipConfig.position === 'custom'
         ? {
             ...pipConfig,
-            position: 'bottom-right' as const,
+            position: defaultPresetPosition,
             customX: undefined,
             customY: undefined,
             customWidth: undefined,
@@ -737,7 +739,7 @@ export const RecordingCanvas: React.FC<RecordingCanvasProps> = ({
                             onClick={onShareScreen}
                             className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 active:scale-95 text-white font-medium text-xs transition-all border border-white/15 shadow-md cursor-pointer mt-1"
                           >
-                            <ComputerIcon className="w-4 h-4 text-zinc-300" />
+                            <ComputerScreenShareIcon className="w-4 h-4 text-zinc-300" />
                             <span>{t.canvas.shareScreenBtn}</span>
                           </button>
                         )}

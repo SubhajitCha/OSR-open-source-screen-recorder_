@@ -65,11 +65,17 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
       <div className={`flex flex-wrap gap-2 text-xs ${className}`}>
         {languages.map((lang) => {
           const isSelected = lang.code === currentLang;
+          const href = lang.code === 'en' ? '/' : `/?lang=${encodeURIComponent(lang.code)}`;
           return (
-            <button
+            <a
               key={lang.code}
-              type="button"
-              onClick={() => setLanguage(lang.code)}
+              href={href}
+              hrefLang={lang.hreflang}
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                e.preventDefault();
+                setLanguage(lang.code);
+              }}
               className={`px-2 py-1 rounded-md transition-all cursor-pointer text-xs flex items-center gap-1.5 ${
                 isSelected
                   ? 'bg-[#D90000] text-white font-semibold shadow-xs'
@@ -79,7 +85,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
             >
               <span>{lang.flag}</span>
               <span>{lang.nativeName}</span>
-            </button>
+            </a>
           );
         })}
       </div>

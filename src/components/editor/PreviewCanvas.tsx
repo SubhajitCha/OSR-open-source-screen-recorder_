@@ -1,6 +1,6 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
 import { Project } from '../../types';
-import { extractCutSegments, extractZoomSegments } from '../../services/editorEngine';
+import { extractAnnotationItems, extractCutSegments, extractSpeedSegments, extractZoomSegments } from '../../services/editorEngine';
 import { drawCompositionScene } from '../../services/layoutRenderer';
 import { generateThumbnailFromBlob } from '../../services/db';
 
@@ -15,6 +15,8 @@ interface PreviewCanvasProps {
   onDurationLoaded?: (duration: number) => void;
   selectedZoomId?: string | null;
   onUpdateZoomTarget?: (zoomId: string, targetX: number, targetY: number) => void;
+  selectedAnnotationId?: string | null;
+  onUpdateAnnotationPosition?: (id: string, x: number, y: number) => void;
 }
 
 export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
@@ -28,6 +30,8 @@ export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
   onDurationLoaded,
   selectedZoomId,
   onUpdateZoomTarget,
+  selectedAnnotationId,
+  onUpdateAnnotationPosition,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -46,6 +50,8 @@ export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
 
   const zoomSegments = extractZoomSegments(project.timeline);
   const cutSegments = extractCutSegments(project.timeline);
+  const speedSegments = extractSpeedSegments(project.timeline);
+  const annotationItems = extractAnnotationItems(project.timeline);
   const metadata = project.metadata || { cursor: [], clicks: [], keyboard: [], bookmarks: [] };
 
   // Generate instant poster thumbnail from videoBlob so canvas is never pitch dark
@@ -216,6 +222,20 @@ export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
       } catch (_) {}
     }
 
+    // Apply active speed segment playbackRate
+    const activeSpeed = speedSegments.find((s) => time >= s.start && time < s.end);
+    const targetRate = activeSpeed ? Math.max(0.25, Math.min(8, activeSpeed.speed)) : 1.0;
+    if (Math.abs(videoRef.current.playbackRate - targetRate) > 0.01) {
+      try {
+        videoRef.current.playbackRate = targetRate;
+      } catch (_) {}
+    }
+    if (camVideoRef.current && Math.abs(camVideoRef.current.playbackRate - targetRate) > 0.01) {
+      try {
+        camVideoRef.current.playbackRate = targetRate;
+      } catch (_) {}
+    }
+
     // Check non-destructive cuts
     for (const cut of cutSegments) {
       if (time >= cut.start && time < cut.end) {
@@ -233,7 +253,7 @@ export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
       lastReportedTimeRef.current = time;
       onTimeUpdate(time);
     }
-  }, [cutSegments, onTimeUpdate, onPlayingChange, project.source.trimStart, project.source.trimEnd, project.source.duration]);
+  }, [cutSegments, speedSegments, onTimeUpdate, onPlayingChange, project.source.trimStart, project.source.trimEnd, project.source.duration]);
 
   // Determine native canvas resolution & target aspect ratio
   const ar = project.appearance.aspectRatio;
@@ -287,8 +307,9 @@ export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
       zoomSegments,
       metadata,
       selectedZoomId,
+      selectedAnnotationId,
     });
-  }, [project, currentTime, zoomSegments, metadata, selectedZoomId]);
+  }, [project, currentTime, zoomSegments, metadata, selectedZoomId, selectedAnnotationId]);
 
   // Request Animation Frame when playing or currentTime/assets change
   useEffect(() => {
@@ -355,16 +376,39 @@ export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
     return { normX, normY };
   };
 
-  // Handle Dragging Zoom Target Point on the Canvas
+  // Handle Dragging Zoom Target Point or Annotation Box on the Canvas
   const handleCanvasMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    if (!selectedZoomId || !onUpdateZoomTarget || !canvasRef.current) return;
+    if (!canvasRef.current) return;
+    if (selectedAnnotationId && onUpdateAnnotationPosition) {
+      const ann = annotationItems.find((a) => a.id === selectedAnnotationId);
+      if (ann) {
+        const rect = canvasRef.current.getBoundingClientRect();
+        const normX = Math.max(0, Math.min(1 - ann.width, (e.clientX - rect.left) / rect.width - ann.width / 2));
+        const normY = Math.max(0, Math.min(1 - ann.height, (e.clientY - rect.top) / rect.height - ann.height / 2));
+        onUpdateAnnotationPosition(selectedAnnotationId, parseFloat(normX.toFixed(3)), parseFloat(normY.toFixed(3)));
+        setIsDraggingTarget(true);
+        return;
+      }
+    }
+    if (!selectedZoomId || !onUpdateZoomTarget) return;
     const { normX, normY } = getNormalizedVideoCoords(e);
     onUpdateZoomTarget(selectedZoomId, parseFloat(normX.toFixed(3)), parseFloat(normY.toFixed(3)));
     setIsDraggingTarget(true);
   };
 
   const handleCanvasMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    if (!isDraggingTarget || !selectedZoomId || !onUpdateZoomTarget || !canvasRef.current) return;
+    if (!isDraggingTarget || !canvasRef.current) return;
+    if (selectedAnnotationId && onUpdateAnnotationPosition) {
+      const ann = annotationItems.find((a) => a.id === selectedAnnotationId);
+      if (ann) {
+        const rect = canvasRef.current.getBoundingClientRect();
+        const normX = Math.max(0, Math.min(1 - ann.width, (e.clientX - rect.left) / rect.width - ann.width / 2));
+        const normY = Math.max(0, Math.min(1 - ann.height, (e.clientY - rect.top) / rect.height - ann.height / 2));
+        onUpdateAnnotationPosition(selectedAnnotationId, parseFloat(normX.toFixed(3)), parseFloat(normY.toFixed(3)));
+        return;
+      }
+    }
+    if (!selectedZoomId || !onUpdateZoomTarget) return;
     const { normX, normY } = getNormalizedVideoCoords(e);
     onUpdateZoomTarget(selectedZoomId, parseFloat(normX.toFixed(3)), parseFloat(normY.toFixed(3)));
   };
@@ -484,7 +528,7 @@ export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
             height: '100%',
             objectFit: 'contain',
           }}
-          className={`block w-full h-full ${selectedZoomId ? 'cursor-crosshair' : 'cursor-default'}`}
+          className={`block w-full h-full ${selectedZoomId || selectedAnnotationId ? 'cursor-crosshair' : 'cursor-default'}`}
           onMouseDown={handleCanvasMouseDown}
           onMouseMove={handleCanvasMouseMove}
         />

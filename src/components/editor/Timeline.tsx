@@ -6,9 +6,9 @@ import {
   ArrowDown01Icon,
   ArrowUp01Icon,
 } from 'hugeicons-react';
-import { ZoomIn, ZoomOut, Scissors } from 'lucide-react';
+import { ZoomIn, ZoomOut, Scissors, Gauge, MessageSquarePlus } from 'lucide-react';
 import { Project, ZoomSegment } from '../../types';
-import { extractCutSegments, extractZoomSegments } from '../../services/editorEngine';
+import { extractAnnotationItems, extractCutSegments, extractSpeedSegments, extractZoomSegments } from '../../services/editorEngine';
 import { extractAudioWaveform } from '../../services/waveformExtractor';
 import { useLanguage } from '../../context/LanguageContext';
 
@@ -29,6 +29,13 @@ interface TimelineProps {
   onRemoveTimelineItem?: (id: string) => void;
   onUpdateZoomSegment?: (id: string, updates: Partial<ZoomSegment>) => void;
   onUpdateCutSegment?: (id: string, updates: { start?: number; end?: number }) => void;
+  onAddSpeedAtTime?: (time: number, speed?: number) => void;
+  onUpdateSpeedSegment?: (id: string, updates: { start?: number; end?: number; speed?: number }) => void;
+  selectedSpeedId?: string | null;
+  onSelectSpeed?: (id: string | null) => void;
+  onUpdateAnnotationSegment?: (id: string, updates: { start?: number; end?: number }) => void;
+  selectedAnnotationId?: string | null;
+  onSelectAnnotation?: (id: string | null) => void;
   onUpdateTrim?: (start: number, end: number) => void;
   isCollapsed?: boolean;
   onToggleCollapse?: () => void;
@@ -46,6 +53,12 @@ interface DragState {
     | 'cut-start'
     | 'cut-end'
     | 'cut-move'
+    | 'speed-start'
+    | 'speed-end'
+    | 'speed-move'
+    | 'ann-start'
+    | 'ann-end'
+    | 'ann-move'
     | 'scrub';
   id?: string;
   initialStartX: number;
@@ -75,6 +88,13 @@ export const Timeline: React.FC<TimelineProps> = ({
   onSelectItem,
   onUpdateZoomSegment,
   onUpdateCutSegment,
+  onAddSpeedAtTime,
+  onUpdateSpeedSegment,
+  selectedSpeedId,
+  onSelectSpeed,
+  onUpdateAnnotationSegment,
+  selectedAnnotationId,
+  onSelectAnnotation,
   onAddZoomAtTime,
   isCollapsed = false,
   onToggleCollapse,
@@ -85,6 +105,7 @@ export const Timeline: React.FC<TimelineProps> = ({
   const scrollViewportRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const zoomTrackRef = useRef<HTMLDivElement | null>(null);
+  const speedTrackRef = useRef<HTMLDivElement | null>(null);
 
   const [dragState, setDragState] = useState<DragState | null>(null);
   const [snapGuideTime, setSnapGuideTime] = useState<number | null>(null);
@@ -101,6 +122,8 @@ export const Timeline: React.FC<TimelineProps> = ({
   const safeDuration = Math.max(1, duration || project.source.duration || 1);
   const cutSegments = extractCutSegments(project.timeline);
   const zoomSegments = extractZoomSegments(project.timeline);
+  const speedSegments = extractSpeedSegments(project.timeline);
+  const annotationItems = extractAnnotationItems(project.timeline);
   const bookmarks = project.bookmarks || [];
 
   const trimStart = project.source.trimStart ?? 0;
@@ -310,6 +333,50 @@ export const Timeline: React.FC<TimelineProps> = ({
           start: parseFloat(clampedStart.toFixed(2)),
           end: parseFloat((clampedStart + segDuration).toFixed(2)),
         });
+      } else if (dragState.type === 'speed-start' && dragState.id && onUpdateSpeedSegment) {
+        const rawStart = Math.max(0, Math.min(dragState.initialEnd - 0.3, dragState.initialStart + deltaTime));
+        const { value, snappedTo } = applySnap(rawStart, getSnapTargets(dragState.id));
+        const clamped = Math.max(0, Math.min(dragState.initialEnd - 0.3, value));
+        setSnapGuideTime(snappedTo);
+        onUpdateSpeedSegment(dragState.id, { start: parseFloat(clamped.toFixed(2)) });
+      } else if (dragState.type === 'speed-end' && dragState.id && onUpdateSpeedSegment) {
+        const rawEnd = Math.max(dragState.initialStart + 0.3, Math.min(safeDuration, dragState.initialEnd + deltaTime));
+        const { value, snappedTo } = applySnap(rawEnd, getSnapTargets(dragState.id));
+        const clamped = Math.max(dragState.initialStart + 0.3, Math.min(safeDuration, value));
+        setSnapGuideTime(snappedTo);
+        onUpdateSpeedSegment(dragState.id, { end: parseFloat(clamped.toFixed(2)) });
+      } else if (dragState.type === 'speed-move' && dragState.id && onUpdateSpeedSegment) {
+        const segDuration = dragState.initialEnd - dragState.initialStart;
+        const rawStart = Math.max(0, Math.min(safeDuration - segDuration, dragState.initialStart + deltaTime));
+        const { value, snappedTo } = applySnap(rawStart, getSnapTargets(dragState.id));
+        const clampedStart = Math.max(0, Math.min(safeDuration - segDuration, value));
+        setSnapGuideTime(snappedTo);
+        onUpdateSpeedSegment(dragState.id, {
+          start: parseFloat(clampedStart.toFixed(2)),
+          end: parseFloat((clampedStart + segDuration).toFixed(2)),
+        });
+      } else if (dragState.type === 'ann-start' && dragState.id && onUpdateAnnotationSegment) {
+        const rawStart = Math.max(0, Math.min(dragState.initialEnd - 0.3, dragState.initialStart + deltaTime));
+        const { value, snappedTo } = applySnap(rawStart, getSnapTargets(dragState.id));
+        const clamped = Math.max(0, Math.min(dragState.initialEnd - 0.3, value));
+        setSnapGuideTime(snappedTo);
+        onUpdateAnnotationSegment(dragState.id, { start: parseFloat(clamped.toFixed(2)) });
+      } else if (dragState.type === 'ann-end' && dragState.id && onUpdateAnnotationSegment) {
+        const rawEnd = Math.max(dragState.initialStart + 0.3, Math.min(safeDuration, dragState.initialEnd + deltaTime));
+        const { value, snappedTo } = applySnap(rawEnd, getSnapTargets(dragState.id));
+        const clamped = Math.max(dragState.initialStart + 0.3, Math.min(safeDuration, value));
+        setSnapGuideTime(snappedTo);
+        onUpdateAnnotationSegment(dragState.id, { end: parseFloat(clamped.toFixed(2)) });
+      } else if (dragState.type === 'ann-move' && dragState.id && onUpdateAnnotationSegment) {
+        const segDuration = dragState.initialEnd - dragState.initialStart;
+        const rawStart = Math.max(0, Math.min(safeDuration - segDuration, dragState.initialStart + deltaTime));
+        const { value, snappedTo } = applySnap(rawStart, getSnapTargets(dragState.id));
+        const clampedStart = Math.max(0, Math.min(safeDuration - segDuration, value));
+        setSnapGuideTime(snappedTo);
+        onUpdateAnnotationSegment(dragState.id, {
+          start: parseFloat(clampedStart.toFixed(2)),
+          end: parseFloat((clampedStart + segDuration).toFixed(2)),
+        });
       } else if (dragState.type === 'scrub') {
         const clickX = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
         const targetTime = (clickX / rect.width) * safeDuration;
@@ -330,7 +397,7 @@ export const Timeline: React.FC<TimelineProps> = ({
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseup', handleMouseUp);
     };
-  }, [dragState, safeDuration, onUpdateTrim, onUpdateZoomSegment, onUpdateCutSegment, onSeek, applySnap, getSnapTargets]);
+  }, [dragState, safeDuration, onUpdateTrim, onUpdateZoomSegment, onUpdateCutSegment, onUpdateSpeedSegment, onUpdateAnnotationSegment, onSeek, applySnap, getSnapTargets]);
 
   const playheadPercent = Math.min(100, Math.max(0, (currentTime / safeDuration) * 100));
 
@@ -940,6 +1007,199 @@ export const Timeline: React.FC<TimelineProps> = ({
                 })}
               </div>
             </div>
+
+            {/* ============================================================ */}
+            {/* TRACK 3: SPEED RAMP TRACK                                    */}
+            {/* ============================================================ */}
+            <div className="relative group">
+              <div className="sticky left-3 w-fit flex items-center gap-1.5 text-[10px] font-bold text-slate-500 dark:text-zinc-400 pointer-events-none select-none z-10 mb-0.5">
+                <Gauge className="w-3 h-3 text-amber-500" />
+                <span className="tracking-widest uppercase font-mono">SPEED</span>
+              </div>
+
+              <div
+                ref={speedTrackRef}
+                onClick={(e) => {
+                  if (dragState || !onAddSpeedAtTime || !speedTrackRef.current) return;
+                  const rect = speedTrackRef.current.getBoundingClientRect();
+                  const offsetX = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+                  const targetTime = (offsetX / rect.width) * safeDuration;
+                  onAddSpeedAtTime(parseFloat(targetTime.toFixed(2)), 2);
+                }}
+                style={{ height: '34px' }}
+                className="rounded-xl bg-slate-300/40 dark:bg-[#1B202B] border border-slate-300/80 dark:border-white/10 relative overflow-visible flex items-center shadow-xs cursor-crosshair hover:border-amber-500/40 transition-colors"
+                aria-label="Click anywhere to add a 2x Speed segment"
+              >
+                {speedSegments.map((seg) => {
+                  const isSelected = selectedSpeedId === seg.id || selectedItemId === seg.id;
+                  const leftPercent = (seg.start / safeDuration) * 100;
+                  const widthPercent = Math.max(2, ((seg.end - seg.start) / safeDuration) * 100);
+                  return (
+                    <div
+                      key={seg.id}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onSelectSpeed?.(seg.id);
+                        onSelectItem?.(seg.id);
+                        onSeek(seg.start);
+                      }}
+                      onMouseDown={(e) => {
+                        e.stopPropagation();
+                        onSelectSpeed?.(seg.id);
+                        onSelectItem?.(seg.id);
+                        setDragState({
+                          type: 'speed-move',
+                          id: seg.id,
+                          initialStartX: e.clientX,
+                          initialStart: seg.start,
+                          initialEnd: seg.end,
+                        });
+                      }}
+                      style={{ left: `${leftPercent}%`, width: `${widthPercent}%` }}
+                      className={`absolute top-1 bottom-1 rounded-lg px-2 flex items-center justify-between cursor-grab active:cursor-grabbing select-none group/segment shadow-xs ${
+                        isSelected
+                          ? 'bg-amber-500 text-slate-950 ring-2 ring-amber-300 z-30'
+                          : 'bg-amber-500/85 hover:bg-amber-500 text-slate-950 z-20'
+                      }`}
+                    >
+                      <div
+                        onMouseDown={(e) => {
+                          e.stopPropagation();
+                          setDragState({
+                            type: 'speed-start',
+                            id: seg.id,
+                            initialStartX: e.clientX,
+                            initialStart: seg.start,
+                            initialEnd: seg.end,
+                          });
+                        }}
+                        className="absolute -left-1 top-0 bottom-0 w-2 bg-black/30 rounded-l cursor-ew-resize opacity-0 group-hover/segment:opacity-100"
+                      />
+                      <span className="text-[10px] font-black truncate pointer-events-none">
+                        {seg.speed}×
+                      </span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onRemoveTimelineItem?.(seg.id);
+                        }}
+                        className="w-3.5 h-3.5 rounded-full flex items-center justify-center text-[10px] font-black opacity-0 group-hover/segment:opacity-100 hover:bg-black/20 cursor-pointer shrink-0"
+                        aria-label="Remove speed segment"
+                      >
+                        ×
+                      </button>
+                      <div
+                        onMouseDown={(e) => {
+                          e.stopPropagation();
+                          setDragState({
+                            type: 'speed-end',
+                            id: seg.id,
+                            initialStartX: e.clientX,
+                            initialStart: seg.start,
+                            initialEnd: seg.end,
+                          });
+                        }}
+                        className="absolute -right-1 top-0 bottom-0 w-2 bg-black/30 rounded-r cursor-ew-resize opacity-0 group-hover/segment:opacity-100"
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* ============================================================ */}
+            {/* TRACK 4: ANNOTATIONS & PRIVACY BLUR TRACK                    */}
+            {/* ============================================================ */}
+            {annotationItems.length > 0 && (
+              <div className="relative group">
+                <div className="sticky left-3 w-fit flex items-center gap-1.5 text-[10px] font-bold text-slate-500 dark:text-zinc-400 pointer-events-none select-none z-10 mb-0.5">
+                  <MessageSquarePlus className="w-3 h-3 text-sky-400" />
+                  <span className="tracking-widest uppercase font-mono">ANNOTATE</span>
+                </div>
+
+                <div
+                  style={{ height: '32px' }}
+                  className="rounded-xl bg-slate-300/40 dark:bg-[#1B202B] border border-slate-300/80 dark:border-white/10 relative overflow-visible flex items-center shadow-xs"
+                >
+                  {annotationItems.map((ann) => {
+                    const isSelected = selectedAnnotationId === ann.id || selectedItemId === ann.id;
+                    const leftPercent = (ann.start / safeDuration) * 100;
+                    const widthPercent = Math.max(2, ((ann.end - ann.start) / safeDuration) * 100);
+                    return (
+                      <div
+                        key={ann.id}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onSelectAnnotation?.(ann.id);
+                          onSelectItem?.(ann.id);
+                          onSeek(ann.start);
+                        }}
+                        onMouseDown={(e) => {
+                          e.stopPropagation();
+                          onSelectAnnotation?.(ann.id);
+                          onSelectItem?.(ann.id);
+                          setDragState({
+                            type: 'ann-move',
+                            id: ann.id,
+                            initialStartX: e.clientX,
+                            initialStart: ann.start,
+                            initialEnd: ann.end,
+                          });
+                        }}
+                        style={{ left: `${leftPercent}%`, width: `${widthPercent}%` }}
+                        className={`absolute top-1 bottom-1 rounded-lg px-2 flex items-center justify-between cursor-grab active:cursor-grabbing select-none group/segment shadow-xs ${
+                          isSelected
+                            ? 'bg-sky-500 text-white ring-2 ring-sky-300 z-30'
+                            : 'bg-sky-500/85 hover:bg-sky-500 text-white z-20'
+                        }`}
+                      >
+                        <div
+                          onMouseDown={(e) => {
+                            e.stopPropagation();
+                            setDragState({
+                              type: 'ann-start',
+                              id: ann.id,
+                              initialStartX: e.clientX,
+                              initialStart: ann.start,
+                              initialEnd: ann.end,
+                            });
+                          }}
+                          className="absolute -left-1 top-0 bottom-0 w-2 bg-black/30 rounded-l cursor-ew-resize opacity-0 group-hover/segment:opacity-100"
+                        />
+                        <span className="text-[10px] font-bold truncate pointer-events-none">
+                          {ann.kind === 'blur' ? 'Blur' : ann.kind === 'arrow' ? 'Arrow' : ann.text || 'Text'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onRemoveTimelineItem?.(ann.id);
+                          }}
+                          className="w-3.5 h-3.5 rounded-full flex items-center justify-center text-[10px] font-black opacity-0 group-hover/segment:opacity-100 hover:bg-black/20 cursor-pointer shrink-0"
+                          aria-label="Remove annotation"
+                        >
+                          ×
+                        </button>
+                        <div
+                          onMouseDown={(e) => {
+                            e.stopPropagation();
+                            setDragState({
+                              type: 'ann-end',
+                              id: ann.id,
+                              initialStartX: e.clientX,
+                              initialStart: ann.start,
+                              initialEnd: ann.end,
+                            });
+                          }}
+                          className="absolute -right-1 top-0 bottom-0 w-2 bg-black/30 rounded-r cursor-ew-resize opacity-0 group-hover/segment:opacity-100"
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>

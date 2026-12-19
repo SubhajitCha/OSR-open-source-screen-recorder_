@@ -18,6 +18,8 @@ import {
 } from 'hugeicons-react';
 import { Undo2, Redo2 } from 'lucide-react';
 import {
+  AnnotationItem,
+  AnnotationKind,
   AppearanceSettings,
   CompositionLayout,
   PipConfig,
@@ -121,6 +123,8 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
   const [currentTime, setCurrentTime] = useState<number>(0);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [selectedZoomId, setSelectedZoomId] = useState<string | null>(null);
+  const [selectedSpeedId, setSelectedSpeedId] = useState<string | null>(null);
+  const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null);
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [isExportModalOpen, setIsExportModalOpen] = useState<boolean>(false);
   const [isQuickSaving, setIsQuickSaving] = useState<boolean>(false);
@@ -401,6 +405,113 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
     }));
   };
 
+  // Add Speed Ramp Segment
+  const handleAddSpeedAtTime = (time: number, speed = 2) => {
+    const start = Math.max(0, time);
+    const end = Math.min(project.source.duration, start + 3);
+    if (end - start < 0.3) return;
+    const newId = `speed_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const newItem: TimelineItem = {
+      id: newId,
+      type: 'speed',
+      start: parseFloat(start.toFixed(2)),
+      end: parseFloat(end.toFixed(2)),
+      properties: { speed },
+    };
+    commitProjectChange((prev) => ({
+      ...prev,
+      timeline: [...prev.timeline, newItem],
+    }));
+    setSelectedSpeedId(newId);
+    setSelectedZoomId(null);
+    setSelectedAnnotationId(null);
+    setSelectedItemId(newId);
+  };
+
+  // Update Speed Ramp Segment
+  const handleUpdateSpeedSegment = (id: string, updates: { start?: number; end?: number; speed?: number }) => {
+    commitProjectChange((prev) => ({
+      ...prev,
+      timeline: prev.timeline.map((item) => {
+        if (item.id === id && item.type === 'speed') {
+          return {
+            ...item,
+            start: updates.start !== undefined ? updates.start : item.start,
+            end: updates.end !== undefined ? updates.end : item.end,
+            properties: {
+              ...item.properties,
+              ...(updates.speed !== undefined ? { speed: updates.speed } : {}),
+            },
+          };
+        }
+        return item;
+      }),
+    }));
+  };
+
+  // Add Annotation / Privacy Blur Overlay
+  const handleAddAnnotation = (kind: AnnotationKind) => {
+    const start = Math.max(0, currentTime);
+    const end = Math.min(project.source.duration, start + 3);
+    const newId = `ann_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const newItem: TimelineItem = {
+      id: newId,
+      type: 'annotation',
+      start: parseFloat(start.toFixed(2)),
+      end: parseFloat(Math.max(start + 0.5, end).toFixed(2)),
+      properties: {
+        kind,
+        x: 0.36,
+        y: 0.4,
+        width: kind === 'arrow' ? 0.18 : 0.28,
+        height: kind === 'arrow' ? 0.08 : 0.12,
+        text: kind === 'text' ? 'Callout' : '',
+        color: '#ffffff',
+        bgColor: '#D90000',
+        fontSize: 28,
+        blurAmount: 18,
+      },
+    };
+    commitProjectChange((prev) => ({
+      ...prev,
+      timeline: [...prev.timeline, newItem],
+    }));
+    setSelectedAnnotationId(newId);
+    setSelectedZoomId(null);
+    setSelectedSpeedId(null);
+    setSelectedItemId(newId);
+  };
+
+  // Update Annotation / Blur Overlay
+  const handleUpdateAnnotation = (id: string, updates: Partial<AnnotationItem>) => {
+    commitProjectChange((prev) => ({
+      ...prev,
+      timeline: prev.timeline.map((item) => {
+        if (item.id === id && item.type === 'annotation') {
+          return {
+            ...item,
+            start: updates.start !== undefined ? updates.start : item.start,
+            end: updates.end !== undefined ? updates.end : item.end,
+            properties: {
+              ...item.properties,
+              ...(updates.kind !== undefined ? { kind: updates.kind } : {}),
+              ...(updates.x !== undefined ? { x: updates.x } : {}),
+              ...(updates.y !== undefined ? { y: updates.y } : {}),
+              ...(updates.width !== undefined ? { width: updates.width } : {}),
+              ...(updates.height !== undefined ? { height: updates.height } : {}),
+              ...(updates.text !== undefined ? { text: updates.text } : {}),
+              ...(updates.color !== undefined ? { color: updates.color } : {}),
+              ...(updates.bgColor !== undefined ? { bgColor: updates.bgColor } : {}),
+              ...(updates.fontSize !== undefined ? { fontSize: updates.fontSize } : {}),
+              ...(updates.blurAmount !== undefined ? { blurAmount: updates.blurAmount } : {}),
+            },
+          };
+        }
+        return item;
+      }),
+    }));
+  };
+
   // Update a Zoom Segment's target, scale, easing, or motion blur
   const handleUpdateZoomSegment = (zoomId: string, updates: Partial<ZoomSegment>) => {
     commitProjectChange((prev) => ({
@@ -502,6 +613,12 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
     }));
     if (selectedZoomId === id) {
       setSelectedZoomId(null);
+    }
+    if (selectedSpeedId === id) {
+      setSelectedSpeedId(null);
+    }
+    if (selectedAnnotationId === id) {
+      setSelectedAnnotationId(null);
     }
     if (selectedItemId === id) {
       setSelectedItemId(null);
@@ -643,6 +760,8 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
               onPlayingChange={(playing) => setIsPlaying(playing)}
               selectedZoomId={selectedZoomId}
               onUpdateZoomTarget={handleUpdateZoomTarget}
+              selectedAnnotationId={selectedAnnotationId}
+              onUpdateAnnotationPosition={(id, x, y) => handleUpdateAnnotation(id, { x, y })}
             />
 
             {/* Floating Fullscreen Exit Button */}
@@ -807,8 +926,14 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
           selectedZoomId={selectedZoomId}
           onUpdateZoomSegment={handleUpdateZoomSegment}
           onRemoveZoomSegment={handleRemoveTimelineItem}
+          selectedSpeedId={selectedSpeedId}
+          onAddSpeedAtTime={handleAddSpeedAtTime}
+          onUpdateSpeedSegment={handleUpdateSpeedSegment}
+          onRemoveTimelineItem={handleRemoveTimelineItem}
+          selectedAnnotationId={selectedAnnotationId}
+          onAddAnnotation={handleAddAnnotation}
+          onUpdateAnnotation={handleUpdateAnnotation}
           currentTime={currentTime}
-          onUpdateTrim={handleUpdateTrim}
           width={toolsWidth}
           isCollapsed={isToolsCollapsed}
           onToggleCollapse={() => setIsToolsCollapsed((prev) => !prev)}
@@ -827,12 +952,37 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
         onAddZoomAtTime={handleAddZoomAtTime}
         onSplitClip={handleSplitClip}
         selectedZoomId={selectedZoomId}
-        onSelectZoom={(id) => setSelectedZoomId(id)}
+        onSelectZoom={(id) => {
+          setSelectedZoomId(id);
+          if (id) {
+            setSelectedSpeedId(null);
+            setSelectedAnnotationId(null);
+          }
+        }}
+        selectedSpeedId={selectedSpeedId}
+        onSelectSpeed={(id) => {
+          setSelectedSpeedId(id);
+          if (id) {
+            setSelectedZoomId(null);
+            setSelectedAnnotationId(null);
+          }
+        }}
+        selectedAnnotationId={selectedAnnotationId}
+        onSelectAnnotation={(id) => {
+          setSelectedAnnotationId(id);
+          if (id) {
+            setSelectedZoomId(null);
+            setSelectedSpeedId(null);
+          }
+        }}
         selectedItemId={selectedItemId}
         onSelectItem={(id) => setSelectedItemId(id)}
         onRemoveTimelineItem={handleRemoveTimelineItem}
         onUpdateZoomSegment={handleUpdateZoomSegment}
         onUpdateCutSegment={handleUpdateCutSegment}
+        onAddSpeedAtTime={handleAddSpeedAtTime}
+        onUpdateSpeedSegment={handleUpdateSpeedSegment}
+        onUpdateAnnotationSegment={(id, updates) => handleUpdateAnnotation(id, updates)}
         onUpdateTrim={handleUpdateTrim}
         isCollapsed={isTimelineCollapsed}
         onToggleCollapse={() => {

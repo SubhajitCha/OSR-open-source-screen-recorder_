@@ -1,4 +1,6 @@
 import {
+  AnnotationItem,
+  AnnotationKind,
   AppearanceSettings,
   CutSegment,
   KeyboardEventRecord,
@@ -108,6 +110,26 @@ export function extractSpeedSegments(timeline: TimelineItem[]): SpeedSegment[] {
       start: item.start,
       end: item.end,
       speed: (item.properties.speed as number) ?? 2,
+    }));
+}
+
+export function extractAnnotationItems(timeline: TimelineItem[]): AnnotationItem[] {
+  return timeline
+    .filter((item) => item.type === 'annotation')
+    .map((item) => ({
+      id: item.id,
+      kind: ((item.properties.kind as AnnotationKind) || 'text'),
+      start: item.start,
+      end: item.end,
+      x: (item.properties.x as number) ?? 0.35,
+      y: (item.properties.y as number) ?? 0.4,
+      width: (item.properties.width as number) ?? 0.28,
+      height: (item.properties.height as number) ?? 0.12,
+      text: (item.properties.text as string) ?? 'Callout',
+      color: (item.properties.color as string) ?? '#ffffff',
+      bgColor: (item.properties.bgColor as string) ?? '#D90000',
+      fontSize: (item.properties.fontSize as number) ?? 28,
+      blurAmount: (item.properties.blurAmount as number) ?? 18,
     }));
 }
 

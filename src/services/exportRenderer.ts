@@ -1,5 +1,5 @@
 import { Project } from '../types';
-import { extractCutSegments, extractZoomSegments } from './editorEngine';
+import { extractCutSegments, extractSpeedSegments, extractZoomSegments } from './editorEngine';
 import { fixWebmDuration } from './webmDurationFixer';
 import { drawCompositionScene } from './layoutRenderer';
 import { ensureMp4Blob } from './mp4Converter';
@@ -144,6 +144,7 @@ export async function renderProjectToVideo(
 
       const zoomSegments = extractZoomSegments(project.timeline);
       const cutSegments = extractCutSegments(project.timeline);
+      const speedSegments = extractSpeedSegments(project.timeline);
       const metadata = project.metadata || { cursor: [], clicks: [], keyboard: [], bookmarks: [] };
 
       const trimStart = project.source.trimStart ?? 0;
@@ -187,6 +188,16 @@ export async function renderProjectToVideo(
         if (isCancelled) return;
 
         let currentTime = video.currentTime;
+
+        // Apply active speed segment playbackRate
+        const activeSpeed = speedSegments.find((s) => currentTime >= s.start && currentTime < s.end);
+        const targetRate = activeSpeed ? Math.max(0.25, Math.min(8, activeSpeed.speed)) : 1.0;
+        if (Math.abs(video.playbackRate - targetRate) > 0.01) {
+          video.playbackRate = targetRate;
+        }
+        if (camVideo && Math.abs(camVideo.playbackRate - targetRate) > 0.01) {
+          camVideo.playbackRate = targetRate;
+        }
 
         // Check if current time falls in a cut
         for (const cut of cutSegments) {

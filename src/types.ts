@@ -184,7 +184,32 @@ export interface SpeedSegment {
   id: string;
   start: number;
   end: number;
-  speed: number; // e.g. 2, 4, 8
+  speed: number; // e.g. 0.5, 1.5, 2, 4
+}
+
+export type AnnotationKind = 'text' | 'blur' | 'arrow';
+
+export interface AnnotationItem {
+  id: string;
+  kind: AnnotationKind;
+  start: number;
+  end: number;
+  x: number; // 0..1 normalized canvas X
+  y: number; // 0..1 normalized canvas Y
+  width: number; // 0..1 normalized width
+  height: number; // 0..1 normalized height
+  text?: string;
+  color?: string;
+  bgColor?: string;
+  fontSize?: number;
+  blurAmount?: number;
+}
+
+export interface CropRect {
+  x: number; // 0..1
+  y: number; // 0..1
+  width: number; // 0..1
+  height: number; // 0..1
 }
 
 export type CursorStyleType = 'macos' | 'dot' | 'classic' | 'neon';
@@ -220,6 +245,7 @@ export interface AppearanceSettings {
   cameraMirror?: boolean;
   cameraBorderWidth?: number;
   cameraBorderColor?: string;
+  crop?: CropRect;
   trimStart?: number;
   trimEnd?: number;
 }

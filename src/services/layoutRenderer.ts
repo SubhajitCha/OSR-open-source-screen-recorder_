@@ -1,8 +1,9 @@
-import { AppearanceSettings, CompositionLayout, PipConfig, Project, RecordingMetadata, ZoomSegment } from '../types';
+import { AnnotationItem, AppearanceSettings, CompositionLayout, CropRect, PipConfig, Project, RecordingMetadata, ZoomSegment } from '../types';
 import { computeZoomTransformAtTime, applyVirtualCameraTransform } from './zoomEngine';
 import { drawClickEffects, drawSyntheticCursor, interpolateCursorPosition } from './cursorEngine';
 import { renderBackgroundToCanvas, DEFAULT_BACKGROUND_VALUE } from './backgroundPresets';
 import { calculatePipMetrics } from './pipCoordinates';
+import { extractAnnotationItems } from './editorEngine';
 
 export interface DrawSceneOptions {
   ctx: CanvasRenderingContext2D;
@@ -15,6 +16,122 @@ export interface DrawSceneOptions {
   zoomSegments: ZoomSegment[];
   metadata: RecordingMetadata;
   selectedZoomId?: string | null;
+  selectedAnnotationId?: string | null;
+}
+
+function drawScreenFrame(
+  ctx: CanvasRenderingContext2D,
+  screenVideo: HTMLVideoElement,
+  crop: CropRect | undefined,
+  dx: number,
+  dy: number,
+  dw: number,
+  dh: number
+): void {
+  const vw = screenVideo.videoWidth || 1920;
+  const vh = screenVideo.videoHeight || 1080;
+  if (crop && (crop.x > 0 || crop.y > 0 || crop.width < 1 || crop.height < 1)) {
+    const sx = Math.max(0, Math.min(vw - 2, crop.x * vw));
+    const sy = Math.max(0, Math.min(vh - 2, crop.y * vh));
+    const sw = Math.max(2, Math.min(vw - sx, crop.width * vw));
+    const sh = Math.max(2, Math.min(vh - sy, crop.height * vh));
+    ctx.drawImage(screenVideo, sx, sy, sw, sh, dx, dy, dw, dh);
+  } else {
+    ctx.drawImage(screenVideo, dx, dy, dw, dh);
+  }
+}
+
+function drawAnnotationsOnCanvas(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  annotations: AnnotationItem[],
+  currentTime: number,
+  scaleFactor: number,
+  selectedAnnotationId?: string | null
+): void {
+  if (!annotations || annotations.length === 0) return;
+
+  for (const ann of annotations) {
+    if (currentTime < ann.start || currentTime > ann.end) continue;
+
+    const x = ann.x * width;
+    const y = ann.y * height;
+    const w = Math.max(40 * scaleFactor, ann.width * width);
+    const h = Math.max(28 * scaleFactor, ann.height * height);
+    const isSelected = selectedAnnotationId === ann.id;
+
+    if (ann.kind === 'blur') {
+      const blurPx = Math.max(4, Math.round((ann.blurAmount ?? 18) * scaleFactor));
+      ctx.save();
+      ctx.beginPath();
+      drawRoundedRectPath(ctx, x, y, w, h, 10 * scaleFactor);
+      ctx.clip();
+      ctx.filter = `blur(${blurPx}px)`;
+      ctx.drawImage(ctx.canvas, x, y, w, h, x, y, w, h);
+      ctx.filter = 'none';
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
+      ctx.fillRect(x, y, w, h);
+      ctx.restore();
+    } else if (ann.kind === 'arrow') {
+      const strokeColor = ann.bgColor || '#D90000';
+      const startX = x;
+      const startY = y + h / 2;
+      const endX = x + w;
+      const endY = y + h / 2;
+      const headLen = Math.min(26 * scaleFactor, w * 0.3);
+
+      ctx.save();
+      ctx.strokeStyle = strokeColor;
+      ctx.fillStyle = strokeColor;
+      ctx.lineWidth = Math.max(4, 6 * scaleFactor);
+      ctx.lineCap = 'round';
+      ctx.shadowColor = 'rgba(0,0,0,0.35)';
+      ctx.shadowBlur = 8 * scaleFactor;
+
+      ctx.beginPath();
+      ctx.moveTo(startX, startY);
+      ctx.lineTo(endX - headLen * 0.6, endY);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(endX, endY);
+      ctx.lineTo(endX - headLen, endY - headLen * 0.55);
+      ctx.lineTo(endX - headLen, endY + headLen * 0.55);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    } else {
+      const radius = 12 * scaleFactor;
+      const fontSize = Math.round((ann.fontSize ?? 28) * scaleFactor);
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+      ctx.shadowBlur = 16 * scaleFactor;
+      ctx.shadowOffsetY = 4 * scaleFactor;
+      ctx.fillStyle = ann.bgColor || '#D90000';
+      ctx.beginPath();
+      drawRoundedRectPath(ctx, x, y, w, h, radius);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.fillStyle = ann.color || '#ffffff';
+      ctx.font = `700 ${fontSize}px Outfit, Inter, system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(ann.text || 'Callout', x + w / 2, y + h / 2, Math.max(20, w - 20 * scaleFactor));
+      ctx.restore();
+    }
+
+    if (isSelected) {
+      ctx.save();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = Math.max(2, 2.5 * scaleFactor);
+      ctx.setLineDash([6 * scaleFactor, 4 * scaleFactor]);
+      ctx.strokeRect(x - 3 * scaleFactor, y - 3 * scaleFactor, w + 6 * scaleFactor, h + 6 * scaleFactor);
+      ctx.restore();
+    }
+  }
 }
 
 /**
@@ -196,18 +313,20 @@ function drawCameraOnCanvas(
  * Ensures exact 1:1 mathematical, sizing, and placement synchronization
  * with streamCompositor (Recording Screen).
  */
-export function drawCompositionScene({
-  ctx,
-  width,
-  height,
-  screenVideo,
-  camVideo,
-  currentTime,
-  project,
-  zoomSegments,
-  metadata,
-  selectedZoomId,
-}: DrawSceneOptions): void {
+export function drawCompositionScene(options: DrawSceneOptions): void {
+  const {
+    ctx,
+    width,
+    height,
+    screenVideo,
+    camVideo,
+    currentTime,
+    project,
+    zoomSegments,
+    metadata,
+    selectedZoomId,
+    selectedAnnotationId,
+  } = options;
   const { appearance } = project;
   const {
     background,
@@ -227,6 +346,7 @@ export function drawCompositionScene({
     cameraMirror,
     cameraBorderWidth,
     cameraBorderColor,
+    crop,
   } = appearance;
 
   const scaleFactor = Math.min(width, height) / 1080;
@@ -234,8 +354,11 @@ export function drawCompositionScene({
     typeof background === 'string' && background.length > 0
       ? background
       : DEFAULT_BACKGROUND_VALUE;
-  const srcScreenW = screenVideo.videoWidth || project.source.width || 1920;
-  const srcScreenH = screenVideo.videoHeight || project.source.height || 1080;
+  const rawScreenW = screenVideo.videoWidth || project.source.width || 1920;
+  const rawScreenH = screenVideo.videoHeight || project.source.height || 1080;
+  const srcScreenW = crop ? Math.max(2, rawScreenW * crop.width) : rawScreenW;
+  const srcScreenH = crop ? Math.max(2, rawScreenH * crop.height) : rawScreenH;
+  const annotations = extractAnnotationItems(project.timeline);
 
   // Compute Active Zoom Transform
   const zoom = computeZoomTransformAtTime(currentTime, zoomSegments, 0.45, appearance);
@@ -337,15 +460,15 @@ export function drawCompositionScene({
           ctx.save();
           ctx.filter = `blur(${blurAmount}px)`;
           ctx.globalAlpha = 0.58;
-          ctx.drawImage(screenVideo, scrX, scrY, scrW, scrH);
+          drawScreenFrame(ctx, screenVideo, crop, scrX, scrY, scrW, scrH);
           ctx.restore();
 
           ctx.save();
           ctx.globalAlpha = 0.9;
-          ctx.drawImage(screenVideo, scrX, scrY, scrW, scrH);
+          drawScreenFrame(ctx, screenVideo, crop, scrX, scrY, scrW, scrH);
           ctx.restore();
         } else {
-          ctx.drawImage(screenVideo, scrX, scrY, scrW, scrH);
+          drawScreenFrame(ctx, screenVideo, crop, scrX, scrY, scrW, scrH);
         }
       } catch (_) {}
 
@@ -411,7 +534,9 @@ export function drawCompositionScene({
 
       ctx.save();
       applyVirtualCameraTransform(ctx, scrX, scrY, scrW, scrH, zoom);
-      ctx.drawImage(screenVideo, scrX, scrY, scrW, scrH);
+      try {
+        drawScreenFrame(ctx, screenVideo, crop, scrX, scrY, scrW, scrH);
+      } catch (_) {}
 
       if (metadata.clicks && metadata.clicks.length > 0) {
         drawClickEffects(ctx, metadata.clicks, currentTime, scrW, scrH, clickEffect, 0.6, scrX, scrY);
@@ -428,6 +553,7 @@ export function drawCompositionScene({
       ctx.restore();
       ctx.restore();
     }
+    drawAnnotationsOnCanvas(ctx, width, height, annotations, currentTime, scaleFactor, selectedAnnotationId);
     return;
   }
 
@@ -480,15 +606,15 @@ export function drawCompositionScene({
         ctx.save();
         ctx.filter = `blur(${blurAmount}px)`;
         ctx.globalAlpha = 0.58;
-        ctx.drawImage(screenVideo, padX, padY, scrW, scrH);
+        drawScreenFrame(ctx, screenVideo, crop, padX, padY, scrW, scrH);
         ctx.restore();
 
         ctx.save();
         ctx.globalAlpha = 0.9;
-        ctx.drawImage(screenVideo, padX, padY, scrW, scrH);
+        drawScreenFrame(ctx, screenVideo, crop, padX, padY, scrW, scrH);
         ctx.restore();
       } else {
-        ctx.drawImage(screenVideo, padX, padY, scrW, scrH);
+        drawScreenFrame(ctx, screenVideo, crop, padX, padY, scrW, scrH);
       }
     } catch (_) {}
 
@@ -549,6 +675,7 @@ export function drawCompositionScene({
         pipMetrics.borderColor
       );
     }
+    drawAnnotationsOnCanvas(ctx, width, height, annotations, currentTime, scaleFactor, selectedAnnotationId);
     return;
   }
 
@@ -579,15 +706,15 @@ export function drawCompositionScene({
         ctx.save();
         ctx.filter = `blur(${blurAmount}px)`;
         ctx.globalAlpha = 0.58;
-        ctx.drawImage(screenVideo, scr.x, scr.y, scr.w, scr.h);
+        drawScreenFrame(ctx, screenVideo, crop, scr.x, scr.y, scr.w, scr.h);
         ctx.restore();
 
         ctx.save();
         ctx.globalAlpha = 0.9;
-        ctx.drawImage(screenVideo, scr.x, scr.y, scr.w, scr.h);
+        drawScreenFrame(ctx, screenVideo, crop, scr.x, scr.y, scr.w, scr.h);
         ctx.restore();
       } else {
-        ctx.drawImage(screenVideo, scr.x, scr.y, scr.w, scr.h);
+        drawScreenFrame(ctx, screenVideo, crop, scr.x, scr.y, scr.w, scr.h);
       }
     } catch (_) {}
 
@@ -666,15 +793,15 @@ export function drawCompositionScene({
       ctx.save();
       ctx.filter = `blur(${blurAmount}px)`;
       ctx.globalAlpha = 0.58;
-      ctx.drawImage(screenVideo, scr.x, scr.y, scr.w, scr.h);
+      drawScreenFrame(ctx, screenVideo, crop, scr.x, scr.y, scr.w, scr.h);
       ctx.restore();
 
       ctx.save();
       ctx.globalAlpha = 0.9;
-      ctx.drawImage(screenVideo, scr.x, scr.y, scr.w, scr.h);
+      drawScreenFrame(ctx, screenVideo, crop, scr.x, scr.y, scr.w, scr.h);
       ctx.restore();
     } else {
-      ctx.drawImage(screenVideo, scr.x, scr.y, scr.w, scr.h);
+      drawScreenFrame(ctx, screenVideo, crop, scr.x, scr.y, scr.w, scr.h);
     }
   } catch (_) {}
 
@@ -715,6 +842,7 @@ export function drawCompositionScene({
       pipMetrics.borderColor
     );
   }
+  drawAnnotationsOnCanvas(ctx, width, height, annotations, currentTime, scaleFactor, selectedAnnotationId);
 }
 
 function drawZoomCrosshair(

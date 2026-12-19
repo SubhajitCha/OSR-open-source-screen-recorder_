@@ -2,15 +2,15 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   Layers01Icon,
   ColorsIcon,
-  ScissorIcon,
   Tick01Icon,
-  ArrowDown01Icon,
-  ArrowUp01Icon,
   ArrowRight01Icon,
   RotateLeft01Icon,
   Search01Icon,
 } from 'hugeicons-react';
+import { Crop, Gauge, MessageSquarePlus, EyeOff, Type, ArrowRight, Trash2 } from 'lucide-react';
 import {
+  AnnotationItem,
+  AnnotationKind,
   AppearanceSettings,
   AspectRatioType,
   CompositionLayout,
@@ -19,7 +19,7 @@ import {
   ZoomSegment,
 } from '../../types';
 import { BACKGROUND_PRESETS, DEFAULT_BACKGROUND_VALUE } from '../../services/backgroundPresets';
-import { extractZoomSegments } from '../../services/editorEngine';
+import { extractAnnotationItems, extractSpeedSegments, extractZoomSegments } from '../../services/editorEngine';
 import { useLanguage } from '../../context/LanguageContext';
 
 const EASING_OPTIONS: { id: ZoomEasingType; label: string; desc: string }[] = [
@@ -37,8 +37,14 @@ interface InspectorProps {
   onUpdateZoomSegment?: (zoomId: string, updates: Partial<ZoomSegment>) => void;
   onRemoveZoomSegment?: (zoomId: string) => void;
   onAutoDetectZooms?: () => void;
+  selectedSpeedId?: string | null;
+  onAddSpeedAtTime?: (time: number, speed?: number) => void;
+  onUpdateSpeedSegment?: (id: string, updates: { start?: number; end?: number; speed?: number }) => void;
+  onRemoveTimelineItem?: (id: string) => void;
+  selectedAnnotationId?: string | null;
+  onAddAnnotation?: (kind: AnnotationKind) => void;
+  onUpdateAnnotation?: (id: string, updates: Partial<AnnotationItem>) => void;
   currentTime?: number;
-  onUpdateTrim?: (start: number, end: number) => void;
   width?: number;
   isCollapsed?: boolean;
   onToggleCollapse?: () => void;
@@ -51,20 +57,26 @@ export const Inspector: React.FC<InspectorProps> = ({
   onUpdateZoomSegment,
   onRemoveZoomSegment,
   onAutoDetectZooms,
+  selectedSpeedId,
+  onAddSpeedAtTime,
+  onUpdateSpeedSegment,
+  onRemoveTimelineItem,
+  selectedAnnotationId,
+  onAddAnnotation,
+  onUpdateAnnotation,
   currentTime = 0,
-  onUpdateTrim,
   width = 320,
   isCollapsed = false,
   onToggleCollapse,
 }) => {
   const { t } = useLanguage();
-  const [activeTab, setActiveTab] = useState<'layout' | 'background' | 'trim' | 'zoom'>('layout');
+  const [activeTab, setActiveTab] = useState<'canvas' | 'speed' | 'zoom' | 'annotate'>('canvas');
 
   const [activeBgCategory, setActiveBgCategory] = useState<'apple' | 'grain' | 'gradient' | 'minimal'>('apple');
 
   const zoomSectionRef = useRef<HTMLDivElement | null>(null);
 
-  // Automatically switch to zoom tab whenever a zoom is added or selected
+  // Automatically switch tab whenever a timeline segment is selected
   useEffect(() => {
     if (selectedZoomId) {
       setActiveTab('zoom');
@@ -75,15 +87,26 @@ export const Inspector: React.FC<InspectorProps> = ({
     }
   }, [selectedZoomId]);
 
+  useEffect(() => {
+    if (selectedSpeedId) setActiveTab('speed');
+  }, [selectedSpeedId]);
+
+  useEffect(() => {
+    if (selectedAnnotationId) setActiveTab('annotate');
+  }, [selectedAnnotationId]);
+
   const { appearance } = project;
   const currentLayout: CompositionLayout = appearance.layout || (appearance.padding === 0 ? 'overlay' : 'framed');
-
-  const duration = project.source.duration || 1;
-  const trimStart = project.source.trimStart ?? 0;
-  const trimEnd = project.source.trimEnd ?? duration;
+  const crop = appearance.crop || { x: 0, y: 0, width: 1, height: 1 };
 
   const zoomSegments = extractZoomSegments(project.timeline);
   const selectedZoom = selectedZoomId ? zoomSegments.find((z) => z.id === selectedZoomId) : null;
+  const speedSegments = extractSpeedSegments(project.timeline);
+  const selectedSpeed = selectedSpeedId ? speedSegments.find((s) => s.id === selectedSpeedId) : null;
+  const annotationItems = extractAnnotationItems(project.timeline);
+  const selectedAnnotation = selectedAnnotationId
+    ? annotationItems.find((a) => a.id === selectedAnnotationId)
+    : null;
 
   const layoutPresets: {
     id: CompositionLayout;
@@ -209,10 +232,10 @@ export const Inspector: React.FC<InspectorProps> = ({
       <div className="px-3 pt-2.5 pb-2 border-b border-slate-200 dark:border-white/10 bg-slate-50/40 dark:bg-[#1B202B]/70 shrink-0">
         <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-[#151922] border border-slate-200/80 dark:border-white/10">
           {[
-            { id: 'layout' as const, label: 'Layout', icon: Layers01Icon },
-            { id: 'background' as const, label: 'Backdrop', icon: ColorsIcon },
-            { id: 'trim' as const, label: 'Trim', icon: ScissorIcon },
+            { id: 'canvas' as const, label: 'Canvas', icon: Layers01Icon },
+            { id: 'speed' as const, label: 'Crop/Spd', icon: Gauge },
             { id: 'zoom' as const, label: 'Zoom', icon: Search01Icon },
+            { id: 'annotate' as const, label: 'Annotate', icon: MessageSquarePlus },
           ].map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -237,8 +260,9 @@ export const Inspector: React.FC<InspectorProps> = ({
 
       {/* Tab Body */}
       <div className="flex-1 overflow-y-auto p-3 space-y-3 text-xs">
-        {/* TAB 1: STAGE LAYOUT */}
-        {activeTab === 'layout' && (
+        {/* TAB 1: CANVAS (LAYOUT + BACKDROP) */}
+        {activeTab === 'canvas' && (
+          <div className="space-y-3">
           <div className="bg-slate-50 dark:bg-[#232936]/75 rounded-xl border border-slate-200 dark:border-white/10 overflow-hidden shadow-xs">
             <div className="px-3 pb-3 pt-2 space-y-3 border-t border-slate-200 dark:border-white/10">
               {/* Layout Grid */}
@@ -515,12 +539,13 @@ export const Inspector: React.FC<InspectorProps> = ({
               )}
             </div>
           </div>
-        )}
 
-        {/* TAB 2: CANVAS BACKGROUND */}
-        {activeTab === 'background' && (
           <div className="bg-slate-50 dark:bg-[#232936]/75 rounded-xl border border-slate-200 dark:border-white/10 overflow-hidden shadow-xs">
             <div className="p-3 space-y-3">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-800 dark:text-zinc-200">
+                <ColorsIcon className="w-3.5 h-3.5 text-[#D90000]" />
+                <span>{t.editor?.canvasBackground || 'Canvas Background'}</span>
+              </div>
               {/* Category Tabs */}
               <div className="flex items-center gap-1 p-0.5 rounded-lg bg-slate-200/70 dark:bg-[#1B202B] border border-slate-300/60 dark:border-white/10">
                 {bgCategories.map((cat) => (
@@ -556,7 +581,6 @@ export const Inspector: React.FC<InspectorProps> = ({
                       }`}
                       aria-label={preset.name}
                     >
-                      {/* Swatch */}
                       <div
                         className="w-full h-11 rounded-lg mb-1.5 border border-black/10 dark:border-white/10 relative overflow-hidden bg-cover bg-center"
                         style={{
@@ -580,56 +604,162 @@ export const Inspector: React.FC<InspectorProps> = ({
               </div>
             </div>
           </div>
+          </div>
         )}
 
-        {/* TAB 3: TRIM VIDEO */}
-        {activeTab === 'trim' && (
-          <div className="bg-slate-50 dark:bg-[#232936]/75 rounded-xl border border-slate-200 dark:border-white/10 overflow-hidden shadow-xs">
-            <div className="p-3 space-y-3">
-              <div className="grid grid-cols-2 gap-2 text-center">
-                <div className="p-2 bg-white dark:bg-[#1B202B] rounded-lg border border-slate-200 dark:border-white/10">
-                  <span className="block text-[9px] font-bold uppercase text-slate-500 dark:text-zinc-400">Trim In</span>
-                  <span className="font-mono text-xs font-bold text-slate-900 dark:text-white">{trimStart.toFixed(1)}s</span>
+        {/* TAB 2: CROP & SPEED RAMPS */}
+        {activeTab === 'speed' && (
+          <div className="space-y-3">
+            {/* Screen Crop Card */}
+            <div className="bg-slate-50 dark:bg-[#232936]/75 rounded-xl border border-slate-200 dark:border-white/10 p-3 space-y-2.5 shadow-xs">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-800 dark:text-zinc-200">
+                  <Crop className="w-3.5 h-3.5 text-[#D90000]" />
+                  <span>Screen Crop</span>
                 </div>
-                <div className="p-2 bg-white dark:bg-[#1B202B] rounded-lg border border-slate-200 dark:border-white/10">
-                  <span className="block text-[9px] font-bold uppercase text-slate-500 dark:text-zinc-400">Trim Out</span>
-                  <span className="font-mono text-xs font-bold text-slate-900 dark:text-white">{trimEnd.toFixed(1)}s</span>
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => onUpdateTrim?.(currentTime, trimEnd)}
-                  className="w-full py-1.5 px-2.5 rounded-lg text-xs font-semibold bg-white dark:bg-[#2B3242] hover:bg-slate-50 dark:hover:bg-[#353E54] border border-slate-200 dark:border-white/10 hover:border-[#8DB355] text-slate-700 dark:text-zinc-200 transition-colors cursor-pointer flex items-center justify-between"
-                >
-                  <span>Set Trim In at Playhead</span>
-                  <span className="font-mono text-[10px] text-[#8DB355] font-bold">{currentTime.toFixed(1)}s</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => onUpdateTrim?.(trimStart, currentTime)}
-                  className="w-full py-1.5 px-2.5 rounded-lg text-xs font-semibold bg-white dark:bg-[#2B3242] hover:bg-slate-50 dark:hover:bg-[#353E54] border border-slate-200 dark:border-white/10 hover:border-[#8DB355] text-slate-700 dark:text-zinc-200 transition-colors cursor-pointer flex items-center justify-between"
-                >
-                  <span>Set Trim Out at Playhead</span>
-                  <span className="font-mono text-[10px] text-[#8DB355] font-bold">{currentTime.toFixed(1)}s</span>
-                </button>
-
-                {(trimStart > 0 || trimEnd < duration) && (
+                {(crop.x > 0 || crop.y > 0 || crop.width < 1 || crop.height < 1) && (
                   <button
                     type="button"
-                    onClick={() => onUpdateTrim?.(0, duration)}
-                    className="w-full py-1.5 px-2.5 rounded-lg text-[11px] font-bold text-[#D90000] hover:bg-[#D90000]/10 transition-colors cursor-pointer flex items-center justify-center gap-1.5 mt-1"
+                    onClick={() => onUpdateAppearance({ crop: undefined })}
+                    className="text-[10px] font-bold text-[#D90000] hover:underline cursor-pointer flex items-center gap-1"
                   >
                     <RotateLeft01Icon className="w-3 h-3" />
-                    <span>Reset to Full Video ({duration.toFixed(1)}s)</span>
+                    <span>Reset</span>
                   </button>
                 )}
               </div>
-              <p className="text-[9px] text-slate-400 dark:text-zinc-500 italic text-center">
-                You can also drag the Trim In and Trim Out handles on the timeline video track.
-              </p>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <div className="flex justify-between text-[10px] text-slate-500 dark:text-zinc-400 mb-0.5">
+                    <span>Left</span>
+                    <span className="font-mono">{Math.round(crop.x * 100)}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="0"
+                    max="45"
+                    value={Math.round(crop.x * 100)}
+                    onChange={(e) => {
+                      const x = parseInt(e.target.value, 10) / 100;
+                      const width = Math.max(0.2, Math.min(crop.width, 1 - x));
+                      onUpdateAppearance({ crop: { ...crop, x, width } });
+                    }}
+                    className="w-full h-1 bg-slate-200 dark:bg-white/15 rounded-lg appearance-none cursor-pointer accent-[#D90000]"
+                  />
+                </div>
+                <div>
+                  <div className="flex justify-between text-[10px] text-slate-500 dark:text-zinc-400 mb-0.5">
+                    <span>Top</span>
+                    <span className="font-mono">{Math.round(crop.y * 100)}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="0"
+                    max="45"
+                    value={Math.round(crop.y * 100)}
+                    onChange={(e) => {
+                      const y = parseInt(e.target.value, 10) / 100;
+                      const height = Math.max(0.2, Math.min(crop.height, 1 - y));
+                      onUpdateAppearance({ crop: { ...crop, y, height } });
+                    }}
+                    className="w-full h-1 bg-slate-200 dark:bg-white/15 rounded-lg appearance-none cursor-pointer accent-[#D90000]"
+                  />
+                </div>
+                <div>
+                  <div className="flex justify-between text-[10px] text-slate-500 dark:text-zinc-400 mb-0.5">
+                    <span>Width</span>
+                    <span className="font-mono">{Math.round(crop.width * 100)}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="20"
+                    max="100"
+                    value={Math.round(crop.width * 100)}
+                    onChange={(e) => {
+                      const width = Math.min(1 - crop.x, parseInt(e.target.value, 10) / 100);
+                      onUpdateAppearance({ crop: { ...crop, width } });
+                    }}
+                    className="w-full h-1 bg-slate-200 dark:bg-white/15 rounded-lg appearance-none cursor-pointer accent-[#D90000]"
+                  />
+                </div>
+                <div>
+                  <div className="flex justify-between text-[10px] text-slate-500 dark:text-zinc-400 mb-0.5">
+                    <span>Height</span>
+                    <span className="font-mono">{Math.round(crop.height * 100)}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="20"
+                    max="100"
+                    value={Math.round(crop.height * 100)}
+                    onChange={(e) => {
+                      const height = Math.min(1 - crop.y, parseInt(e.target.value, 10) / 100);
+                      onUpdateAppearance({ crop: { ...crop, height } });
+                    }}
+                    className="w-full h-1 bg-slate-200 dark:bg-white/15 rounded-lg appearance-none cursor-pointer accent-[#D90000]"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Speed Ramp Card */}
+            <div className="bg-slate-50 dark:bg-[#232936]/75 rounded-xl border border-slate-200 dark:border-white/10 p-3 space-y-2.5 shadow-xs">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-800 dark:text-zinc-200">
+                  <Gauge className="w-3.5 h-3.5 text-amber-500" />
+                  <span>Speed Ramps</span>
+                </div>
+                {onAddSpeedAtTime && (
+                  <button
+                    type="button"
+                    onClick={() => onAddSpeedAtTime(currentTime, 2)}
+                    className="px-2 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-400 text-[10px] font-bold cursor-pointer"
+                  >
+                    + Add 2× at Playhead
+                  </button>
+                )}
+              </div>
+
+              {selectedSpeed && onUpdateSpeedSegment ? (
+                <div className="p-2.5 rounded-xl bg-white dark:bg-[#1B202B] border border-amber-500/30 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold text-amber-500">
+                      Selected ({selectedSpeed.start.toFixed(1)}s – {selectedSpeed.end.toFixed(1)}s)
+                    </span>
+                    {onRemoveTimelineItem && (
+                      <button
+                        type="button"
+                        onClick={() => onRemoveTimelineItem(selectedSpeed.id)}
+                        className="text-[10px] text-rose-500 hover:underline cursor-pointer flex items-center gap-0.5"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        <span>Remove</span>
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-5 gap-1">
+                    {[0.5, 1.5, 2, 3, 4].map((spd) => (
+                      <button
+                        key={spd}
+                        type="button"
+                        onClick={() => onUpdateSpeedSegment(selectedSpeed.id, { speed: spd })}
+                        className={`py-1 rounded-lg text-[10px] font-bold border cursor-pointer transition-colors ${
+                          selectedSpeed.speed === spd
+                            ? 'bg-amber-500 border-amber-500 text-slate-950'
+                            : 'bg-slate-50 dark:bg-[#232936] border-slate-200 dark:border-white/10 text-slate-700 dark:text-zinc-300'
+                        }`}
+                      >
+                        {spd}×
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <p className="text-[10px] text-slate-500 dark:text-zinc-400">
+                  Click the <strong>Speed</strong> lane on the timeline (or click <em>+ Add 2×</em>) to speed up or slow down any section.
+                </p>
+              )}
             </div>
           </div>
         )}
@@ -904,6 +1034,155 @@ export const Inspector: React.FC<InspectorProps> = ({
                 </div>
               </div>
             </div>
+          </div>
+        )}
+
+        {/* TAB 4: ANNOTATIONS & PRIVACY BLUR */}
+        {activeTab === 'annotate' && (
+          <div className="space-y-3">
+            <div className="bg-slate-50 dark:bg-[#232936]/75 rounded-xl border border-slate-200 dark:border-white/10 p-3 space-y-2.5 shadow-xs">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-800 dark:text-zinc-200">
+                <MessageSquarePlus className="w-3.5 h-3.5 text-sky-400" />
+                <span>Add Overlay at Playhead</span>
+              </div>
+              <div className="grid grid-cols-3 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => onAddAnnotation?.('text')}
+                  className="flex flex-col items-center gap-1 py-2 px-1 rounded-xl bg-white dark:bg-[#2B3242] hover:border-sky-400 border border-slate-200 dark:border-white/10 text-[10px] font-bold cursor-pointer transition-colors"
+                >
+                  <Type className="w-3.5 h-3.5 text-sky-400" />
+                  <span>Text</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onAddAnnotation?.('blur')}
+                  className="flex flex-col items-center gap-1 py-2 px-1 rounded-xl bg-white dark:bg-[#2B3242] hover:border-sky-400 border border-slate-200 dark:border-white/10 text-[10px] font-bold cursor-pointer transition-colors"
+                >
+                  <EyeOff className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Blur</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onAddAnnotation?.('arrow')}
+                  className="flex flex-col items-center gap-1 py-2 px-1 rounded-xl bg-white dark:bg-[#2B3242] hover:border-sky-400 border border-slate-200 dark:border-white/10 text-[10px] font-bold cursor-pointer transition-colors"
+                >
+                  <ArrowRight className="w-3.5 h-3.5 text-[#D90000]" />
+                  <span>Arrow</span>
+                </button>
+              </div>
+            </div>
+
+            {selectedAnnotation && onUpdateAnnotation ? (
+              <div className="bg-slate-50 dark:bg-[#232936]/75 rounded-xl border border-sky-400/35 p-3 space-y-2.5 shadow-xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold text-sky-500 capitalize">
+                    {selectedAnnotation.kind} Overlay
+                  </span>
+                  {onRemoveTimelineItem && (
+                    <button
+                      type="button"
+                      onClick={() => onRemoveTimelineItem(selectedAnnotation.id)}
+                      className="text-[10px] text-rose-500 hover:underline cursor-pointer flex items-center gap-0.5"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      <span>Delete</span>
+                    </button>
+                  )}
+                </div>
+
+                {selectedAnnotation.kind === 'text' && (
+                  <div>
+                    <label className="text-[10px] font-semibold text-slate-500 dark:text-zinc-400 block mb-1">
+                      Label Text
+                    </label>
+                    <input
+                      type="text"
+                      value={selectedAnnotation.text || ''}
+                      onChange={(e) => onUpdateAnnotation(selectedAnnotation.id, { text: e.target.value })}
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#1B202B] border border-slate-200 dark:border-white/15 text-xs text-slate-900 dark:text-white"
+                    />
+                  </div>
+                )}
+
+                {selectedAnnotation.kind === 'blur' && (
+                  <div>
+                    <div className="flex justify-between text-[10px] text-slate-500 dark:text-zinc-400 mb-0.5">
+                      <span>Blur Strength</span>
+                      <span className="font-mono">{selectedAnnotation.blurAmount ?? 18}px</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="6"
+                      max="36"
+                      value={selectedAnnotation.blurAmount ?? 18}
+                      onChange={(e) =>
+                        onUpdateAnnotation(selectedAnnotation.id, { blurAmount: parseInt(e.target.value, 10) })
+                      }
+                      className="w-full h-1 bg-slate-200 dark:bg-white/15 rounded-lg appearance-none cursor-pointer accent-sky-400"
+                    />
+                  </div>
+                )}
+
+                {(selectedAnnotation.kind === 'text' || selectedAnnotation.kind === 'arrow') && (
+                  <div className="flex items-center gap-1.5">
+                    {['#D90000', '#0EA5E9', '#8DB355', '#F59E0B', '#111827'].map((col) => (
+                      <button
+                        key={col}
+                        type="button"
+                        onClick={() => onUpdateAnnotation(selectedAnnotation.id, { bgColor: col })}
+                        className={`w-5 h-5 rounded-full border cursor-pointer ${
+                          selectedAnnotation.bgColor === col ? 'ring-2 ring-white scale-110' : 'border-white/20'
+                        }`}
+                        style={{ backgroundColor: col }}
+                      />
+                    ))}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  <div>
+                    <div className="flex justify-between text-[10px] text-slate-500 dark:text-zinc-400">
+                      <span>Width</span>
+                      <span className="font-mono">{Math.round(selectedAnnotation.width * 100)}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="8"
+                      max="80"
+                      value={Math.round(selectedAnnotation.width * 100)}
+                      onChange={(e) =>
+                        onUpdateAnnotation(selectedAnnotation.id, { width: parseInt(e.target.value, 10) / 100 })
+                      }
+                      className="w-full h-1 bg-slate-200 dark:bg-white/15 rounded-lg appearance-none cursor-pointer accent-sky-400"
+                    />
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-[10px] text-slate-500 dark:text-zinc-400">
+                      <span>Height</span>
+                      <span className="font-mono">{Math.round(selectedAnnotation.height * 100)}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="5"
+                      max="60"
+                      value={Math.round(selectedAnnotation.height * 100)}
+                      onChange={(e) =>
+                        onUpdateAnnotation(selectedAnnotation.id, { height: parseInt(e.target.value, 10) / 100 })
+                      }
+                      className="w-full h-1 bg-slate-200 dark:bg-white/15 rounded-lg appearance-none cursor-pointer accent-sky-400"
+                    />
+                  </div>
+                </div>
+                <p className="text-[10px] text-slate-500 dark:text-zinc-400">
+                  Tip: Drag directly on the video preview to reposition.
+                </p>
+              </div>
+            ) : (
+              <p className="text-[10px] text-slate-500 dark:text-zinc-400 px-1">
+                Add a Text callout, Privacy Blur box, or Arrow, then drag it on the preview canvas.
+              </p>
+            )}
           </div>
         )}
       </div>

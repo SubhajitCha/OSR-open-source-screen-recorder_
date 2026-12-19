@@ -257,18 +257,16 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
 
   // Play / Pause Toggle
   const togglePlay = useCallback(() => {
-    setIsPlaying((prev) => {
-      const willPlay = !prev;
-      if (willPlay) {
-        const trimEnd = project.source.trimEnd ?? project.source.duration;
-        const trimStart = project.source.trimStart ?? 0;
-        if (currentTime >= trimEnd - 0.1) {
-          setCurrentTime(trimStart);
-        }
+    const willPlay = !isPlaying;
+    if (willPlay) {
+      const trimEnd = project.source.trimEnd ?? project.source.duration;
+      const trimStart = project.source.trimStart ?? 0;
+      if (currentTime >= trimEnd - 0.1) {
+        setCurrentTime(trimStart);
       }
-      return willPlay;
-    });
-  }, [currentTime, project.source.duration, project.source.trimEnd, project.source.trimStart]);
+    }
+    setIsPlaying(willPlay);
+  }, [isPlaying, currentTime, project.source.duration, project.source.trimEnd, project.source.trimStart]);
 
   // Toggle Fullscreen Viewport Mode
   const toggleFullscreen = useCallback(() => {

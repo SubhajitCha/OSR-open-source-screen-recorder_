@@ -152,45 +152,116 @@ export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
     }
   }, [currentTime]);
 
-  // Play / Pause sync across both tracks with audio policy handling
-  useEffect(() => {
-    if (videoRef.current && videoLoaded) {
-      if (isPlaying) {
-        const trimStart = project.source.trimStart ?? 0;
-        const rawDur = videoRef.current.duration;
-        const safeDur = Number.isFinite(rawDur) && rawDur > 0 ? rawDur : project.source.duration;
-        const trimEnd = project.source.trimEnd ?? safeDur;
-        if (videoRef.current.currentTime >= trimEnd - 0.05 || videoRef.current.currentTime < trimStart) {
-          try {
-            videoRef.current.currentTime = trimStart;
-            if (camVideoRef.current) camVideoRef.current.currentTime = trimStart;
-          } catch (_) {}
-        }
+  // Resilient play helper that recovers if Chromium suspended an idle video decoder
+  const ensureVideoPlaying = useCallback(
+    (vid: HTMLVideoElement | null, isMain: boolean, targetTime: number) => {
+      if (!vid) return;
+      if (isMain) {
+        vid.volume = Math.max(0, Math.min(1, volume / 100));
+        vid.muted = isMuted || volume === 0;
+      }
 
-        videoRef.current.volume = Math.max(0, Math.min(1, volume / 100));
-        videoRef.current.muted = isMuted || volume === 0;
-        const playPromise = videoRef.current.play();
+      const startPlay = () => {
+        if (!isPlayingRef.current) return;
+        const playPromise = vid.play();
         if (playPromise !== undefined) {
           playPromise.catch((err) => {
-            console.warn('Playback with audio prevented by browser, attempting muted play:', err);
-            if (videoRef.current) {
-              videoRef.current.muted = true;
-              videoRef.current.play().catch(() => {});
+            if (isMain) {
+              console.warn('Playback with audio prevented by browser, attempting muted play:', err);
+              vid.muted = true;
+              vid.play().catch(() => {});
             }
           });
         }
-      } else {
-        videoRef.current.pause();
+      };
+
+      if (vid.error || vid.readyState === 0) {
+        const onReady = () => {
+          try {
+            vid.currentTime = Math.max(0, targetTime);
+          } catch (_) {}
+          startPlay();
+        };
+        vid.addEventListener('canplay', onReady, { once: true });
+        try {
+          vid.load();
+        } catch (_) {}
+        return;
       }
-    }
-    if (camVideoRef.current && camVideoLoaded) {
-      if (isPlaying) {
-        camVideoRef.current.play().catch(() => {});
-      } else {
-        camVideoRef.current.pause();
+
+      if (vid.readyState < 2) {
+        vid.addEventListener('canplay', startPlay, { once: true });
+        return;
       }
+
+      startPlay();
+    },
+    [volume, isMuted]
+  );
+
+  // Play / Pause sync across both tracks with audio policy & idle decoder recovery
+  useEffect(() => {
+    const mainVid = videoRef.current;
+    const camVid = camVideoRef.current;
+
+    if (isPlaying) {
+      const trimStart = project.source.trimStart ?? 0;
+      const rawDur = mainVid?.duration ?? 0;
+      const safeDur = Number.isFinite(rawDur) && rawDur > 0 ? rawDur : project.source.duration;
+      const trimEnd = project.source.trimEnd ?? safeDur;
+
+      let resumeTime = mainVid ? mainVid.currentTime : currentTime;
+      if (!Number.isFinite(resumeTime) || resumeTime >= trimEnd - 0.05 || resumeTime < trimStart) {
+        resumeTime = trimStart;
+        if (mainVid) {
+          try {
+            mainVid.currentTime = trimStart;
+          } catch (_) {}
+        }
+        if (camVid) {
+          try {
+            camVid.currentTime = trimStart;
+          } catch (_) {}
+        }
+      }
+
+      if (mainVid) {
+        ensureVideoPlaying(mainVid, true, resumeTime);
+      }
+      if (camVid) {
+        ensureVideoPlaying(camVid, false, resumeTime);
+      }
+
+      // Watchdog: if Chromium suspended the decoder while paused for 1-2 mins and play() stalled, reload & resume
+      const watchdog = window.setTimeout(() => {
+        if (!isPlayingRef.current) return;
+        const v = videoRef.current;
+        if (v && (v.paused || v.readyState < 2)) {
+          const t = Number.isFinite(v.currentTime) ? v.currentTime : currentTime;
+          const onCanPlay = () => {
+            try {
+              v.currentTime = Math.max(0, t);
+            } catch (_) {}
+            if (isPlayingRef.current) {
+              v.play().catch(() => {
+                v.muted = true;
+                v.play().catch(() => {});
+              });
+            }
+          };
+          v.addEventListener('canplay', onCanPlay, { once: true });
+          try {
+            v.load();
+          } catch (_) {}
+        }
+      }, 450);
+
+      return () => window.clearTimeout(watchdog);
+    } else {
+      mainVid?.pause();
+      camVid?.pause();
     }
-  }, [isPlaying, videoLoaded, camVideoLoaded, volume, isMuted, project.source.trimStart, project.source.trimEnd, project.source.duration]);
+  }, [isPlaying, videoLoaded, camVideoLoaded, ensureVideoPlaying, project.source.trimStart, project.source.trimEnd, project.source.duration]);
 
   // Handle video time updates & cuts skipping & trim bounds
   const syncPlaybackTime = useCallback(() => {

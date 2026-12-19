@@ -167,11 +167,11 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
 
   const viewportRef = useRef<HTMLDivElement | null>(null);
 
-  // Tools panel horizontal resize listener
+  // Tools panel horizontal resize listener (right-docked inspector)
   useEffect(() => {
     if (!isDraggingToolsResize) return;
     const handleMouseMove = (e: MouseEvent) => {
-      const newWidth = Math.max(220, Math.min(520, e.clientX));
+      const newWidth = Math.max(260, Math.min(480, window.innerWidth - e.clientX));
       setToolsWidth(newWidth);
     };
     const handleMouseUp = () => {
@@ -589,37 +589,9 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
 
   return (
     <div className="flex-1 flex flex-col h-[calc(100vh-4rem)] bg-slate-100 dark:bg-[#161A22] text-slate-900 dark:text-[#EDEDED] overflow-hidden select-none font-sans transition-colors">
-      {/* Main Studio Middle Area (Left Inspector + Center Viewport) */}
+      {/* Main Studio Middle Area (Center-Left Preview Viewport + Right Inspector) */}
       <div className="flex-1 flex overflow-hidden min-h-0 min-w-0">
-        {/* Left Sidebar: Tools & Inspector */}
-        <Inspector
-          project={project}
-          onUpdateAppearance={handleUpdateAppearance}
-          selectedZoomId={selectedZoomId}
-          onUpdateZoomSegment={handleUpdateZoomSegment}
-          onRemoveZoomSegment={handleRemoveTimelineItem}
-          currentTime={currentTime}
-          onUpdateTrim={handleUpdateTrim}
-          width={toolsWidth}
-          isCollapsed={isToolsCollapsed}
-          onToggleCollapse={() => setIsToolsCollapsed((prev) => !prev)}
-        />
-
-        {/* Tools Panel Resize Drag Handle */}
-        {!isToolsCollapsed && (
-          <div
-            onMouseDown={(e) => {
-              e.preventDefault();
-              setIsDraggingToolsResize(true);
-            }}
-            className="w-1.5 hover:w-2 -ml-1 z-20 cursor-col-resize hover:bg-[#D90000]/60 active:bg-[#D90000] transition-colors flex items-center justify-center group shrink-0 select-none"
-            aria-label="Drag to resize studio tools"
-          >
-            <div className="w-[2px] h-6 bg-slate-300 dark:bg-zinc-700 group-hover:bg-[#D90000] rounded-full transition-colors" />
-          </div>
-        )}
-
-        {/* Center: Video Viewport + Transport Scrubber Bar */}
+        {/* Center-Left: Video Viewport + Transport Scrubber Bar */}
         <div
           ref={viewportRef}
           className={`flex-1 flex flex-col overflow-hidden bg-slate-200/60 dark:bg-[#141820] relative min-h-0 min-w-0 transition-colors ${
@@ -628,16 +600,16 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
         >
           {/* Main Video Viewport Canvas */}
           <div className="flex-1 flex items-center justify-center p-3 overflow-hidden relative min-h-0 min-w-0 w-full h-full">
-            {/* Quick Button to Re-expand Studio Tools if collapsed */}
+            {/* Quick Button to Re-expand Studio Inspector if collapsed */}
             {isToolsCollapsed && (
               <button
                 type="button"
                 onClick={() => setIsToolsCollapsed(false)}
-                className="absolute top-4 left-4 z-40 flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/90 dark:bg-[#232936]/95 hover:bg-white dark:hover:bg-[#2B3242] text-slate-800 dark:text-zinc-200 text-xs font-bold shadow-lg border border-slate-200 dark:border-white/15 backdrop-blur-md transition-all cursor-pointer hover:scale-105"
-                aria-label="Expand Studio Tools"
+                className="absolute top-4 right-4 z-40 flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/90 dark:bg-[#232936]/95 hover:bg-white dark:hover:bg-[#2B3242] text-slate-800 dark:text-zinc-200 text-xs font-bold shadow-lg border border-slate-200 dark:border-white/15 backdrop-blur-md transition-all cursor-pointer hover:scale-105"
+                aria-label="Expand Studio Inspector"
               >
-                <ArrowRight01Icon className="w-3.5 h-3.5 text-[#D90000]" />
-                <span>Studio Tools</span>
+                <ArrowLeft01Icon className="w-3.5 h-3.5 text-[#D90000]" />
+                <span>Studio Inspector</span>
               </button>
             )}
 
@@ -793,6 +765,34 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
             </div>
           </div>
         </div>
+
+        {/* Right Panel Resize Drag Handle */}
+        {!isToolsCollapsed && (
+          <div
+            onMouseDown={(e) => {
+              e.preventDefault();
+              setIsDraggingToolsResize(true);
+            }}
+            className="w-1.5 hover:w-2 -mr-1 z-20 cursor-col-resize hover:bg-[#D90000]/60 active:bg-[#D90000] transition-colors flex items-center justify-center group shrink-0 select-none"
+            aria-label="Drag to resize studio inspector"
+          >
+            <div className="w-[2px] h-6 bg-slate-300 dark:bg-zinc-700 group-hover:bg-[#D90000] rounded-full transition-colors" />
+          </div>
+        )}
+
+        {/* Right Sidebar: OpenScreen-style Tabbed Inspector */}
+        <Inspector
+          project={project}
+          onUpdateAppearance={handleUpdateAppearance}
+          selectedZoomId={selectedZoomId}
+          onUpdateZoomSegment={handleUpdateZoomSegment}
+          onRemoveZoomSegment={handleRemoveTimelineItem}
+          currentTime={currentTime}
+          onUpdateTrim={handleUpdateTrim}
+          width={toolsWidth}
+          isCollapsed={isToolsCollapsed}
+          onToggleCollapse={() => setIsToolsCollapsed((prev) => !prev)}
+        />
       </div>
 
       {/* Bottom Multi-Track Timeline with Resize and Minimize Support */}

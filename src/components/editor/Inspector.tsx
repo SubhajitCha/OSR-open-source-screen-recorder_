@@ -6,7 +6,7 @@ import {
   Tick01Icon,
   ArrowDown01Icon,
   ArrowUp01Icon,
-  ArrowLeft01Icon,
+  ArrowRight01Icon,
   RotateLeft01Icon,
   Search01Icon,
 } from 'hugeicons-react';
@@ -58,31 +58,22 @@ export const Inspector: React.FC<InspectorProps> = ({
   onToggleCollapse,
 }) => {
   const { t } = useLanguage();
-  const [openSections, setOpenSections] = useState<{ [key: string]: boolean }>({
-    layout: false,
-    background: false,
-    trim: false,
-    zoom: false,
-  });
+  const [activeTab, setActiveTab] = useState<'layout' | 'background' | 'trim' | 'zoom'>('layout');
 
   const [activeBgCategory, setActiveBgCategory] = useState<'apple' | 'grain' | 'gradient' | 'minimal'>('apple');
 
   const zoomSectionRef = useRef<HTMLDivElement | null>(null);
 
-  // Automatically open zoom controls in tools section whenever a zoom is added or selected
+  // Automatically switch to zoom tab whenever a zoom is added or selected
   useEffect(() => {
     if (selectedZoomId) {
-      setOpenSections((prev) => ({ ...prev, zoom: true }));
+      setActiveTab('zoom');
       const timer = setTimeout(() => {
         zoomSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }, 60);
       return () => clearTimeout(timer);
     }
   }, [selectedZoomId]);
-
-  const toggleSection = (key: string) => {
-    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
 
   const { appearance } = project;
   const currentLayout: CompositionLayout = appearance.layout || (appearance.padding === 0 ? 'overlay' : 'framed');
@@ -173,62 +164,70 @@ export const Inspector: React.FC<InspectorProps> = ({
   return (
     <aside
       style={{ width: isCollapsed ? 0 : width }}
-      className={`shrink-0 bg-white dark:bg-[#1E232E] border-r border-slate-200 dark:border-white/10 flex flex-col h-full overflow-hidden select-none text-slate-800 dark:text-[#EDEDED] font-sans transition-[width] duration-300 ${
-        isCollapsed ? 'w-0 border-r-0 pointer-events-none ease-out' : 'ease-in'
+      className={`shrink-0 bg-white dark:bg-[#1E232E] border-l border-slate-200 dark:border-white/10 flex flex-col h-full overflow-hidden select-none text-slate-800 dark:text-[#EDEDED] font-sans transition-[width] duration-300 ${
+        isCollapsed ? 'w-0 border-l-0 pointer-events-none ease-out' : 'ease-in'
       } relative`}
     >
       {/* Sidebar Header */}
-      <div className="px-4 py-3 border-b border-slate-200 dark:border-white/10 flex items-center justify-between transition-colors bg-slate-50/50 dark:bg-[#232936]/60 shrink-0">
+      <div className="px-4 py-3 border-b border-slate-200 dark:border-white/10 flex items-center justify-between transition-colors bg-slate-50/70 dark:bg-[#232936]/70 shrink-0">
         <h3 className="font-bold text-xs text-slate-900 dark:text-white tracking-wider uppercase flex items-center gap-2">
           <div className="w-2 h-2 rounded-full bg-[#D90000]" />
-          <span>{t.editor?.studioTools || 'STUDIO TOOLS'}</span>
+          <span>{t.editor?.studioTools || 'STUDIO INSPECTOR'}</span>
         </h3>
         <div className="flex items-center gap-1.5">
-          <span className="text-[10px] font-mono text-slate-500 dark:text-zinc-400 bg-white dark:bg-[#252C3B] px-2 py-0.5 rounded border border-slate-200 dark:border-white/10 font-semibold shadow-2xs">
-            {t.editor?.inspector || 'INSPECTOR'}
-          </span>
           {onToggleCollapse && (
             <div className="relative group">
               <button
                 type="button"
                 onClick={onToggleCollapse}
                 className="p-1 rounded-md text-slate-400 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-zinc-200 hover:bg-slate-200/60 dark:hover:bg-[#2B3242] transition-colors cursor-pointer"
-                aria-label="Minimize studio tools"
+                aria-label="Minimize studio inspector"
               >
-                <ArrowLeft01Icon className="w-3.5 h-3.5" />
+                <ArrowRight01Icon className="w-3.5 h-3.5" />
               </button>
               <div className="pointer-events-none opacity-0 group-hover:opacity-100 transition-all duration-150 absolute top-full right-0 mt-1.5 px-2.5 py-1 rounded-lg bg-slate-900/95 dark:bg-white/95 text-white dark:text-slate-950 text-xs font-semibold shadow-xl whitespace-nowrap z-50 border border-white/10 dark:border-black/10">
-                Minimize studio tools
+                Collapse Inspector
               </div>
             </div>
           )}
         </div>
       </div>
 
-      {/* Accordion Scroll Body */}
-      <div className="flex-1 overflow-y-auto p-3 space-y-3 text-xs">
-        {/* SECTION 1: STAGE LAYOUT */}
-        <div className="bg-slate-50 dark:bg-[#232936]/75 rounded-xl border border-slate-200 dark:border-white/10 overflow-hidden shadow-xs">
-          <div
-            onClick={() => toggleSection('layout')}
-            className="p-3 flex items-center justify-between cursor-pointer hover:bg-slate-100/80 dark:hover:bg-[#2B3242]/60 transition-colors"
-          >
-            <div className="flex items-center gap-2">
-              <div className="p-1 rounded-md bg-[#D90000]/12 text-[#D90000] dark:bg-[#D90000]/20 dark:text-[#FF6666]">
-                <Layers01Icon className="w-3.5 h-3.5" />
-              </div>
-              <span className="font-extrabold text-[11px] text-slate-900 dark:text-white tracking-wider uppercase">
-                {t.editor?.stageLayout || 'STAGE LAYOUT'}
-              </span>
-            </div>
-            {openSections.layout ? (
-              <ArrowUp01Icon className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500" />
-            ) : (
-              <ArrowDown01Icon className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500" />
-            )}
-          </div>
+      {/* OpenScreen-style Segmented Tab Bar */}
+      <div className="px-3 pt-2.5 pb-2 border-b border-slate-200 dark:border-white/10 bg-slate-50/40 dark:bg-[#1B202B]/70 shrink-0">
+        <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-[#151922] border border-slate-200/80 dark:border-white/10">
+          {[
+            { id: 'layout' as const, label: 'Layout', icon: Layers01Icon },
+            { id: 'background' as const, label: 'Backdrop', icon: ColorsIcon },
+            { id: 'trim' as const, label: 'Trim', icon: ScissorIcon },
+            { id: 'zoom' as const, label: 'Zoom', icon: Search01Icon },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
+                  active
+                    ? 'bg-white dark:bg-[#2B3242] text-slate-900 dark:text-white shadow-xs border border-slate-200/70 dark:border-white/10'
+                    : 'text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                <Icon className={`w-3.5 h-3.5 ${active ? 'text-[#D90000]' : ''}`} />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
-          {openSections.layout && (
+      {/* Tab Body */}
+      <div className="flex-1 overflow-y-auto p-3 space-y-3 text-xs">
+        {/* TAB 1: STAGE LAYOUT */}
+        {activeTab === 'layout' && (
+          <div className="bg-slate-50 dark:bg-[#232936]/75 rounded-xl border border-slate-200 dark:border-white/10 overflow-hidden shadow-xs">
             <div className="px-3 pb-3 pt-2 space-y-3 border-t border-slate-200 dark:border-white/10">
               {/* Layout Grid */}
               <div className="grid grid-cols-2 gap-2">
@@ -499,32 +498,13 @@ export const Inspector: React.FC<InspectorProps> = ({
                 </div>
               )}
             </div>
-          )}
-        </div>
-
-        {/* SECTION 2: CANVAS BACKGROUND */}
-        <div className="bg-slate-50 dark:bg-[#232936]/75 rounded-xl border border-slate-200 dark:border-white/10 overflow-hidden shadow-xs">
-          <div
-            onClick={() => toggleSection('background')}
-            className="p-3 flex items-center justify-between cursor-pointer hover:bg-slate-100/80 dark:hover:bg-[#2B3242]/60 transition-colors"
-          >
-            <div className="flex items-center gap-2">
-              <div className="p-1 rounded-md bg-[#D90000]/12 text-[#D90000] dark:bg-[#D90000]/20 dark:text-[#FF6666]">
-                <ColorsIcon className="w-3.5 h-3.5" />
-              </div>
-              <span className="font-extrabold text-[11px] text-slate-900 dark:text-white tracking-wider uppercase">
-                {t.editor?.canvasBackground || 'CANVAS BACKGROUND'}
-              </span>
-            </div>
-            {openSections.background ? (
-              <ArrowUp01Icon className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500" />
-            ) : (
-              <ArrowDown01Icon className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500" />
-            )}
           </div>
+        )}
 
-          {openSections.background && (
-            <div className="px-3 pb-3 pt-2 space-y-3 border-t border-slate-200 dark:border-white/10">
+        {/* TAB 2: CANVAS BACKGROUND */}
+        {activeTab === 'background' && (
+          <div className="bg-slate-50 dark:bg-[#232936]/75 rounded-xl border border-slate-200 dark:border-white/10 overflow-hidden shadow-xs">
+            <div className="p-3 space-y-3">
               {/* Category Tabs */}
               <div className="flex items-center gap-1 p-0.5 rounded-lg bg-slate-200/70 dark:bg-[#1B202B] border border-slate-300/60 dark:border-white/10">
                 {bgCategories.map((cat) => (
@@ -583,32 +563,13 @@ export const Inspector: React.FC<InspectorProps> = ({
                 })}
               </div>
             </div>
-          )}
-        </div>
-
-        {/* SECTION 3: TRIM VIDEO */}
-        <div className="bg-slate-50 dark:bg-[#232936]/75 rounded-xl border border-slate-200 dark:border-white/10 overflow-hidden shadow-xs">
-          <div
-            onClick={() => toggleSection('trim')}
-            className="p-3 flex items-center justify-between cursor-pointer hover:bg-slate-100/80 dark:hover:bg-[#2B3242]/60 transition-colors"
-          >
-            <div className="flex items-center gap-2">
-              <div className="p-1 rounded-md bg-[#D90000]/15 text-[#D90000]">
-                <ScissorIcon className="w-3.5 h-3.5" />
-              </div>
-              <span className="font-extrabold text-[11px] text-slate-900 dark:text-white tracking-wider uppercase">
-                {t.editor?.videoTrim || 'VIDEO TRIM'}
-              </span>
-            </div>
-            {openSections.trim ? (
-              <ArrowUp01Icon className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500" />
-            ) : (
-              <ArrowDown01Icon className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500" />
-            )}
           </div>
+        )}
 
-          {openSections.trim && (
-            <div className="px-3 pb-3 pt-2 space-y-3 border-t border-slate-200 dark:border-white/10">
+        {/* TAB 3: TRIM VIDEO */}
+        {activeTab === 'trim' && (
+          <div className="bg-slate-50 dark:bg-[#232936]/75 rounded-xl border border-slate-200 dark:border-white/10 overflow-hidden shadow-xs">
+            <div className="p-3 space-y-3">
               <div className="grid grid-cols-2 gap-2 text-center">
                 <div className="p-2 bg-white dark:bg-[#1B202B] rounded-lg border border-slate-200 dark:border-white/10">
                   <span className="block text-[9px] font-bold uppercase text-slate-500 dark:text-zinc-400">Trim In</span>
@@ -654,37 +615,13 @@ export const Inspector: React.FC<InspectorProps> = ({
                 You can also drag the Trim In and Trim Out handles on the timeline video track.
               </p>
             </div>
-          )}
-        </div>
-
-        {/* SECTION 4: ZOOM EFFECTS */}
-        <div ref={zoomSectionRef} className="bg-slate-50 dark:bg-[#232936]/75 rounded-xl border border-slate-200 dark:border-white/10 overflow-hidden shadow-xs">
-          <div
-            onClick={() => toggleSection('zoom')}
-            className="p-3 flex items-center justify-between cursor-pointer hover:bg-slate-100/80 dark:hover:bg-[#2B3242]/60 transition-colors"
-          >
-            <div className="flex items-center gap-2">
-              <div className="p-1 rounded-md bg-[#D90000]/15 text-[#D90000]">
-                <Search01Icon className="w-3.5 h-3.5" />
-              </div>
-              <span className="font-extrabold text-[11px] text-slate-900 dark:text-white tracking-wider uppercase">
-                {t.editor?.zoomEffects || 'ZOOM EFFECTS'}
-              </span>
-              {zoomSegments.length > 0 && (
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#D90000]/10 text-[#D90000] font-bold">
-                  {zoomSegments.length}
-                </span>
-              )}
-            </div>
-            {openSections.zoom ? (
-              <ArrowUp01Icon className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500" />
-            ) : (
-              <ArrowDown01Icon className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500" />
-            )}
           </div>
+        )}
 
-          {openSections.zoom && (
-            <div className="px-3 pb-3 pt-2 space-y-3 border-t border-slate-200 dark:border-white/10">
+        {/* TAB 4: ZOOM EFFECTS */}
+        {activeTab === 'zoom' && (
+          <div ref={zoomSectionRef} className="bg-slate-50 dark:bg-[#232936]/75 rounded-xl border border-slate-200 dark:border-white/10 overflow-hidden shadow-xs">
+            <div className="p-3 space-y-3">
               {/* Selected Zoom Segment Controls if one is active */}
               {selectedZoom && onUpdateZoomSegment && (
                 <div className="p-3 rounded-xl bg-white dark:bg-[#1B202B] border border-[#D90000]/30 shadow-2xs flex flex-col gap-3">
@@ -951,8 +888,8 @@ export const Inspector: React.FC<InspectorProps> = ({
                 </div>
               </div>
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </aside>
   );

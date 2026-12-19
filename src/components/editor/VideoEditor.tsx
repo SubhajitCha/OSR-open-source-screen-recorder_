@@ -777,6 +777,13 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
               onUpdateZoomTarget={handleUpdateZoomTarget}
               selectedAnnotationId={selectedAnnotationId}
               onUpdateAnnotationPosition={(id, x, y) => handleUpdateAnnotation(id, { x, y })}
+              onUpdateCameraPosition={(xPct, yPct) =>
+                handleUpdateAppearance({
+                  cameraPosition: 'custom',
+                  cameraCustomX: xPct,
+                  cameraCustomY: yPct,
+                })
+              }
             />
 
             {/* Floating Fullscreen Exit Button */}

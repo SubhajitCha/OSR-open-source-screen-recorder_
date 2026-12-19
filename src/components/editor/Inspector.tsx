@@ -616,37 +616,98 @@ export const Inspector: React.FC<InspectorProps> = ({
 
                   {!appearance.cameraHidden && (
                     <>
-                      {/* Camera Position */}
+                      {/* Camera Position: Compact Visual 4-Corner Grid + Custom Placement */}
                       <div>
-                        <span className="block text-[10px] text-slate-600 dark:text-zinc-400 mb-1">Position</span>
-                        <div className="grid grid-cols-4 gap-1">
-                          {[
-                            { id: 'top-left', label: 'TL' },
-                            { id: 'top-right', label: 'TR' },
-                            { id: 'bottom-left', label: 'BL' },
-                            { id: 'bottom-right', label: 'BR' },
-                          ].map((pos) => (
+                        <span className="block text-[10px] text-slate-600 dark:text-zinc-400 mb-1.5">Position</span>
+                        <div className="flex items-stretch gap-2">
+                          {/* Compact 2x2 Visual Screen Corner Grid */}
+                          <div
+                            className="relative w-24 h-14 shrink-0 rounded-lg bg-slate-200/80 dark:bg-[#151922] border border-slate-300 dark:border-white/15 grid grid-cols-2 grid-rows-2 p-1 gap-1 shadow-inner"
+                            aria-label="Camera corner placement grid"
+                          >
+                            {(
+                              [
+                                { id: 'top-left', align: 'items-start justify-start', label: 'Top Left' },
+                                { id: 'top-right', align: 'items-start justify-end', label: 'Top Right' },
+                                { id: 'bottom-left', align: 'items-end justify-start', label: 'Bottom Left' },
+                                { id: 'bottom-right', align: 'items-end justify-end', label: 'Bottom Right' },
+                              ] as const
+                            ).map((corner) => {
+                              const activePos = appearance.cameraPosition || 'bottom-right';
+                              const isActive = activePos === corner.id;
+                              return (
+                                <button
+                                  key={corner.id}
+                                  type="button"
+                                  title={corner.label}
+                                  aria-label={`Place camera at ${corner.label}`}
+                                  onClick={() =>
+                                    onUpdateAppearance({
+                                      cameraPosition: corner.id,
+                                      cameraCustomX: undefined,
+                                      cameraCustomY: undefined,
+                                      cameraCustomWidth: undefined,
+                                      cameraCustomHeight: undefined,
+                                    })
+                                  }
+                                  className={`flex ${corner.align} p-0.5 rounded transition-colors cursor-pointer ${
+                                    isActive
+                                      ? 'bg-[#D90000]/15'
+                                      : 'hover:bg-slate-300/70 dark:hover:bg-white/10'
+                                  }`}
+                                >
+                                  <span
+                                    className={`w-3.5 h-2.5 rounded-[3px] transition-all ${
+                                      isActive
+                                        ? 'bg-[#D90000] ring-1 ring-white/80 shadow-xs scale-105'
+                                        : 'bg-slate-400/50 dark:bg-zinc-600/70'
+                                    }`}
+                                  />
+                                </button>
+                              );
+                            })}
+                          </div>
+
+                          {/* Custom Placement Button */}
+                          <div className="flex-1 flex flex-col justify-between gap-1">
                             <button
-                              key={pos.id}
                               type="button"
-                              onClick={() =>
-                                onUpdateAppearance({
-                                  cameraPosition: pos.id as 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right',
-                                  cameraCustomX: undefined,
-                                  cameraCustomY: undefined,
-                                  cameraCustomWidth: undefined,
-                                  cameraCustomHeight: undefined,
-                                })
-                              }
-                              className={`py-1 text-[10px] font-semibold rounded border transition-all cursor-pointer ${
-                                (appearance.cameraPosition || 'bottom-right') === pos.id
-                                  ? 'bg-[#D90000] border-[#D90000] text-white font-bold'
-                                  : 'bg-white dark:bg-[#2B3242] border-slate-200 dark:border-white/10 text-slate-700 dark:text-zinc-300'
+                              onClick={() => {
+                                if (
+                                  customLayoutSnapshot &&
+                                  customLayoutSnapshot.cameraCustomX !== undefined &&
+                                  customLayoutSnapshot.cameraCustomY !== undefined &&
+                                  appearance.cameraPosition !== 'custom'
+                                ) {
+                                  onUpdateAppearance({
+                                    cameraPosition: 'custom',
+                                    cameraCustomX: customLayoutSnapshot.cameraCustomX,
+                                    cameraCustomY: customLayoutSnapshot.cameraCustomY,
+                                    cameraCustomWidth: customLayoutSnapshot.cameraCustomWidth,
+                                    cameraCustomHeight: customLayoutSnapshot.cameraCustomHeight,
+                                  });
+                                } else {
+                                  onUpdateAppearance({
+                                    cameraPosition: 'custom',
+                                    cameraCustomX: appearance.cameraCustomX ?? 38,
+                                    cameraCustomY: appearance.cameraCustomY ?? 36,
+                                  });
+                                }
+                              }}
+                              className={`flex-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold border transition-all cursor-pointer flex items-center justify-center text-center leading-tight ${
+                                appearance.cameraPosition === 'custom'
+                                  ? 'bg-[#D90000] border-[#D90000] text-white shadow-xs'
+                                  : 'bg-white dark:bg-[#2B3242] border-slate-200 dark:border-white/10 text-slate-700 dark:text-zinc-200 hover:border-[#D90000]/50'
                               }`}
                             >
-                              {pos.label}
+                              Custom Placement
                             </button>
-                          ))}
+                            {appearance.cameraPosition === 'custom' && (
+                              <span className="text-[9px] text-slate-500 dark:text-zinc-400 text-center leading-tight">
+                                Drag camera on preview
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
 

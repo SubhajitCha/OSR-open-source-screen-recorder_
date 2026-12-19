@@ -17,6 +17,7 @@ interface PreviewCanvasProps {
   onUpdateZoomTarget?: (zoomId: string, targetX: number, targetY: number) => void;
   selectedAnnotationId?: string | null;
   onUpdateAnnotationPosition?: (id: string, x: number, y: number) => void;
+  onUpdateCameraPosition?: (xPct: number, yPct: number) => void;
 }
 
 export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
@@ -32,6 +33,7 @@ export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
   onUpdateZoomTarget,
   selectedAnnotationId,
   onUpdateAnnotationPosition,
+  onUpdateCameraPosition,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -447,7 +449,7 @@ export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
     return { normX, normY };
   };
 
-  // Handle Dragging Zoom Target Point or Annotation Box on the Canvas
+  // Handle Dragging Zoom Target Point, Annotation Box, or Custom Camera on the Canvas
   const handleCanvasMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
     if (!canvasRef.current) return;
     if (selectedAnnotationId && onUpdateAnnotationPosition) {
@@ -461,10 +463,21 @@ export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
         return;
       }
     }
-    if (!selectedZoomId || !onUpdateZoomTarget) return;
-    const { normX, normY } = getNormalizedVideoCoords(e);
-    onUpdateZoomTarget(selectedZoomId, parseFloat(normX.toFixed(3)), parseFloat(normY.toFixed(3)));
-    setIsDraggingTarget(true);
+    if (selectedZoomId && onUpdateZoomTarget) {
+      const { normX, normY } = getNormalizedVideoCoords(e);
+      onUpdateZoomTarget(selectedZoomId, parseFloat(normX.toFixed(3)), parseFloat(normY.toFixed(3)));
+      setIsDraggingTarget(true);
+      return;
+    }
+    if (project.appearance.cameraPosition === 'custom' && onUpdateCameraPosition) {
+      const rect = canvasRef.current.getBoundingClientRect();
+      const camWPct = project.appearance.cameraCustomWidth ?? (project.appearance.cameraSize || 24);
+      const camHPct = project.appearance.cameraCustomHeight ?? camWPct;
+      const xPct = Math.max(0, Math.min(100 - camWPct, ((e.clientX - rect.left) / rect.width) * 100 - camWPct / 2));
+      const yPct = Math.max(0, Math.min(100 - camHPct, ((e.clientY - rect.top) / rect.height) * 100 - camHPct / 2));
+      onUpdateCameraPosition(parseFloat(xPct.toFixed(1)), parseFloat(yPct.toFixed(1)));
+      setIsDraggingTarget(true);
+    }
   };
 
   const handleCanvasMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -479,9 +492,19 @@ export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
         return;
       }
     }
-    if (!selectedZoomId || !onUpdateZoomTarget) return;
-    const { normX, normY } = getNormalizedVideoCoords(e);
-    onUpdateZoomTarget(selectedZoomId, parseFloat(normX.toFixed(3)), parseFloat(normY.toFixed(3)));
+    if (selectedZoomId && onUpdateZoomTarget) {
+      const { normX, normY } = getNormalizedVideoCoords(e);
+      onUpdateZoomTarget(selectedZoomId, parseFloat(normX.toFixed(3)), parseFloat(normY.toFixed(3)));
+      return;
+    }
+    if (project.appearance.cameraPosition === 'custom' && onUpdateCameraPosition) {
+      const rect = canvasRef.current.getBoundingClientRect();
+      const camWPct = project.appearance.cameraCustomWidth ?? (project.appearance.cameraSize || 24);
+      const camHPct = project.appearance.cameraCustomHeight ?? camWPct;
+      const xPct = Math.max(0, Math.min(100 - camWPct, ((e.clientX - rect.left) / rect.width) * 100 - camWPct / 2));
+      const yPct = Math.max(0, Math.min(100 - camHPct, ((e.clientY - rect.top) / rect.height) * 100 - camHPct / 2));
+      onUpdateCameraPosition(parseFloat(xPct.toFixed(1)), parseFloat(yPct.toFixed(1)));
+    }
   };
 
   const handleCanvasMouseUp = () => {
@@ -599,7 +622,13 @@ export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
             height: '100%',
             objectFit: 'contain',
           }}
-          className={`block w-full h-full ${selectedZoomId || selectedAnnotationId ? 'cursor-crosshair' : 'cursor-default'}`}
+          className={`block w-full h-full ${
+            selectedZoomId || selectedAnnotationId
+              ? 'cursor-crosshair'
+              : project.appearance.cameraPosition === 'custom'
+              ? 'cursor-move'
+              : 'cursor-default'
+          }`}
           onMouseDown={handleCanvasMouseDown}
           onMouseMove={handleCanvasMouseMove}
         />

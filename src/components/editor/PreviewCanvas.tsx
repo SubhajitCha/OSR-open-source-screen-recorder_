@@ -11,6 +11,7 @@ interface PreviewCanvasProps {
   volume?: number;
   isMuted?: boolean;
   onTimeUpdate: (time: number) => void;
+  onPlayingChange?: (playing: boolean) => void;
   onDurationLoaded?: (duration: number) => void;
   selectedZoomId?: string | null;
   onUpdateZoomTarget?: (zoomId: string, targetX: number, targetY: number) => void;
@@ -23,6 +24,7 @@ export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
   volume = 100,
   isMuted = false,
   onTimeUpdate,
+  onPlayingChange,
   onDurationLoaded,
   selectedZoomId,
   onUpdateZoomTarget,
@@ -31,6 +33,9 @@ export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const camVideoRef = useRef<HTMLVideoElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const lastReportedTimeRef = useRef<number>(-1);
+  const isPlayingRef = useRef<boolean>(isPlaying);
+  isPlayingRef.current = isPlaying;
   const [videoLoaded, setVideoLoaded] = useState(false);
   const [camVideoLoaded, setCamVideoLoaded] = useState(false);
   const [videoSrc, setVideoSrc] = useState<string>('');
@@ -62,6 +67,7 @@ export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
 
   // Setup main video object URL (prefer isolated screenBlob if multi-track, else composite videoBlob)
   useEffect(() => {
+    setVideoLoaded(false);
     const mainBlob = project.source.screenBlob || project.source.videoBlob;
     if (!mainBlob) {
       setVideoSrc('');
@@ -76,6 +82,7 @@ export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
 
   // Setup camera video object URL (if isolated camBlob exists)
   useEffect(() => {
+    setCamVideoLoaded(false);
     if (!project.source.camBlob) {
       setCamVideoSrc('');
       return;
@@ -121,15 +128,21 @@ export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
     }
   }, [volume, isMuted]);
 
-  // Sync video elements time with currentTime prop
+  // Sync video elements ONLY on explicit user seeks (ignore echoed updates from playback)
   useEffect(() => {
-    if (videoRef.current && Math.abs(videoRef.current.currentTime - currentTime) > 0.05) {
-      const targetTime = currentTime === 0 ? 0.05 : currentTime;
-      videoRef.current.currentTime = targetTime;
+    if (isPlayingRef.current && Math.abs(currentTime - lastReportedTimeRef.current) < 0.08) {
+      return;
     }
-    if (camVideoRef.current && Math.abs(camVideoRef.current.currentTime - currentTime) > 0.05) {
-      const targetTime = currentTime === 0 ? 0.05 : currentTime;
-      camVideoRef.current.currentTime = targetTime;
+    const seekThreshold = isPlayingRef.current ? 0.25 : 0.04;
+    if (videoRef.current && Math.abs(videoRef.current.currentTime - currentTime) > seekThreshold) {
+      try {
+        videoRef.current.currentTime = Math.max(0, currentTime);
+      } catch (_) {}
+    }
+    if (camVideoRef.current && Math.abs(camVideoRef.current.currentTime - currentTime) > seekThreshold) {
+      try {
+        camVideoRef.current.currentTime = Math.max(0, currentTime);
+      } catch (_) {}
     }
   }, [currentTime]);
 
@@ -137,6 +150,17 @@ export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
   useEffect(() => {
     if (videoRef.current && videoLoaded) {
       if (isPlaying) {
+        const trimStart = project.source.trimStart ?? 0;
+        const rawDur = videoRef.current.duration;
+        const safeDur = Number.isFinite(rawDur) && rawDur > 0 ? rawDur : project.source.duration;
+        const trimEnd = project.source.trimEnd ?? safeDur;
+        if (videoRef.current.currentTime >= trimEnd - 0.05 || videoRef.current.currentTime < trimStart) {
+          try {
+            videoRef.current.currentTime = trimStart;
+            if (camVideoRef.current) camVideoRef.current.currentTime = trimStart;
+          } catch (_) {}
+        }
+
         videoRef.current.volume = Math.max(0, Math.min(1, volume / 100));
         videoRef.current.muted = isMuted || volume === 0;
         const playPromise = videoRef.current.play();
@@ -160,46 +184,56 @@ export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
         camVideoRef.current.pause();
       }
     }
-  }, [isPlaying, videoLoaded, camVideoLoaded, volume, isMuted]);
+  }, [isPlaying, videoLoaded, camVideoLoaded, volume, isMuted, project.source.trimStart, project.source.trimEnd, project.source.duration]);
 
   // Handle video time updates & cuts skipping & trim bounds
-  const handleVideoTimeUpdate = useCallback(() => {
+  const syncPlaybackTime = useCallback(() => {
     if (!videoRef.current) return;
     let time = videoRef.current.currentTime;
 
     const trimStart = project.source.trimStart ?? 0;
-    const trimEnd = project.source.trimEnd ?? (videoRef.current.duration || project.source.duration);
+    const rawDur = videoRef.current.duration;
+    const safeDur = Number.isFinite(rawDur) && rawDur > 0 ? rawDur : project.source.duration;
+    const trimEnd = project.source.trimEnd ?? safeDur;
 
     if (time < trimStart) {
       videoRef.current.currentTime = trimStart;
       time = trimStart;
-    } else if (time >= trimEnd) {
+    } else if (trimEnd > trimStart && time >= trimEnd) {
       videoRef.current.currentTime = trimEnd;
       time = trimEnd;
-      if (isPlaying) {
+      if (isPlayingRef.current) {
         videoRef.current.pause();
+        camVideoRef.current?.pause();
+        onPlayingChange?.(false);
       }
     }
 
     // Keep camera track in lockstep
     if (camVideoRef.current && Math.abs(camVideoRef.current.currentTime - time) > 0.2) {
-      camVideoRef.current.currentTime = time;
+      try {
+        camVideoRef.current.currentTime = time;
+      } catch (_) {}
     }
 
     // Check non-destructive cuts
     for (const cut of cutSegments) {
       if (time >= cut.start && time < cut.end) {
-        videoRef.current.currentTime = cut.end + 0.02;
+        const jumpTo = Math.min(trimEnd, cut.end + 0.02);
+        videoRef.current.currentTime = jumpTo;
         if (camVideoRef.current) {
-          camVideoRef.current.currentTime = cut.end + 0.02;
+          camVideoRef.current.currentTime = jumpTo;
         }
-        time = videoRef.current.currentTime;
+        time = jumpTo;
         break;
       }
     }
 
-    onTimeUpdate(time);
-  }, [cutSegments, onTimeUpdate, project.source.trimStart, project.source.trimEnd, project.source.duration, isPlaying]);
+    if (Math.abs(time - lastReportedTimeRef.current) >= 0.02) {
+      lastReportedTimeRef.current = time;
+      onTimeUpdate(time);
+    }
+  }, [cutSegments, onTimeUpdate, onPlayingChange, project.source.trimStart, project.source.trimEnd, project.source.duration]);
 
   // Determine native canvas resolution & target aspect ratio
   const ar = project.appearance.aspectRatio;
@@ -232,12 +266,12 @@ export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
     displayW = availH * targetRatio;
   }
 
-  // Render frame to canvas
+  // Render frame to canvas (only when main video has a decoded frame)
   const renderCanvasFrame = useCallback(() => {
     const canvas = canvasRef.current;
     const video = videoRef.current;
     if (!canvas || !video) return;
-    if (video.readyState < 1 && video.videoWidth === 0) return;
+    if (video.readyState < 2 || video.videoWidth === 0) return;
 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -261,6 +295,7 @@ export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
     let animId: number;
     if (isPlaying) {
       const loop = () => {
+        syncPlaybackTime();
         renderCanvasFrame();
         animId = requestAnimationFrame(loop);
       };
@@ -272,7 +307,7 @@ export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
       });
     }
     return () => cancelAnimationFrame(animId);
-  }, [isPlaying, renderCanvasFrame, currentTime, videoLoaded, camVideoLoaded, containerSize]);
+  }, [isPlaying, syncPlaybackTime, renderCanvasFrame, currentTime, videoLoaded, camVideoLoaded, containerSize]);
 
   // Helper to map canvas pointer events to normalized video coordinates
   const getNormalizedVideoCoords = (e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -345,24 +380,23 @@ export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
       onMouseUp={handleCanvasMouseUp}
       onMouseLeave={handleCanvasMouseUp}
     >
-      {/* Hidden Main Video Source Element */}
+      {/* Offscreen Main Video Source Element (opacity 0.001 keeps Chromium hardware decoder active) */}
       {videoSrc ? (
         <video
           ref={videoRef}
           src={videoSrc}
-          className="absolute opacity-0 pointer-events-none w-px h-px -z-50"
+          className="fixed top-0 left-0 w-0.5 h-0.5 opacity-[0.001] pointer-events-none"
           playsInline
           preload="auto"
           onLoadedMetadata={() => {
             if (videoRef.current) {
-              setVideoLoaded(true);
               if (videoRef.current.duration && isFinite(videoRef.current.duration)) {
                 onDurationLoaded?.(videoRef.current.duration);
               }
               videoRef.current.volume = Math.max(0, Math.min(1, volume / 100));
               videoRef.current.muted = isMuted || volume === 0;
 
-              // Immediately prime the WebM decoder to the initial frame so canvas is never black
+              // Immediately prime the decoder to the initial frame so canvas is never black
               const initialSeek = currentTime > 0 ? currentTime : 0.05;
               try {
                 videoRef.current.currentTime = initialSeek;
@@ -370,34 +404,42 @@ export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
             }
           }}
           onLoadedData={() => {
-            setVideoLoaded(true);
-            renderCanvasFrame();
+            if (videoRef.current && videoRef.current.readyState >= 2) {
+              setVideoLoaded(true);
+              renderCanvasFrame();
+            }
           }}
           onCanPlay={() => {
-            setVideoLoaded(true);
-            renderCanvasFrame();
+            if (videoRef.current && videoRef.current.readyState >= 2) {
+              setVideoLoaded(true);
+              renderCanvasFrame();
+            }
           }}
           onSeeked={() => {
-            setVideoLoaded(true);
-            renderCanvasFrame();
+            if (videoRef.current && videoRef.current.readyState >= 2) {
+              setVideoLoaded(true);
+              renderCanvasFrame();
+            }
           }}
-          onTimeUpdate={handleVideoTimeUpdate}
-          onEnded={() => onTimeUpdate(project.source.duration)}
+          onTimeUpdate={syncPlaybackTime}
+          onEnded={() => {
+            onPlayingChange?.(false);
+            onTimeUpdate(project.source.duration);
+          }}
         />
       ) : null}
 
-      {/* Hidden Camera Video Source Element (for multi-track) */}
+      {/* Offscreen Camera Video Source Element (for multi-track) */}
       {camVideoSrc ? (
         <video
           ref={camVideoRef}
           src={camVideoSrc}
-          className="absolute opacity-0 pointer-events-none w-px h-px -z-50"
+          className="fixed top-0 left-0 w-0.5 h-0.5 opacity-[0.001] pointer-events-none"
           playsInline
           muted
           preload="auto"
           onLoadedMetadata={() => {
             if (camVideoRef.current) {
-              setCamVideoLoaded(true);
               const initialSeek = currentTime > 0 ? currentTime : 0.05;
               try {
                 camVideoRef.current.currentTime = initialSeek;
@@ -405,16 +447,22 @@ export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
             }
           }}
           onLoadedData={() => {
-            setCamVideoLoaded(true);
-            renderCanvasFrame();
+            if (camVideoRef.current && camVideoRef.current.readyState >= 2) {
+              setCamVideoLoaded(true);
+              renderCanvasFrame();
+            }
           }}
           onCanPlay={() => {
-            setCamVideoLoaded(true);
-            renderCanvasFrame();
+            if (camVideoRef.current && camVideoRef.current.readyState >= 2) {
+              setCamVideoLoaded(true);
+              renderCanvasFrame();
+            }
           }}
           onSeeked={() => {
-            setCamVideoLoaded(true);
-            renderCanvasFrame();
+            if (camVideoRef.current && camVideoRef.current.readyState >= 2) {
+              setCamVideoLoaded(true);
+              renderCanvasFrame();
+            }
           }}
         />
       ) : null}

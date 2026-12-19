@@ -648,6 +648,7 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
               volume={volume}
               isMuted={isMuted}
               onTimeUpdate={(t) => setCurrentTime(t)}
+              onPlayingChange={(playing) => setIsPlaying(playing)}
               selectedZoomId={selectedZoomId}
               onUpdateZoomTarget={handleUpdateZoomTarget}
             />

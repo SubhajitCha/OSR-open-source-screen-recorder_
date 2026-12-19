@@ -275,9 +275,9 @@ export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
     targetRatio = 4 / 3;
   }
 
-  // Calculate pixel-perfect display dimensions that fit the viewport with margin
-  const availW = Math.max(100, containerSize.width - 32);
-  const availH = Math.max(100, containerSize.height - 32);
+  // Calculate pixel-perfect display dimensions that fit the viewport with minimal margin
+  const availW = Math.max(100, containerSize.width - 12);
+  const availH = Math.max(100, containerSize.height - 12);
 
   let displayW = availW;
   let displayH = availW / targetRatio;
@@ -420,7 +420,7 @@ export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
   return (
     <div
       ref={containerRef}
-      className="w-full h-full flex items-center justify-center p-2 select-none relative overflow-hidden min-h-0 min-w-0"
+      className="w-full h-full flex items-center justify-center p-1 select-none relative overflow-hidden min-h-0 min-w-0"
       onMouseUp={handleCanvasMouseUp}
       onMouseLeave={handleCanvasMouseUp}
     >

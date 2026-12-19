@@ -410,25 +410,35 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const centerContent = renderCenterContent();
 
+  const isEditingMode = recordingState === 'editing';
+
   return (
     <header
       id="main-navbar"
-      className={`header ${resolvedTheme === 'dark' ? 'surface--dark' : 'surface--light'}`}
+      className={`header ${resolvedTheme === 'dark' ? 'surface--dark' : 'surface--light'} ${
+        isEditingMode ? 'h-11 sm:h-12' : 'h-13 sm:h-14'
+      }`}
       data-can-hide={canHide ? 'true' : 'false'}
       data-scrolled={isScrolled ? 'true' : 'false'}
       data-open="false"
     >
-      {/* Google Labs Multi-Layer Progressive Blur System */}
-      <div aria-hidden="true" className="header__blur">
-        <span className="header__blur-layer header__blur-layer--1" />
-        <span className="header__blur-layer header__blur-layer--2" />
-        <span className="header__blur-layer header__blur-layer--3" />
-        <span className="header__blur-layer header__blur-layer--4" />
-        <span className="header__blur-layer header__blur-layer--5" />
-      </div>
+      {/* Google Labs Multi-Layer Progressive Blur System (disabled in compact editor mode) */}
+      {!isEditingMode && (
+        <div aria-hidden="true" className="header__blur">
+          <span className="header__blur-layer header__blur-layer--1" />
+          <span className="header__blur-layer header__blur-layer--2" />
+          <span className="header__blur-layer header__blur-layer--3" />
+          <span className="header__blur-layer header__blur-layer--4" />
+          <span className="header__blur-layer header__blur-layer--5" />
+        </div>
+      )}
 
       <nav aria-label="Main navigation" className="header__nav">
-        <div className="max-w-7xl mx-auto w-full h-13 sm:h-14 px-2 sm:px-4 lg:px-6 grid grid-cols-[auto_1fr_auto] md:grid-cols-[1fr_auto_1fr] items-center gap-1 sm:gap-2.5 lg:gap-4 relative z-10">
+        <div
+          className={`max-w-7xl mx-auto w-full ${
+            isEditingMode ? 'h-11 sm:h-12' : 'h-13 sm:h-14'
+          } px-2 sm:px-4 lg:px-6 grid grid-cols-[auto_1fr_auto] md:grid-cols-[1fr_auto_1fr] items-center gap-1 sm:gap-2.5 lg:gap-4 relative z-10`}
+        >
           {/* ── LEFT: Clean Brand Identity ── */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0 justify-self-start z-10">
           <div className="relative group flex items-center">

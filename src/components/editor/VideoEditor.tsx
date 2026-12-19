@@ -185,7 +185,7 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
   const [isToolsCollapsed, setIsToolsCollapsed] = useState<boolean>(false);
   const [isDraggingToolsResize, setIsDraggingToolsResize] = useState<boolean>(false);
 
-  const [timelineHeight, setTimelineHeight] = useState<number>(200);
+  const [timelineHeight, setTimelineHeight] = useState<number>(125);
   const [isTimelineCollapsed, setIsTimelineCollapsed] = useState<boolean>(false);
   const [isDraggingTimelineResize, setIsDraggingTimelineResize] = useState<boolean>(false);
 
@@ -210,25 +210,17 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
   }, [isDraggingToolsResize]);
 
   // Reference to preserve last expanded height when collapsed
-  const lastExpandedTimelineHeightRef = useRef<number>(200);
+  const lastExpandedTimelineHeightRef = useRef<number>(125);
 
-  // Timeline vertical resize listener with snatch to minimize threshold
+  // Smooth timeline vertical resize listener (no snap-to-collapse)
   useEffect(() => {
     if (!isDraggingTimelineResize) return;
     const handleMouseMove = (e: MouseEvent) => {
-      const windowHeight = window.innerHeight;
-      const rawHeight = windowHeight - e.clientY;
-
-      // Snatch threshold: dragging downward below 110px collapses to minimized scrubber
-      if (rawHeight < 110) {
-        setIsTimelineCollapsed(true);
-      } else {
-        // Dragging upward past 110px restores full multi-track view
-        setIsTimelineCollapsed(false);
-        const newHeight = Math.max(140, Math.min(380, rawHeight));
-        setTimelineHeight(newHeight);
-        lastExpandedTimelineHeightRef.current = newHeight;
-      }
+      const rawHeight = window.innerHeight - e.clientY;
+      setIsTimelineCollapsed(false);
+      const newHeight = Math.max(84, Math.min(420, rawHeight));
+      setTimelineHeight(newHeight);
+      lastExpandedTimelineHeightRef.current = newHeight;
     };
     const handleMouseUp = () => {
       setIsDraggingTimelineResize(false);
@@ -725,7 +717,7 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
   ]);
 
   return (
-    <div className="flex-1 flex flex-col h-[calc(100vh-4rem)] bg-slate-100 dark:bg-[#161A22] text-slate-900 dark:text-[#EDEDED] overflow-hidden select-none font-sans transition-colors">
+    <div className="flex-1 flex flex-col h-[calc(100vh-2.75rem)] sm:h-[calc(100vh-3rem)] bg-slate-100 dark:bg-[#161A22] text-slate-900 dark:text-[#EDEDED] overflow-hidden select-none font-sans transition-colors">
       {/* Main Studio Middle Area (Center-Left Preview Viewport + Right Inspector) */}
       <div className="flex-1 flex overflow-hidden min-h-0 min-w-0">
         {/* Center-Left: Video Viewport + Transport Scrubber Bar */}
@@ -736,7 +728,7 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
           }`}
         >
           {/* Main Video Viewport Canvas */}
-          <div className="flex-1 flex items-center justify-center p-3 overflow-hidden relative min-h-0 min-w-0 w-full h-full">
+          <div className="flex-1 flex items-center justify-center p-1.5 overflow-hidden relative min-h-0 min-w-0 w-full h-full">
             {/* Quick Button to Re-expand Studio Inspector if collapsed */}
             {isToolsCollapsed && (
               <button
@@ -780,7 +772,7 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
           </div>
 
           {/* Under-Preview Video Transport & Scrubber Bar */}
-          <div className="h-12 bg-white dark:bg-[#1E232E] border-t border-slate-200 dark:border-white/10 px-5 flex items-center justify-between shrink-0 select-none transition-colors">
+          <div className="h-10 bg-white dark:bg-[#1E232E] border-t border-slate-200 dark:border-white/10 px-4 flex items-center justify-between shrink-0 select-none transition-colors">
             {/* Left Transport Info + Undo/Redo */}
             <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-zinc-400">
               <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-[#252C3B] border border-slate-200 dark:border-white/10 font-mono text-[10px] text-slate-700 dark:text-zinc-300">
@@ -924,6 +916,7 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
           project={project}
           onUpdateAppearance={handleUpdateAppearance}
           selectedZoomId={selectedZoomId}
+          onAddZoomAtPlayhead={handleAddZoomAtPlayhead}
           onUpdateZoomSegment={handleUpdateZoomSegment}
           onRemoveZoomSegment={handleRemoveTimelineItem}
           selectedSpeedId={selectedSpeedId}

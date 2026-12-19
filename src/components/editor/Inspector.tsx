@@ -34,6 +34,7 @@ interface InspectorProps {
   project: Project;
   onUpdateAppearance: (updates: Partial<AppearanceSettings>) => void;
   selectedZoomId?: string | null;
+  onAddZoomAtPlayhead?: () => void;
   onUpdateZoomSegment?: (zoomId: string, updates: Partial<ZoomSegment>) => void;
   onRemoveZoomSegment?: (zoomId: string) => void;
   onAutoDetectZooms?: () => void;
@@ -54,6 +55,7 @@ export const Inspector: React.FC<InspectorProps> = ({
   project,
   onUpdateAppearance,
   selectedZoomId,
+  onAddZoomAtPlayhead,
   onUpdateZoomSegment,
   onRemoveZoomSegment,
   onAutoDetectZooms,
@@ -768,6 +770,16 @@ export const Inspector: React.FC<InspectorProps> = ({
         {activeTab === 'zoom' && (
           <div ref={zoomSectionRef} className="bg-slate-50 dark:bg-[#232936]/75 rounded-xl border border-slate-200 dark:border-white/10 overflow-hidden shadow-xs">
             <div className="p-3 space-y-3">
+              {onAddZoomAtPlayhead && (
+                <button
+                  type="button"
+                  onClick={onAddZoomAtPlayhead}
+                  className="w-full py-2 px-3 rounded-xl bg-[#D90000]/10 hover:bg-[#D90000]/20 text-[#D90000] border border-[#D90000]/25 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <Search01Icon className="w-3.5 h-3.5" />
+                  <span>+ Add Zoom at Playhead</span>
+                </button>
+              )}
               {/* Selected Zoom Segment Controls if one is active */}
               {selectedZoom && onUpdateZoomSegment && (
                 <div className="p-3 rounded-xl bg-white dark:bg-[#1B202B] border border-[#D90000]/30 shadow-2xs flex flex-col gap-3">

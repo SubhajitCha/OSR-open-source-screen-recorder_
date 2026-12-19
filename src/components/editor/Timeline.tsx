@@ -79,6 +79,7 @@ export const Timeline: React.FC<TimelineProps> = ({
   currentTime,
   duration,
   onSeek,
+  onAddZoom,
   onSplitClip,
   onRemoveTimelineItem,
   onUpdateTrim,
@@ -115,9 +116,9 @@ export const Timeline: React.FC<TimelineProps> = ({
   const [timelineZoom, setTimelineZoom] = useState<number>(1);
   const [waveformPeaks, setWaveformPeaks] = useState<number[]>([]);
 
-  // Scaled track heights when resized
-  const videoTrackHeightPx = height ? Math.max(44, Math.min(84, Math.round(height * 0.28))) : 56;
-  const zoomTrackHeightPx = height ? Math.max(34, Math.min(68, Math.round(height * 0.22))) : 42;
+  // Scaled track heights when resized (compact by default so preview stage stays large)
+  const videoTrackHeightPx = height ? Math.max(40, Math.min(72, Math.round(height * 0.36))) : 48;
+  const zoomTrackHeightPx = height ? Math.max(30, Math.min(54, Math.round(height * 0.25))) : 34;
 
   const safeDuration = Math.max(1, duration || project.source.duration || 1);
   const cutSegments = extractCutSegments(project.timeline);
@@ -449,7 +450,7 @@ export const Timeline: React.FC<TimelineProps> = ({
   }, [safeDuration, timelineZoom]);
 
   return (
-    <div className="w-full bg-[#f3f5f8] dark:bg-[#1E232E] border-t-2 border-slate-300 dark:border-white/10 px-4 py-2.5 select-none flex flex-col gap-2 text-slate-800 dark:text-[#EDEDED] font-sans transition-colors relative shadow-[0_-6px_20px_rgba(0,0,0,0.06)] dark:shadow-none">
+    <div className="w-full bg-[#f3f5f8] dark:bg-[#1E232E] border-t-2 border-slate-300 dark:border-white/10 px-4 py-2 select-none flex flex-col gap-1.5 text-slate-800 dark:text-[#EDEDED] font-sans transition-colors relative shadow-[0_-6px_20px_rgba(0,0,0,0.06)] dark:shadow-none">
       {/* Top Edge Resize Drag Handle with Snatch-to-minimize support */}
       {onStartResizeDrag && (
         <div
@@ -459,7 +460,7 @@ export const Timeline: React.FC<TimelineProps> = ({
           aria-label={
             isCollapsed
               ? 'Drag upward to expand timeline (or double-click)'
-              : 'Drag downward past bottom to snatch-minimize (or double-click)'
+              : 'Drag to resize timeline height (or double-click to minimize)'
           }
         >
           <div className="w-16 h-1 bg-slate-300 dark:bg-zinc-600 group-hover:bg-[#D90000] group-hover:h-1.5 active:bg-[#D90000] rounded-full transition-all flex items-center justify-center">
@@ -496,7 +497,31 @@ export const Timeline: React.FC<TimelineProps> = ({
               title="Add Cut Segment at Playhead (S)"
             >
               <Scissors className="w-3 h-3 text-[#D90000]" />
-              <span>Cut at Playhead</span>
+              <span>Cut</span>
+            </button>
+          )}
+
+          {onAddZoom && !isCollapsed && (
+            <button
+              type="button"
+              onClick={onAddZoom}
+              className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-white dark:bg-[#252C3B] hover:bg-slate-100 dark:hover:bg-[#2B3242] border border-slate-300 dark:border-white/10 text-slate-700 dark:text-zinc-200 font-semibold text-[11px] transition-colors cursor-pointer"
+              title="Add Zoom Segment at Playhead"
+            >
+              <Search01Icon className="w-3 h-3 text-[#D90000]" />
+              <span>+ Zoom</span>
+            </button>
+          )}
+
+          {onAddSpeedAtTime && !isCollapsed && (
+            <button
+              type="button"
+              onClick={() => onAddSpeedAtTime(currentTime, 2)}
+              className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-white dark:bg-[#252C3B] hover:bg-slate-100 dark:hover:bg-[#2B3242] border border-slate-300 dark:border-white/10 text-slate-700 dark:text-zinc-200 font-semibold text-[11px] transition-colors cursor-pointer"
+              title="Add 2× Speed Segment at Playhead"
+            >
+              <Gauge className="w-3 h-3 text-amber-500" />
+              <span>+ Speed</span>
             </button>
           )}
 
@@ -592,7 +617,7 @@ export const Timeline: React.FC<TimelineProps> = ({
         <div
           ref={scrollViewportRef}
           onWheel={handleWheelZoom}
-          className="bg-[#e9ecf2] dark:bg-[#151922] rounded-2xl border border-slate-300/80 dark:border-white/10 overflow-x-auto overflow-y-visible shadow-inner p-3 pt-6 pb-3 relative"
+          className="bg-[#e9ecf2] dark:bg-[#151922] rounded-2xl border border-slate-300/80 dark:border-white/10 overflow-x-auto overflow-y-visible shadow-inner p-2.5 pt-5 pb-2 relative"
         >
           {/* Main interactive scaled container */}
           <div
@@ -879,234 +904,238 @@ export const Timeline: React.FC<TimelineProps> = ({
             </div>
 
             {/* ============================================================ */}
-            {/* TRACK 2: ZOOM TRACK                                          */}
+            {/* TRACK 2: ZOOM TRACK (DYNAMIC - ONLY SHOWN WHEN ZOOM EXISTS)  */}
             {/* ============================================================ */}
-            <div className="relative group">
-              <div className="sticky left-3 w-fit flex items-center gap-1.5 text-[10px] font-bold text-slate-500 dark:text-zinc-400 pointer-events-none select-none z-10 mb-0.5">
-                <Search01Icon className="w-3 h-3 text-[#D90000]" />
-                <span className="tracking-widest uppercase font-mono">{t.editor?.zoom || 'ZOOM'}</span>
-              </div>
+            {zoomSegments.length > 0 && (
+              <div className="relative group">
+                <div className="sticky left-3 w-fit flex items-center gap-1.5 text-[10px] font-bold text-slate-500 dark:text-zinc-400 pointer-events-none select-none z-10 mb-0.5">
+                  <Search01Icon className="w-3 h-3 text-[#D90000]" />
+                  <span className="tracking-widest uppercase font-mono">{t.editor?.zoom || 'ZOOM'}</span>
+                </div>
 
-              <div
-                ref={zoomTrackRef}
-                onClick={handleZoomTrackClick}
-                onMouseMove={handleZoomTrackMouseMove}
-                onMouseLeave={handleZoomTrackMouseLeave}
-                style={{ height: `${zoomTrackHeightPx}px` }}
-                className="rounded-xl bg-slate-300/40 dark:bg-[#1B202B] border border-slate-300/80 dark:border-white/10 relative overflow-visible flex items-center shadow-xs cursor-crosshair hover:border-[#D90000]/40 transition-colors"
-                aria-label="Click anywhere to add a Zoom effect at that point"
-              >
-                <div className="absolute left-16 right-4 top-1/2 h-[1px] border-b border-dashed border-slate-300/80 dark:border-white/10 pointer-events-none" />
+                <div
+                  ref={zoomTrackRef}
+                  onClick={handleZoomTrackClick}
+                  onMouseMove={handleZoomTrackMouseMove}
+                  onMouseLeave={handleZoomTrackMouseLeave}
+                  style={{ height: `${zoomTrackHeightPx}px` }}
+                  className="rounded-xl bg-slate-300/40 dark:bg-[#1B202B] border border-slate-300/80 dark:border-white/10 relative overflow-visible flex items-center shadow-xs cursor-crosshair hover:border-[#D90000]/40 transition-colors"
+                  aria-label="Click anywhere to add a Zoom effect at that point"
+                >
+                  <div className="absolute left-16 right-4 top-1/2 h-[1px] border-b border-dashed border-slate-300/80 dark:border-white/10 pointer-events-none" />
 
-                {zoomHover && !dragState && (
-                  <div
-                    className="absolute top-1 bottom-1 rounded-lg border-2 border-dashed border-[#D90000]/70 bg-[#D90000]/10 pointer-events-none z-25 flex items-center justify-center overflow-visible"
-                    style={{
-                      left: `${zoomHover.percent}%`,
-                      width: `${Math.min(100 - zoomHover.percent, (defaultZoomDuration / safeDuration) * 100)}%`,
-                    }}
-                  >
-                    <div className="absolute -top-7 left-0 -translate-x-1/2 px-2 py-0.5 rounded-full bg-[#D90000] text-white text-[10px] font-bold shadow-lg flex items-center gap-1 whitespace-nowrap z-50 border border-white/20">
-                      <Add01Icon className="w-2.5 h-2.5" />
-                      <span>Add Zoom ({formatShortTime(zoomHover.time)})</span>
-                    </div>
-                  </div>
-                )}
-
-                {zoomSegments.map((zoom) => {
-                  const isSelected = selectedZoomId === zoom.id || selectedItemId === zoom.id;
-                  const leftPercent = (zoom.start / safeDuration) * 100;
-                  const widthPercent = Math.max(2, ((zoom.end - zoom.start) / safeDuration) * 100);
-
-                  return (
+                  {zoomHover && !dragState && (
                     <div
-                      key={zoom.id}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onSelectZoom?.(zoom.id);
-                        onSelectItem?.(zoom.id);
-                        onSeek(zoom.start);
+                      className="absolute top-1 bottom-1 rounded-lg border-2 border-dashed border-[#D90000]/70 bg-[#D90000]/10 pointer-events-none z-25 flex items-center justify-center overflow-visible"
+                      style={{
+                        left: `${zoomHover.percent}%`,
+                        width: `${Math.min(100 - zoomHover.percent, (defaultZoomDuration / safeDuration) * 100)}%`,
                       }}
-                      onMouseDown={(e) => {
-                        e.stopPropagation();
-                        onSelectZoom?.(zoom.id);
-                        onSelectItem?.(zoom.id);
-                        setDragState({
-                          type: 'zoom-move',
-                          id: zoom.id,
-                          initialStartX: e.clientX,
-                          initialStart: zoom.start,
-                          initialEnd: zoom.end,
-                        });
-                      }}
-                      style={{ left: `${leftPercent}%`, width: `${widthPercent}%` }}
-                      className={`absolute top-1 bottom-1 rounded-lg px-2 flex items-center justify-between cursor-grab active:cursor-grabbing select-none group/segment shadow-xs ${
-                        isSelected
-                          ? 'bg-gradient-to-r from-[#D90000] to-[#E11D48] text-white border border-[#D90000] ring-2 ring-[#D90000]/50 shadow-md z-30'
-                          : 'bg-gradient-to-r from-[#D90000]/85 to-[#E11D48]/85 hover:from-[#D90000] hover:to-[#E11D48] text-white border border-[#D90000]/60 z-20'
-                      }`}
-                      aria-label={`Zoom: ${zoom.scale.toFixed(1)}× (${zoom.start.toFixed(1)}s - ${zoom.end.toFixed(1)}s) • Drag to reposition`}
                     >
+                      <div className="absolute -top-7 left-0 -translate-x-1/2 px-2 py-0.5 rounded-full bg-[#D90000] text-white text-[10px] font-bold shadow-lg flex items-center gap-1 whitespace-nowrap z-50 border border-white/20">
+                        <Add01Icon className="w-2.5 h-2.5" />
+                        <span>Add Zoom ({formatShortTime(zoomHover.time)})</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {zoomSegments.map((zoom) => {
+                    const isSelected = selectedZoomId === zoom.id || selectedItemId === zoom.id;
+                    const leftPercent = (zoom.start / safeDuration) * 100;
+                    const widthPercent = Math.max(2, ((zoom.end - zoom.start) / safeDuration) * 100);
+
+                    return (
                       <div
+                        key={zoom.id}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onSelectZoom?.(zoom.id);
+                          onSelectItem?.(zoom.id);
+                          onSeek(zoom.start);
+                        }}
                         onMouseDown={(e) => {
                           e.stopPropagation();
+                          onSelectZoom?.(zoom.id);
+                          onSelectItem?.(zoom.id);
                           setDragState({
-                            type: 'zoom-start',
+                            type: 'zoom-move',
                             id: zoom.id,
                             initialStartX: e.clientX,
                             initialStart: zoom.start,
                             initialEnd: zoom.end,
                           });
                         }}
-                        className="absolute -left-1 top-0 bottom-0 w-2.5 hover:w-3.5 bg-black/30 dark:bg-white/40 rounded-l cursor-ew-resize opacity-0 group-hover/segment:opacity-100 transition-opacity flex items-center justify-center"
-                        aria-label="Drag to adjust zoom start"
+                        style={{ left: `${leftPercent}%`, width: `${widthPercent}%` }}
+                        className={`absolute top-1 bottom-1 rounded-lg px-2 flex items-center justify-between cursor-grab active:cursor-grabbing select-none group/segment shadow-xs ${
+                          isSelected
+                            ? 'bg-gradient-to-r from-[#D90000] to-[#E11D48] text-white border border-[#D90000] ring-2 ring-[#D90000]/50 shadow-md z-30'
+                            : 'bg-gradient-to-r from-[#D90000]/85 to-[#E11D48]/85 hover:from-[#D90000] hover:to-[#E11D48] text-white border border-[#D90000]/60 z-20'
+                        }`}
+                        aria-label={`Zoom: ${zoom.scale.toFixed(1)}× (${zoom.start.toFixed(1)}s - ${zoom.end.toFixed(1)}s) • Drag to reposition`}
                       >
-                        <div className="w-[1px] h-3 bg-white/90" />
-                      </div>
+                        <div
+                          onMouseDown={(e) => {
+                            e.stopPropagation();
+                            setDragState({
+                              type: 'zoom-start',
+                              id: zoom.id,
+                              initialStartX: e.clientX,
+                              initialStart: zoom.start,
+                              initialEnd: zoom.end,
+                            });
+                          }}
+                          className="absolute -left-1 top-0 bottom-0 w-2.5 hover:w-3.5 bg-black/30 dark:bg-white/40 rounded-l cursor-ew-resize opacity-0 group-hover/segment:opacity-100 transition-opacity flex items-center justify-center"
+                          aria-label="Drag to adjust zoom start"
+                        >
+                          <div className="w-[1px] h-3 bg-white/90" />
+                        </div>
 
-                      <div className="flex items-center gap-1.5 min-w-0 overflow-hidden pointer-events-none">
-                        <Search01Icon className="w-3 h-3 shrink-0 opacity-90" />
-                        <span className="text-[10px] font-black tracking-tight truncate">
-                          {zoom.scale.toFixed(1)}×
-                        </span>
-                        <span className="text-[9px] opacity-80 font-mono hidden md:inline truncate">
-                          ({(zoom.end - zoom.start).toFixed(1)}s)
-                        </span>
-                      </div>
+                        <div className="flex items-center gap-1.5 min-w-0 overflow-hidden pointer-events-none">
+                          <Search01Icon className="w-3 h-3 shrink-0 opacity-90" />
+                          <span className="text-[10px] font-black tracking-tight truncate">
+                            {zoom.scale.toFixed(1)}×
+                          </span>
+                          <span className="text-[9px] opacity-80 font-mono hidden md:inline truncate">
+                            ({(zoom.end - zoom.start).toFixed(1)}s)
+                          </span>
+                        </div>
 
-                      <button
-                        type="button"
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onRemoveTimelineItem?.(zoom.id);
+                          }}
+                          className="w-4 h-4 rounded-full flex items-center justify-center text-[11px] font-black opacity-0 group-hover/segment:opacity-100 hover:bg-black/20 text-white transition-opacity ml-1 cursor-pointer shrink-0"
+                          aria-label="Remove zoom segment"
+                        >
+                          ×
+                        </button>
+
+                        <div
+                          onMouseDown={(e) => {
+                            e.stopPropagation();
+                            setDragState({
+                              type: 'zoom-end',
+                              id: zoom.id,
+                              initialStartX: e.clientX,
+                              initialStart: zoom.start,
+                              initialEnd: zoom.end,
+                            });
+                          }}
+                          className="absolute -right-1 top-0 bottom-0 w-2.5 hover:w-3.5 bg-black/30 dark:bg-white/40 rounded-r cursor-ew-resize opacity-0 group-hover/segment:opacity-100 transition-opacity flex items-center justify-center"
+                          aria-label="Drag to adjust zoom end"
+                        >
+                          <div className="w-[1px] h-3 bg-white/90" />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* ============================================================ */}
+            {/* TRACK 3: SPEED RAMP TRACK (DYNAMIC - ONLY SHOWN WHEN EXISTS) */}
+            {/* ============================================================ */}
+            {speedSegments.length > 0 && (
+              <div className="relative group">
+                <div className="sticky left-3 w-fit flex items-center gap-1.5 text-[10px] font-bold text-slate-500 dark:text-zinc-400 pointer-events-none select-none z-10 mb-0.5">
+                  <Gauge className="w-3 h-3 text-amber-500" />
+                  <span className="tracking-widest uppercase font-mono">SPEED</span>
+                </div>
+
+                <div
+                  ref={speedTrackRef}
+                  onClick={(e) => {
+                    if (dragState || !onAddSpeedAtTime || !speedTrackRef.current) return;
+                    const rect = speedTrackRef.current.getBoundingClientRect();
+                    const offsetX = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+                    const targetTime = (offsetX / rect.width) * safeDuration;
+                    onAddSpeedAtTime(parseFloat(targetTime.toFixed(2)), 2);
+                  }}
+                  style={{ height: '32px' }}
+                  className="rounded-xl bg-slate-300/40 dark:bg-[#1B202B] border border-slate-300/80 dark:border-white/10 relative overflow-visible flex items-center shadow-xs cursor-crosshair hover:border-amber-500/40 transition-colors"
+                  aria-label="Click anywhere to add a 2x Speed segment"
+                >
+                  {speedSegments.map((seg) => {
+                    const isSelected = selectedSpeedId === seg.id || selectedItemId === seg.id;
+                    const leftPercent = (seg.start / safeDuration) * 100;
+                    const widthPercent = Math.max(2, ((seg.end - seg.start) / safeDuration) * 100);
+                    return (
+                      <div
+                        key={seg.id}
                         onClick={(e) => {
                           e.stopPropagation();
-                          onRemoveTimelineItem?.(zoom.id);
+                          onSelectSpeed?.(seg.id);
+                          onSelectItem?.(seg.id);
+                          onSeek(seg.start);
                         }}
-                        className="w-4 h-4 rounded-full flex items-center justify-center text-[11px] font-black opacity-0 group-hover/segment:opacity-100 hover:bg-black/20 text-white transition-opacity ml-1 cursor-pointer shrink-0"
-                        aria-label="Remove zoom segment"
-                      >
-                        ×
-                      </button>
-
-                      <div
                         onMouseDown={(e) => {
                           e.stopPropagation();
+                          onSelectSpeed?.(seg.id);
+                          onSelectItem?.(seg.id);
                           setDragState({
-                            type: 'zoom-end',
-                            id: zoom.id,
-                            initialStartX: e.clientX,
-                            initialStart: zoom.start,
-                            initialEnd: zoom.end,
-                          });
-                        }}
-                        className="absolute -right-1 top-0 bottom-0 w-2.5 hover:w-3.5 bg-black/30 dark:bg-white/40 rounded-r cursor-ew-resize opacity-0 group-hover/segment:opacity-100 transition-opacity flex items-center justify-center"
-                        aria-label="Drag to adjust zoom end"
-                      >
-                        <div className="w-[1px] h-3 bg-white/90" />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* ============================================================ */}
-            {/* TRACK 3: SPEED RAMP TRACK                                    */}
-            {/* ============================================================ */}
-            <div className="relative group">
-              <div className="sticky left-3 w-fit flex items-center gap-1.5 text-[10px] font-bold text-slate-500 dark:text-zinc-400 pointer-events-none select-none z-10 mb-0.5">
-                <Gauge className="w-3 h-3 text-amber-500" />
-                <span className="tracking-widest uppercase font-mono">SPEED</span>
-              </div>
-
-              <div
-                ref={speedTrackRef}
-                onClick={(e) => {
-                  if (dragState || !onAddSpeedAtTime || !speedTrackRef.current) return;
-                  const rect = speedTrackRef.current.getBoundingClientRect();
-                  const offsetX = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
-                  const targetTime = (offsetX / rect.width) * safeDuration;
-                  onAddSpeedAtTime(parseFloat(targetTime.toFixed(2)), 2);
-                }}
-                style={{ height: '34px' }}
-                className="rounded-xl bg-slate-300/40 dark:bg-[#1B202B] border border-slate-300/80 dark:border-white/10 relative overflow-visible flex items-center shadow-xs cursor-crosshair hover:border-amber-500/40 transition-colors"
-                aria-label="Click anywhere to add a 2x Speed segment"
-              >
-                {speedSegments.map((seg) => {
-                  const isSelected = selectedSpeedId === seg.id || selectedItemId === seg.id;
-                  const leftPercent = (seg.start / safeDuration) * 100;
-                  const widthPercent = Math.max(2, ((seg.end - seg.start) / safeDuration) * 100);
-                  return (
-                    <div
-                      key={seg.id}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onSelectSpeed?.(seg.id);
-                        onSelectItem?.(seg.id);
-                        onSeek(seg.start);
-                      }}
-                      onMouseDown={(e) => {
-                        e.stopPropagation();
-                        onSelectSpeed?.(seg.id);
-                        onSelectItem?.(seg.id);
-                        setDragState({
-                          type: 'speed-move',
-                          id: seg.id,
-                          initialStartX: e.clientX,
-                          initialStart: seg.start,
-                          initialEnd: seg.end,
-                        });
-                      }}
-                      style={{ left: `${leftPercent}%`, width: `${widthPercent}%` }}
-                      className={`absolute top-1 bottom-1 rounded-lg px-2 flex items-center justify-between cursor-grab active:cursor-grabbing select-none group/segment shadow-xs ${
-                        isSelected
-                          ? 'bg-amber-500 text-slate-950 ring-2 ring-amber-300 z-30'
-                          : 'bg-amber-500/85 hover:bg-amber-500 text-slate-950 z-20'
-                      }`}
-                    >
-                      <div
-                        onMouseDown={(e) => {
-                          e.stopPropagation();
-                          setDragState({
-                            type: 'speed-start',
+                            type: 'speed-move',
                             id: seg.id,
                             initialStartX: e.clientX,
                             initialStart: seg.start,
                             initialEnd: seg.end,
                           });
                         }}
-                        className="absolute -left-1 top-0 bottom-0 w-2 bg-black/30 rounded-l cursor-ew-resize opacity-0 group-hover/segment:opacity-100"
-                      />
-                      <span className="text-[10px] font-black truncate pointer-events-none">
-                        {seg.speed}×
-                      </span>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onRemoveTimelineItem?.(seg.id);
-                        }}
-                        className="w-3.5 h-3.5 rounded-full flex items-center justify-center text-[10px] font-black opacity-0 group-hover/segment:opacity-100 hover:bg-black/20 cursor-pointer shrink-0"
-                        aria-label="Remove speed segment"
+                        style={{ left: `${leftPercent}%`, width: `${widthPercent}%` }}
+                        className={`absolute top-1 bottom-1 rounded-lg px-2 flex items-center justify-between cursor-grab active:cursor-grabbing select-none group/segment shadow-xs ${
+                          isSelected
+                            ? 'bg-amber-500 text-slate-950 ring-2 ring-amber-300 z-30'
+                            : 'bg-amber-500/85 hover:bg-amber-500 text-slate-950 z-20'
+                        }`}
                       >
-                        ×
-                      </button>
-                      <div
-                        onMouseDown={(e) => {
-                          e.stopPropagation();
-                          setDragState({
-                            type: 'speed-end',
-                            id: seg.id,
-                            initialStartX: e.clientX,
-                            initialStart: seg.start,
-                            initialEnd: seg.end,
-                          });
-                        }}
-                        className="absolute -right-1 top-0 bottom-0 w-2 bg-black/30 rounded-r cursor-ew-resize opacity-0 group-hover/segment:opacity-100"
-                      />
-                    </div>
-                  );
-                })}
+                        <div
+                          onMouseDown={(e) => {
+                            e.stopPropagation();
+                            setDragState({
+                              type: 'speed-start',
+                              id: seg.id,
+                              initialStartX: e.clientX,
+                              initialStart: seg.start,
+                              initialEnd: seg.end,
+                            });
+                          }}
+                          className="absolute -left-1 top-0 bottom-0 w-2 bg-black/30 rounded-l cursor-ew-resize opacity-0 group-hover/segment:opacity-100"
+                        />
+                        <span className="text-[10px] font-black truncate pointer-events-none">
+                          {seg.speed}×
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onRemoveTimelineItem?.(seg.id);
+                          }}
+                          className="w-3.5 h-3.5 rounded-full flex items-center justify-center text-[10px] font-black opacity-0 group-hover/segment:opacity-100 hover:bg-black/20 cursor-pointer shrink-0"
+                          aria-label="Remove speed segment"
+                        >
+                          ×
+                        </button>
+                        <div
+                          onMouseDown={(e) => {
+                            e.stopPropagation();
+                            setDragState({
+                              type: 'speed-end',
+                              id: seg.id,
+                              initialStartX: e.clientX,
+                              initialStart: seg.start,
+                              initialEnd: seg.end,
+                            });
+                          }}
+                          className="absolute -right-1 top-0 bottom-0 w-2 bg-black/30 rounded-r cursor-ew-resize opacity-0 group-hover/segment:opacity-100"
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            )}
 
             {/* ============================================================ */}
             {/* TRACK 4: ANNOTATIONS & PRIVACY BLUR TRACK                    */}

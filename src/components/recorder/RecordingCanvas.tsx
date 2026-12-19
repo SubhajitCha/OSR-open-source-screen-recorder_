@@ -157,28 +157,8 @@ export const RecordingCanvas: React.FC<RecordingCanvasProps> = ({
     [screenAspectNumeric, stageAspectNumeric]
   );
 
-  // Screen transform layer rectangle (percentages, persisted for active tab session)
-  const SESSION_SCREEN_RECT_KEY = 'osr_session_screen_rect_v1';
-  const [screenRect, setScreenRect] = useState<LayerRect>(() => {
-    try {
-      const raw = sessionStorage.getItem(SESSION_SCREEN_RECT_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as { layout?: CompositionLayout; rect?: LayerRect };
-        if (parsed.layout === layout && parsed.rect) {
-          return parsed.rect;
-        }
-      }
-    } catch {}
-    return computeDefaultScreenRect(layout);
-  });
-
-  const lastSyncedLayoutRef = useRef<CompositionLayout>(layout);
-
-  useEffect(() => {
-    try {
-      sessionStorage.setItem(SESSION_SCREEN_RECT_KEY, JSON.stringify({ layout, rect: screenRect }));
-    } catch {}
-  }, [layout, screenRect]);
+  // Screen transform layer rectangle (percentages)
+  const [screenRect, setScreenRect] = useState<LayerRect>(() => computeDefaultScreenRect(layout));
 
   // Camera transform layer rectangle (percentages synchronized with pipConfig and layout)
   const [camRect, setCamRect] = useState<LayerRect>(() => {
@@ -191,24 +171,9 @@ export const RecordingCanvas: React.FC<RecordingCanvasProps> = ({
     };
   });
 
-  // Synchronize screenRect and camRect when layout preset or aspect changes
+  // Synchronize screenRect and camRect with active layout preset, aspectRatio, and stream aspect
   useEffect(() => {
-    const layoutChanged = lastSyncedLayoutRef.current !== layout;
-    lastSyncedLayoutRef.current = layout;
-
-    if (layoutChanged) {
-      setScreenRect(computeDefaultScreenRect(layout));
-    } else {
-      try {
-        const raw = sessionStorage.getItem(SESSION_SCREEN_RECT_KEY);
-        const parsed = raw ? (JSON.parse(raw) as { layout?: CompositionLayout; rect?: LayerRect }) : null;
-        if (!(parsed?.layout === layout && parsed?.rect)) {
-          setScreenRect(computeDefaultScreenRect(layout));
-        }
-      } catch {
-        setScreenRect(computeDefaultScreenRect(layout));
-      }
-    }
+    setScreenRect(computeDefaultScreenRect(layout));
 
     const stage = innerStageRef.current?.getBoundingClientRect();
     const stageW = stage?.width || 1920;

@@ -26,6 +26,8 @@ import {
 } from '../services/db';
 import { downloadBlob, downloadAsMp4 } from '../services/videoTrimmer';
 import { useLanguage } from '../context/LanguageContext';
+import { Youtube } from 'lucide-react';
+import { YouTubeUploadModal } from './YouTubeUploadModal';
 
 interface RecordingsLibraryProps {
   onSelectRecordingForEdit?: (recording: SavedRecording) => void;
@@ -53,6 +55,7 @@ export const RecordingsLibrary: React.FC<RecordingsLibraryProps> = ({
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
   const [downloadMenuId, setDownloadMenuId] = useState<string | null>(null);
   const [convertingId, setConvertingId] = useState<string | null>(null);
+  const [youtubeUploadTarget, setYoutubeUploadTarget] = useState<SavedRecording | null>(null);
 
   const [storageInfo, setStorageInfo] = useState<{
     formattedUsage: string;
@@ -475,6 +478,16 @@ export const RecordingsLibrary: React.FC<RecordingsLibraryProps> = ({
                     )}
 
                     <button
+                      type="button"
+                      onClick={() => setYoutubeUploadTarget(rec)}
+                      className="p-1.5 text-slate-400 dark:text-zinc-500 hover:text-[#D90000] rounded-full hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors cursor-pointer"
+                      aria-label="Upload to YouTube"
+                      title="Upload to YouTube"
+                    >
+                      <Youtube className="w-4 h-4" />
+                    </button>
+
+                    <button
                       onClick={() => setDeleteTarget({ id: rec.id, title: rec.title })}
                       className="p-1.5 text-slate-400 dark:text-zinc-500 hover:text-[#D90000] rounded-full hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors cursor-pointer"
                       aria-label="Delete from Local Storage"
@@ -656,6 +669,13 @@ export const RecordingsLibrary: React.FC<RecordingsLibraryProps> = ({
           </div>
         </div>
       )}
+
+      <YouTubeUploadModal
+        isOpen={!!youtubeUploadTarget}
+        onClose={() => setYoutubeUploadTarget(null)}
+        videoBlob={youtubeUploadTarget?.blob || null}
+        defaultTitle={youtubeUploadTarget?.title}
+      />
     </div>
   );
 };

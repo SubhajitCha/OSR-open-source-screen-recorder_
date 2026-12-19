@@ -22,6 +22,8 @@ import { convertWebmToMp4, ensureMp4Blob } from '../../services/mp4Converter';
 import { CompositionLayout, RecorderBackgroundConfig, RecordingMetadata, VideoBookmark } from '../../types';
 import { useLanguage } from '../../context/LanguageContext';
 import { getReviewUiStrings } from '../../i18n/formatters';
+import { Youtube } from 'lucide-react';
+import { YouTubeUploadModal } from '../YouTubeUploadModal';
 
 interface RecordingReviewScreenProps {
   videoBlob: Blob;
@@ -78,6 +80,7 @@ export const RecordingReviewScreen: React.FC<RecordingReviewScreenProps> = ({
   const [conversionProgress, setConversionProgress] = useState<number>(0);
   const [conversionStatus, setConversionStatus] = useState<string>('');
   const [isDownloadMenuOpen, setIsDownloadMenuOpen] = useState<boolean>(false);
+  const [isYouTubeModalOpen, setIsYouTubeModalOpen] = useState<boolean>(false);
 
   const [isFrameReady, setIsFrameReady] = useState<boolean>(false);
   const [isPlayerHovered, setIsPlayerHovered] = useState<boolean>(false);
@@ -704,7 +707,7 @@ export const RecordingReviewScreen: React.FC<RecordingReviewScreenProps> = ({
                 className="cursor-pointer"
               >
                 <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-all duration-150 shadow-sm bg-slate-200 dark:bg-[#262C3A] hover:bg-slate-300 dark:hover:bg-[#333B4D] text-slate-600 dark:text-zinc-200 hover:scale-105 active:scale-95">
-                  <Video01Icon className="w-5 h-5 stroke-[1.8]" />
+                  <PencilEdit02Icon className="w-5 h-5 stroke-[1.8]" />
                 </div>
               </button>
 
@@ -888,9 +891,40 @@ export const RecordingReviewScreen: React.FC<RecordingReviewScreenProps> = ({
                 </>
               )}
             </div>
+
+            {/* 5. UPLOAD TO YOUTUBE BUTTON */}
+            {!mimeType.startsWith('audio/') && (
+              <div className="relative flex items-center justify-center group">
+                <button
+                  id="action-upload-youtube"
+                  type="button"
+                  onClick={() => setIsYouTubeModalOpen(true)}
+                  aria-label="Upload to YouTube"
+                  className="cursor-pointer"
+                >
+                  <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-all duration-150 shadow-sm bg-slate-200 dark:bg-[#262C3A] hover:bg-[#D90000] dark:hover:bg-[#D90000] text-slate-700 dark:text-zinc-200 hover:text-white hover:scale-105 active:scale-95">
+                    <Youtube className="w-5 h-5" />
+                  </div>
+                </button>
+
+                <div className="pointer-events-none absolute left-full ml-3 top-1/2 -translate-y-1/2 z-30 opacity-0 -translate-x-2.5 scale-95 group-hover:opacity-100 group-hover:translate-x-0 group-hover:scale-100 transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] whitespace-nowrap">
+                  <div className="px-2.5 py-1 rounded-lg bg-slate-900/95 dark:bg-white/95 text-white dark:text-slate-950 text-xs font-semibold shadow-xl shadow-black/20 backdrop-blur-md border border-white/10 dark:border-black/10 flex items-center gap-1.5 select-none">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#D90000]" />
+                    <span>Upload to YouTube</span>
+                  </div>
+                </div>
+              </div>
+            )}
           </aside>
         </div>
       </main>
+
+      <YouTubeUploadModal
+        isOpen={isYouTubeModalOpen}
+        onClose={() => setIsYouTubeModalOpen(false)}
+        videoBlob={mp4Blob || videoBlob}
+        defaultTitle={title}
+      />
     </div>
   );
 };

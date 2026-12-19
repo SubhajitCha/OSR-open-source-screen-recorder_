@@ -51,7 +51,7 @@ interface RecorderDashboardProps {
   onToggleMic?: (active: boolean) => void;
   // Composition Props
   layout: CompositionLayout;
-  onSelectLayout: (layout: CompositionLayout) => void;
+  onSelectLayout: (layout: CompositionLayout, options?: { preservePipPosition?: boolean }) => void;
   aspectRatio: RecorderAspectRatio;
   onSelectAspectRatio: (ratio: RecorderAspectRatio) => void;
   background: RecorderBackgroundConfig;
@@ -129,24 +129,27 @@ export const RecorderDashboard: React.FC<RecorderDashboardProps> = ({
     if (onToggleCamera) {
       onToggleCamera(nextActive);
     }
+    if (isRecording) {
+      return;
+    }
     if (!nextActive) {
       if (mode === 'screen_cam') {
         onSelectMode('screen');
         if (layout === 'spaced-far') {
-          onSelectLayout('spaced-far');
+          onSelectLayout('spaced-far', { preservePipPosition: true });
         } else if (layout === 'framed') {
-          onSelectLayout('framed');
+          onSelectLayout('framed', { preservePipPosition: true });
         } else {
-          onSelectLayout('overlay');
+          onSelectLayout('overlay', { preservePipPosition: true });
         }
       }
     } else {
       if (mode === 'screen') {
         onSelectMode('screen_cam');
         if (layout === 'framed') {
-          onSelectLayout('framed');
+          onSelectLayout('framed', { preservePipPosition: true });
         } else {
-          onSelectLayout('overlay');
+          onSelectLayout('overlay', { preservePipPosition: true });
         }
       }
     }

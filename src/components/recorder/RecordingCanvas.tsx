@@ -179,25 +179,7 @@ export const RecordingCanvas: React.FC<RecordingCanvasProps> = ({
     const stageW = stage?.width || 1920;
     const stageH = stage?.height || 1080;
 
-    // When selecting a layout preset, clear custom coordinates so preset takes immediate effect
-    const defaultPresetPosition = layout === 'framed' ? ('bottom-left' as const) : ('bottom-right' as const);
-    const activePipConfig =
-      pipConfig.position === 'custom'
-        ? {
-            ...pipConfig,
-            position: defaultPresetPosition,
-            customX: undefined,
-            customY: undefined,
-            customWidth: undefined,
-            customHeight: undefined,
-          }
-        : pipConfig;
-
-    if (pipConfig.position === 'custom') {
-      onUpdatePipConfig(activePipConfig);
-    }
-
-    const metrics = calculatePipMetrics(activePipConfig, stageW, stageH, layout);
+    const metrics = calculatePipMetrics(pipConfig, stageW, stageH, layout);
     setCamRect({
       x: metrics.xPct,
       y: metrics.yPct,

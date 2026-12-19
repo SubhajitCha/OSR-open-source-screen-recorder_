@@ -8,6 +8,7 @@ export interface CompositorController {
   waitForFirstFrame: (timeoutMs?: number) => Promise<void>;
   updatePipConfig: (config: PipConfig) => void;
   updateLayoutAndBackground: (layout: CompositionLayout, background?: RecorderBackgroundConfig) => void;
+  updateCameraStream: (stream: MediaStream | null) => void;
   cleanup: () => void;
 }
 
@@ -912,6 +913,45 @@ export function createStreamCompositor(
       }
       needsPipRecalc = true;
       needsBgCacheRebuild = true;
+    },
+    updateCameraStream: (newCameraStream: MediaStream | null) => {
+      if (!isRunning) return;
+      if (!newCameraStream) {
+        if (cameraVideo) {
+          cameraVideo.removeEventListener('loadeddata', triggerImmediateRedraw);
+          cameraVideo.removeEventListener('playing', triggerImmediateRedraw);
+          try {
+            cameraVideo.pause();
+            cameraVideo.srcObject = null;
+            cameraVideo.remove();
+          } catch (_) {}
+          cameraVideo = null;
+        }
+        needsPipRecalc = true;
+        triggerImmediateRedraw();
+        return;
+      }
+
+      if (!cameraVideo) {
+        cameraVideo = document.createElement('video');
+        cameraVideo.muted = true;
+        cameraVideo.playsInline = true;
+        cameraVideo.autoplay = true;
+        cameraVideo.setAttribute('muted', '');
+        cameraVideo.setAttribute('playsinline', '');
+        cameraVideo.setAttribute('autoplay', '');
+        cameraVideo.onpause = () => {
+          if (isRunning && cameraVideo) cameraVideo.play().catch(() => {});
+        };
+        cameraVideo.addEventListener('loadeddata', triggerImmediateRedraw);
+        cameraVideo.addEventListener('playing', triggerImmediateRedraw);
+        hiddenContainer.appendChild(cameraVideo);
+      }
+
+      cameraVideo.srcObject = newCameraStream;
+      cameraVideo.play().catch(() => {});
+      needsPipRecalc = true;
+      triggerImmediateRedraw();
     },
     cleanup: () => {
       isRunning = false;

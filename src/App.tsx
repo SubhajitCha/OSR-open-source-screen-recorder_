@@ -260,6 +260,7 @@ export default function App() {
   const updateActiveWebcamStream = useCallback((stream: MediaStream | null) => {
     activeWebcamStreamRef.current = stream;
     setActiveWebcamStream(stream);
+    recorderEngineRef.current?.updateWebcamStream(stream);
   }, []);
 
   const updateActiveScreenStream = useCallback((stream: MediaStream | null) => {
@@ -270,6 +271,7 @@ export default function App() {
   const updateActiveMicStream = useCallback((stream: MediaStream | null) => {
     activeMicStreamRef.current = stream;
     setActiveMicStream(stream);
+    recorderEngineRef.current?.updateMicStream(stream, audioSettingsRef.current.micVolume);
   }, []);
 
   // Master teardown function: guarantees total revocation of camera, screen, and mic hardware handles
@@ -747,10 +749,14 @@ export default function App() {
       }
 
       if (info) {
-        setPipConfig((prev) => ({
-          ...prev,
-          mirror: info.facing !== 'environment',
-        }));
+        setPipConfig((prev) => {
+          const next = {
+            ...prev,
+            mirror: info.facing !== 'environment',
+          };
+          recorderEngineRef.current?.updatePipConfig(next);
+          return next;
+        });
       }
     },
     [stopWebcamAndMicLocalTracks, updateActiveWebcamStream, updateActiveMicStream]
@@ -780,10 +786,14 @@ export default function App() {
       onDeviceInfoUpdate: (info) => {
         setMobileDeviceInfo(info);
         if (inputSourceRef.current === 'mobile') {
-          setPipConfig((prev) => ({
-            ...prev,
-            mirror: info.facing !== 'environment',
-          }));
+          setPipConfig((prev) => {
+            const next = {
+              ...prev,
+              mirror: info.facing !== 'environment',
+            };
+            recorderEngineRef.current?.updatePipConfig(next);
+            return next;
+          });
         }
       },
       onDisconnected: (reason) => {
@@ -792,7 +802,11 @@ export default function App() {
           stopWebcamAndMicLocalTracks();
           inputSourceRef.current = 'system';
           setInputSource('system');
-          setPipConfig((prev) => ({ ...prev, mirror: true }));
+          setPipConfig((prev) => {
+            const next = { ...prev, mirror: true };
+            recorderEngineRef.current?.updatePipConfig(next);
+            return next;
+          });
           showToast(reason ? `${reason} — switched to system source` : 'Phone disconnected', 'info');
         }
       },
@@ -815,10 +829,14 @@ export default function App() {
       if (!session || mobileStatus !== 'connected') return;
       session.switchPhoneCamera(facing);
       setMobileDeviceInfo((prev) => (prev ? { ...prev, facing } : prev));
-      setPipConfig((prev) => ({
-        ...prev,
-        mirror: facing !== 'environment',
-      }));
+      setPipConfig((prev) => {
+        const next = {
+          ...prev,
+          mirror: facing !== 'environment',
+        };
+        recorderEngineRef.current?.updatePipConfig(next);
+        return next;
+      });
     },
     [mobileStatus]
   );
@@ -978,8 +996,6 @@ export default function App() {
 
   const handleSelectInputSource = useCallback(
     async (nextSource: InputSourceMode) => {
-      if (recordingState === 'recording' || recordingState === 'paused') return;
-
       if (nextSource === 'mobile') {
         const session = mobileHostRef.current;
         if (
@@ -1000,7 +1016,11 @@ export default function App() {
       inputSourceRef.current = 'system';
       setInputSource('system');
       stopWebcamAndMicLocalTracks();
-      setPipConfig((prev) => ({ ...prev, mirror: true }));
+      setPipConfig((prev) => {
+        const next = { ...prev, mirror: true };
+        recorderEngineRef.current?.updatePipConfig(next);
+        return next;
+      });
 
       const currentMode = modeRef.current;
       if (currentMode === 'screen_cam' || currentMode === 'cam_only') {
@@ -1323,52 +1343,54 @@ export default function App() {
     stopAllActiveMediaAccess,
   ]);
 
-  const handleSelectLayout = useCallback((newLayout: CompositionLayout) => {
+  const handleSelectLayout = useCallback((newLayout: CompositionLayout, options?: { preservePipPosition?: boolean }) => {
     setCompositionLayout(newLayout);
-    if (newLayout === 'framed') {
-      setPipConfig((prev) => {
-        const next: PipConfig = {
-          ...prev,
-          position: 'bottom-left',
-          customX: undefined,
-          customY: undefined,
-          customWidth: undefined,
-          customHeight: undefined,
-        };
-        recorderEngineRef.current?.updatePipConfig(next);
-        return next;
-      });
-    } else if (newLayout === 'corner-cam') {
-      setPipConfig((prev) => {
-        const next: PipConfig = {
-          ...prev,
-          enabled: true,
-          position: 'bottom-right',
-          shape: 'rounded',
-          size: 'medium',
-          borderWidth: 2,
-          borderColor: 'rgba(255, 255, 255, 0.3)',
-          customX: undefined,
-          customY: undefined,
-          customWidth: undefined,
-          customHeight: undefined,
-        };
-        recorderEngineRef.current?.updatePipConfig(next);
-        return next;
-      });
-    } else if (newLayout === 'overlay') {
-      setPipConfig((prev) => {
-        const next: PipConfig = {
-          ...prev,
-          position: 'bottom-right',
-          customX: undefined,
-          customY: undefined,
-          customWidth: undefined,
-          customHeight: undefined,
-        };
-        recorderEngineRef.current?.updatePipConfig(next);
-        return next;
-      });
+    if (!options?.preservePipPosition) {
+      if (newLayout === 'framed') {
+        setPipConfig((prev) => {
+          const next: PipConfig = {
+            ...prev,
+            position: 'bottom-left',
+            customX: undefined,
+            customY: undefined,
+            customWidth: undefined,
+            customHeight: undefined,
+          };
+          recorderEngineRef.current?.updatePipConfig(next);
+          return next;
+        });
+      } else if (newLayout === 'corner-cam') {
+        setPipConfig((prev) => {
+          const next: PipConfig = {
+            ...prev,
+            enabled: true,
+            position: 'bottom-right',
+            shape: 'rounded',
+            size: 'medium',
+            borderWidth: 2,
+            borderColor: 'rgba(255, 255, 255, 0.3)',
+            customX: undefined,
+            customY: undefined,
+            customWidth: undefined,
+            customHeight: undefined,
+          };
+          recorderEngineRef.current?.updatePipConfig(next);
+          return next;
+        });
+      } else if (newLayout === 'overlay') {
+        setPipConfig((prev) => {
+          const next: PipConfig = {
+            ...prev,
+            position: 'bottom-right',
+            customX: undefined,
+            customY: undefined,
+            customWidth: undefined,
+            customHeight: undefined,
+          };
+          recorderEngineRef.current?.updatePipConfig(next);
+          return next;
+        });
+      }
     }
     if (recorderEngineRef.current) {
       recorderEngineRef.current.updateLayoutAndBackground(newLayout, background);

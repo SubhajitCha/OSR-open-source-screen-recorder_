@@ -3,6 +3,7 @@ export interface AudioMixerController {
   analyserNode: AnalyserNode;
   setMicVolume: (volume: number) => void;
   setSystemVolume: (volume: number) => void;
+  updateMicStream: (micStream: MediaStream | null, volume?: number) => void;
   getAudioData: (dataArray: Uint8Array) => void;
   getFrequencyData: () => Uint8Array;
   getAverageVolume: () => number; // 0 to 100
@@ -113,6 +114,46 @@ export function createAudioMixer(
     }
   };
 
+  let currentMicVolume = initialMicVolume;
+
+  const updateMicStream = (newMicStream: MediaStream | null, volume?: number) => {
+    if (volume !== undefined) {
+      currentMicVolume = Math.max(0, Math.min(volume, 2));
+    } else if (micGain) {
+      currentMicVolume = micGain.gain.value;
+    }
+
+    if (micSource) {
+      try {
+        micSource.disconnect();
+      } catch (_) {}
+      micSource = null;
+    }
+    if (micGain) {
+      try {
+        micGain.disconnect();
+      } catch (_) {}
+      micGain = null;
+    }
+
+    if (newMicStream && newMicStream.getAudioTracks().length > 0) {
+      try {
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        micSource = audioCtx.createMediaStreamSource(newMicStream);
+        micGain = audioCtx.createGain();
+        micGain.gain.setValueAtTime(currentMicVolume, audioCtx.currentTime);
+
+        micSource.connect(micGain);
+        micGain.connect(destination);
+        micGain.connect(analyserNode);
+      } catch (e) {
+        console.warn('Failed to swap microphone in Web Audio mixer:', e);
+      }
+    }
+  };
+
   const getAudioData = (dataArray: Uint8Array) => {
     analyserNode.getByteFrequencyData(dataArray);
   };
@@ -190,6 +231,7 @@ export function createAudioMixer(
     analyserNode,
     setMicVolume,
     setSystemVolume,
+    updateMicStream,
     getAudioData,
     getFrequencyData,
     getAverageVolume,

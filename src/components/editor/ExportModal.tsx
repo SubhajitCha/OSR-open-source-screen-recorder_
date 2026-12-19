@@ -11,6 +11,8 @@ import { Project } from '../../types';
 import { ExportOptions, ExportProgress, renderProjectToVideo } from '../../services/exportRenderer';
 import { saveRecordingToDB, generateThumbnailFromBlob, formatBytes } from '../../services/db';
 import { useLanguage } from '../../context/LanguageContext';
+import { Youtube } from 'lucide-react';
+import { YouTubeUploadModal } from '../YouTubeUploadModal';
 
 interface ExportModalProps {
   project: Project;
@@ -36,6 +38,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const [exportedBlob, setExportedBlob] = useState<Blob | null>(null);
   const [isSaved, setIsSaved] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isYouTubeModalOpen, setIsYouTubeModalOpen] = useState(false);
 
   const handleStartExport = async () => {
     setIsExporting(true);
@@ -302,31 +305,47 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           ) : isExporting ? (
             <span className="text-xs text-[#8E8E98] italic">Please wait while frames render...</span>
           ) : (
-            <div className="flex items-center gap-3 w-full">
+            <div className="flex items-center gap-2.5 w-full">
               <button
                 onClick={handleSaveToLibrary}
                 disabled={isSaved || isSaving}
-                className={`flex-1 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border transition-all cursor-pointer ${
+                className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border transition-all cursor-pointer ${
                   isSaved
                     ? 'bg-[#18331E] border-[#8DB355] text-[#8DB355]'
                     : 'bg-[#2B3242] hover:bg-[#353E54] border-white/15 text-[#D1D1D6]'
                 }`}
               >
                 {isSaved ? <Tick01Icon className="w-4 h-4" /> : <FloppyDiskIcon className="w-4 h-4" />}
-                <span>{isSaved ? 'Saved to Library' : 'Save to Library'}</span>
+                <span>{isSaved ? 'Saved' : 'Save'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsYouTubeModalOpen(true)}
+                className="flex-1 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border border-white/15 bg-[#2B3242] hover:bg-[#353E54] text-white transition-all cursor-pointer"
+              >
+                <Youtube className="w-4 h-4 text-[#D90000]" />
+                <span>YouTube</span>
               </button>
 
               <button
                 onClick={handleDownload}
-                className="flex-1 py-2.5 rounded-full bg-[#D90000] hover:bg-[#b80000] text-white text-xs font-black shadow-[0_0_15px_rgba(217,0,0,0.3)] flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer"
+                className="flex-1 py-2.5 px-3 rounded-full bg-[#D90000] hover:bg-[#b80000] text-white text-xs font-black shadow-[0_0_15px_rgba(217,0,0,0.3)] flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer"
               >
                 <Download01Icon className="w-4 h-4 stroke-[2.5]" />
-                <span>DOWNLOAD VIDEO</span>
+                <span>DOWNLOAD</span>
               </button>
             </div>
           )}
         </div>
       </div>
+
+      <YouTubeUploadModal
+        isOpen={isYouTubeModalOpen}
+        onClose={() => setIsYouTubeModalOpen(false)}
+        videoBlob={exportedBlob}
+        defaultTitle={project.title}
+      />
     </div>
   );
 };

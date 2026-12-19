@@ -678,6 +678,20 @@ export class RecorderEngine {
     }
   }
 
+  public updateWebcamStream(stream: MediaStream | null): void {
+    this.webcamStream = stream;
+    if (this.compositor) {
+      this.compositor.updateCameraStream(stream);
+    }
+  }
+
+  public updateMicStream(stream: MediaStream | null, volume?: number): void {
+    this.micStream = stream;
+    if (this.audioMixer) {
+      this.audioMixer.updateMicStream(stream, volume);
+    }
+  }
+
   public getAudioMixer(): AudioMixerController | null {
     return this.audioMixer;
   }

@@ -16,6 +16,7 @@ import {
   Minimize01Icon,
   FlashIcon,
 } from 'hugeicons-react';
+import { Undo2, Redo2 } from 'lucide-react';
 import {
   AppearanceSettings,
   CompositionLayout,
@@ -100,12 +101,60 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
   const [currentTime, setCurrentTime] = useState<number>(0);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [selectedZoomId, setSelectedZoomId] = useState<string | null>(null);
+  const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [isExportModalOpen, setIsExportModalOpen] = useState<boolean>(false);
   const [isQuickSaving, setIsQuickSaving] = useState<boolean>(false);
   const [isQuickSaved, setIsQuickSaved] = useState<boolean>(false);
   const [volume, setVolume] = useState<number>(100);
   const [isMuted, setIsMuted] = useState<boolean>(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+
+  // Undo / Redo history stacks (coalesces rapid drag updates within 350ms)
+  const historyPastRef = useRef<Project[]>([]);
+  const historyFutureRef = useRef<Project[]>([]);
+  const lastHistoryPushRef = useRef<number>(0);
+  const [canUndo, setCanUndo] = useState<boolean>(false);
+  const [canRedo, setCanRedo] = useState<boolean>(false);
+
+  const commitProjectChange = useCallback((updater: (prev: Project) => Project) => {
+    setProject((prev) => {
+      const next = updater(prev);
+      if (next === prev) return prev;
+      const now = Date.now();
+      if (now - lastHistoryPushRef.current > 350 || historyPastRef.current.length === 0) {
+        historyPastRef.current = [...historyPastRef.current.slice(-49), prev];
+      }
+      lastHistoryPushRef.current = now;
+      historyFutureRef.current = [];
+      setCanUndo(historyPastRef.current.length > 0);
+      setCanRedo(false);
+      return next;
+    });
+  }, []);
+
+  const handleUndo = useCallback(() => {
+    if (historyPastRef.current.length === 0) return;
+    setProject((current) => {
+      const prev = historyPastRef.current[historyPastRef.current.length - 1];
+      historyPastRef.current = historyPastRef.current.slice(0, -1);
+      historyFutureRef.current = [current, ...historyFutureRef.current.slice(0, 49)];
+      setCanUndo(historyPastRef.current.length > 0);
+      setCanRedo(historyFutureRef.current.length > 0);
+      return prev;
+    });
+  }, []);
+
+  const handleRedo = useCallback(() => {
+    if (historyFutureRef.current.length === 0) return;
+    setProject((current) => {
+      const next = historyFutureRef.current[0];
+      historyFutureRef.current = historyFutureRef.current.slice(1);
+      historyPastRef.current = [...historyPastRef.current.slice(-49), current];
+      setCanUndo(historyPastRef.current.length > 0);
+      setCanRedo(historyFutureRef.current.length > 0);
+      return next;
+    });
+  }, []);
 
   // Panel sizing & minimizing states
   const [toolsWidth, setToolsWidth] = useState<number>(320);
@@ -232,7 +281,7 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
 
   // Update Appearance Settings
   const handleUpdateAppearance = (updates: Partial<AppearanceSettings>) => {
-    setProject((prev) => ({
+    commitProjectChange((prev) => ({
       ...prev,
       appearance: { ...prev.appearance, ...updates },
     }));
@@ -259,12 +308,13 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
       },
     };
 
-    setProject((prev) => ({
+    commitProjectChange((prev) => ({
       ...prev,
       timeline: [...prev.timeline, newZoomItem],
     }));
 
     setSelectedZoomId(newZoomId);
+    setSelectedItemId(newZoomId);
   };
 
   // Add Zoom Segment at specific time & target coordinates (for clicks & track clicking)
@@ -288,12 +338,13 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
       },
     };
 
-    setProject((prev) => ({
+    commitProjectChange((prev) => ({
       ...prev,
       timeline: [...prev.timeline, newZoomItem],
     }));
 
     setSelectedZoomId(newZoomId);
+    setSelectedItemId(newZoomId);
     setCurrentTime(parseFloat(time.toFixed(2)));
   };
 
@@ -301,7 +352,7 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
   const handleUpdateTrim = (newTrimStart: number, newTrimEnd: number) => {
     const validStart = Math.max(0, Math.min(newTrimStart, project.source.duration - 0.2));
     const validEnd = Math.max(validStart + 0.2, Math.min(newTrimEnd, project.source.duration));
-    setProject((prev) => ({
+    commitProjectChange((prev) => ({
       ...prev,
       source: {
         ...prev.source,
@@ -313,9 +364,26 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
     if (currentTime > validEnd) setCurrentTime(validEnd);
   };
 
+  // Update a Cut Segment's bounds
+  const handleUpdateCutSegment = (cutId: string, updates: { start?: number; end?: number }) => {
+    commitProjectChange((prev) => ({
+      ...prev,
+      timeline: prev.timeline.map((item) => {
+        if (item.id === cutId && item.type === 'cut') {
+          return {
+            ...item,
+            start: updates.start !== undefined ? updates.start : item.start,
+            end: updates.end !== undefined ? updates.end : item.end,
+          };
+        }
+        return item;
+      }),
+    }));
+  };
+
   // Update a Zoom Segment's target, scale, easing, or motion blur
   const handleUpdateZoomSegment = (zoomId: string, updates: Partial<ZoomSegment>) => {
-    setProject((prev) => ({
+    commitProjectChange((prev) => ({
       ...prev,
       timeline: prev.timeline.map((item) => {
         if (item.id === zoomId && item.type === 'zoom') {
@@ -399,20 +467,24 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
       properties: {},
     };
 
-    setProject((prev) => ({
+    commitProjectChange((prev) => ({
       ...prev,
       timeline: [...prev.timeline, newCutItem],
     }));
+    setSelectedItemId(newCutId);
   };
 
   // Remove Timeline Item
   const handleRemoveTimelineItem = (id: string) => {
-    setProject((prev) => ({
+    commitProjectChange((prev) => ({
       ...prev,
       timeline: prev.timeline.filter((item) => item.id !== id),
     }));
     if (selectedZoomId === id) {
       setSelectedZoomId(null);
+    }
+    if (selectedItemId === id) {
+      setSelectedItemId(null);
     }
   };
 
@@ -448,13 +520,29 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
     }
   };
 
-  // Keyboard Shortcuts (Space to play/pause, Z for zoom, S for split, F for fullscreen, Esc to exit fullscreen)
+  // Keyboard Shortcuts (Space, Arrow keys, Undo/Redo, Delete, S cut, I/O trim, F fullscreen)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement
       ) {
+        return;
+      }
+
+      const isMod = e.ctrlKey || e.metaKey;
+      if (isMod && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) {
+          handleRedo();
+        } else {
+          handleUndo();
+        }
+        return;
+      }
+      if (isMod && e.key.toLowerCase() === 'y') {
+        e.preventDefault();
+        handleRedo();
         return;
       }
 
@@ -467,6 +555,18 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
         setCurrentTime((t) => Math.min(project.source.duration, t + (e.shiftKey ? 5 : 1)));
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && selectedItemId) {
+        e.preventDefault();
+        handleRemoveTimelineItem(selectedItemId);
+      } else if (e.key === 's' || e.key === 'S') {
+        e.preventDefault();
+        handleSplitClip();
+      } else if (e.key === 'i' || e.key === 'I') {
+        e.preventDefault();
+        handleUpdateTrim(currentTime, project.source.trimEnd ?? project.source.duration);
+      } else if (e.key === 'o' || e.key === 'O') {
+        e.preventDefault();
+        handleUpdateTrim(project.source.trimStart ?? 0, currentTime);
       } else if (e.key === 'f' || e.key === 'F') {
         e.preventDefault();
         toggleFullscreen();
@@ -475,7 +575,17 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [togglePlay, toggleFullscreen, project.source.duration, currentTime]);
+  }, [
+    togglePlay,
+    toggleFullscreen,
+    project.source.duration,
+    project.source.trimStart,
+    project.source.trimEnd,
+    currentTime,
+    selectedItemId,
+    handleUndo,
+    handleRedo,
+  ]);
 
   return (
     <div className="flex-1 flex flex-col h-[calc(100vh-4rem)] bg-slate-100 dark:bg-[#161A22] text-slate-900 dark:text-[#EDEDED] overflow-hidden select-none font-sans transition-colors">
@@ -559,14 +669,36 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
 
           {/* Under-Preview Video Transport & Scrubber Bar */}
           <div className="h-12 bg-white dark:bg-[#1E232E] border-t border-slate-200 dark:border-white/10 px-5 flex items-center justify-between shrink-0 select-none transition-colors">
-            {/* Left Transport Info */}
-            <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-zinc-400">
+            {/* Left Transport Info + Undo/Redo */}
+            <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-zinc-400">
               <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-[#252C3B] border border-slate-200 dark:border-white/10 font-mono text-[10px] text-slate-700 dark:text-zinc-300">
                 {project.source.width}×{project.source.height}
               </span>
               <span className="hidden sm:inline font-mono text-[11px] text-slate-500 dark:text-zinc-400">
                 {project.appearance.aspectRatio}
               </span>
+              <div className="flex items-center gap-1 ml-1 pl-2 border-l border-slate-200 dark:border-white/10">
+                <button
+                  type="button"
+                  onClick={handleUndo}
+                  disabled={!canUndo}
+                  title="Undo (Ctrl/Cmd+Z)"
+                  aria-label="Undo"
+                  className="p-1.5 rounded-lg text-slate-600 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-[#2B3242] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                >
+                  <Undo2 className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleRedo}
+                  disabled={!canRedo}
+                  title="Redo (Ctrl/Cmd+Shift+Z)"
+                  aria-label="Redo"
+                  className="p-1.5 rounded-lg text-slate-600 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-[#2B3242] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                >
+                  <Redo2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
 
             {/* Center Playback Transport Buttons */}
@@ -675,8 +807,11 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
         onSplitClip={handleSplitClip}
         selectedZoomId={selectedZoomId}
         onSelectZoom={(id) => setSelectedZoomId(id)}
+        selectedItemId={selectedItemId}
+        onSelectItem={(id) => setSelectedItemId(id)}
         onRemoveTimelineItem={handleRemoveTimelineItem}
         onUpdateZoomSegment={handleUpdateZoomSegment}
+        onUpdateCutSegment={handleUpdateCutSegment}
         onUpdateTrim={handleUpdateTrim}
         isCollapsed={isTimelineCollapsed}
         onToggleCollapse={() => {

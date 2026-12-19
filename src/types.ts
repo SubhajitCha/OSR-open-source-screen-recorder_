@@ -245,6 +245,8 @@ export interface AppearanceSettings {
   cameraMirror?: boolean;
   cameraBorderWidth?: number;
   cameraBorderColor?: string;
+  screenBorderWidth?: number;
+  screenBorderColor?: string;
   crop?: CropRect;
   trimStart?: number;
   trimEnd?: number;

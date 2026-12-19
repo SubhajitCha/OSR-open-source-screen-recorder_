@@ -30,6 +30,84 @@ const EASING_OPTIONS: { id: ZoomEasingType; label: string; desc: string }[] = [
   { id: 'linear', label: 'Linear', desc: 'Constant' },
 ];
 
+const BORDER_PRESET_COLORS = ['#ffffff', '#D90000', '#38bdf8', '#8DB355', '#111827'];
+
+const BorderColorControl: React.FC<{
+  color: string;
+  placeholder?: string;
+  onChange: (nextColor: string) => void;
+}> = ({ color, placeholder = '#38BDF8', onChange }) => {
+  const [hexDraft, setHexDraft] = useState<string>(color.startsWith('#') ? color : '');
+
+  useEffect(() => {
+    if (color.startsWith('#')) {
+      setHexDraft(color);
+    }
+  }, [color]);
+
+  const pickerValue = /^#[0-9A-Fa-f]{6}$/.test(color) ? color : '#38bdf8';
+
+  return (
+    <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+      {BORDER_PRESET_COLORS.map((col) => (
+        <button
+          key={col}
+          type="button"
+          onClick={() => {
+            setHexDraft(col);
+            onChange(col);
+          }}
+          className={`w-4.5 h-4.5 rounded-full border cursor-pointer transition-transform ${
+            color.toLowerCase() === col.toLowerCase()
+              ? 'ring-2 ring-[#D90000] scale-110'
+              : 'border-slate-300 dark:border-white/25'
+          }`}
+          style={{ backgroundColor: col }}
+          aria-label={`Set border color ${col}`}
+        />
+      ))}
+
+      {/* Rainbow Gradient Free-Flow Color Picker Circle */}
+      <label
+        className="relative w-5 h-5 rounded-full cursor-pointer border border-white/60 dark:border-white/30 shadow-xs hover:scale-110 transition-transform overflow-hidden shrink-0"
+        style={{
+          background:
+            'conic-gradient(from 0deg, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000)',
+        }}
+        title="Pick custom color"
+      >
+        <input
+          type="color"
+          value={pickerValue}
+          onChange={(e) => {
+            setHexDraft(e.target.value);
+            onChange(e.target.value);
+          }}
+          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+          aria-label="Free-flow border color picker"
+        />
+      </label>
+
+      {/* Hex Color Input */}
+      <input
+        type="text"
+        value={hexDraft}
+        maxLength={7}
+        placeholder={placeholder}
+        onChange={(e) => {
+          const val = e.target.value;
+          setHexDraft(val);
+          if (/^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/.test(val)) {
+            onChange(val);
+          }
+        }}
+        className="w-20 px-2 py-0.5 rounded-md bg-white dark:bg-[#1B202B] border border-slate-200 dark:border-white/15 font-mono text-[10px] text-slate-800 dark:text-zinc-100 placeholder:text-slate-400 focus:outline-none focus:border-[#D90000]"
+        aria-label="Border hex color"
+      />
+    </div>
+  );
+};
+
 interface InspectorProps {
   project: Project;
   onUpdateAppearance: (updates: Partial<AppearanceSettings>) => void;
@@ -486,13 +564,43 @@ export const Inspector: React.FC<InspectorProps> = ({
                 />
               </div>
 
-              {/* Camera Frame Controls (Position, Shape, Size) */}
-              {(currentLayout === 'corner-cam' || project.source.camBlob) && (
-                <div className="pt-2 border-t border-slate-200/80 dark:border-white/10 space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider">
-                      Presenter Camera
-                    </span>
+              {/* Screen Border Width & Color */}
+              <div className="space-y-1.5 pt-2 border-t border-slate-200/80 dark:border-white/10">
+                <div className="flex justify-between items-center">
+                  <span className="text-[11px] text-slate-600 dark:text-zinc-400">Screen Border</span>
+                  <span className="font-mono text-[11px] text-slate-700 dark:text-zinc-300 font-bold">
+                    {appearance.screenBorderWidth ?? (currentLayout === 'overlay' || currentLayout === 'corner-cam' ? 0 : 2)}px
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min="0"
+                  max="12"
+                  step="1"
+                  value={appearance.screenBorderWidth ?? (currentLayout === 'overlay' || currentLayout === 'corner-cam' ? 0 : 2)}
+                  onChange={(e) =>
+                    onUpdateAppearance({ screenBorderWidth: parseInt(e.target.value, 10) })
+                  }
+                  className="w-full h-1.5 bg-slate-200 dark:bg-white/15 rounded-lg appearance-none cursor-pointer accent-[#D90000]"
+                />
+                {(appearance.screenBorderWidth ?? (currentLayout === 'overlay' || currentLayout === 'corner-cam' ? 0 : 2)) > 0 && (
+                  <BorderColorControl
+                    color={appearance.screenBorderColor || '#ffffff'}
+                    placeholder="#FFFFFF"
+                    onChange={(col) => onUpdateAppearance({ screenBorderColor: col })}
+                  />
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Segregated Presenter Camera Box */}
+          {(currentLayout === 'corner-cam' || project.source.camBlob) && (
+            <div className="bg-slate-50 dark:bg-[#232936]/75 rounded-xl border border-slate-200 dark:border-white/10 p-3 space-y-2.5 shadow-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-bold text-slate-600 dark:text-zinc-300 uppercase tracking-wider">
+                  Presenter Camera
+                </span>
                     <button
                       type="button"
                       onClick={() => onUpdateAppearance({ cameraHidden: !appearance.cameraHidden })}
@@ -610,30 +718,17 @@ export const Inspector: React.FC<InspectorProps> = ({
                           className="w-full h-1 bg-slate-200 dark:bg-white/15 rounded-lg appearance-none cursor-pointer accent-[#D90000]"
                         />
                         {(appearance.cameraBorderWidth ?? 3) > 0 && (
-                          <div className="flex items-center gap-1.5 pt-0.5">
-                            {['#ffffff', '#D90000', '#38bdf8', '#8DB355', '#111827'].map((col) => (
-                              <button
-                                key={col}
-                                type="button"
-                                onClick={() => onUpdateAppearance({ cameraBorderColor: col })}
-                                className={`w-4 h-4 rounded-full border cursor-pointer transition-transform ${
-                                  (appearance.cameraBorderColor || '#38bdf8') === col
-                                    ? 'ring-2 ring-[#D90000] scale-110'
-                                    : 'border-slate-300 dark:border-white/25'
-                                }`}
-                                style={{ backgroundColor: col }}
-                                aria-label={`Set camera border color ${col}`}
-                              />
-                            ))}
-                          </div>
+                          <BorderColorControl
+                            color={appearance.cameraBorderColor || '#38bdf8'}
+                            placeholder="#38BDF8"
+                            onChange={(col) => onUpdateAppearance({ cameraBorderColor: col })}
+                          />
                         )}
                       </div>
                     </>
                   )}
-                </div>
-              )}
             </div>
-          </div>
+          )}
 
           <div className="bg-slate-50 dark:bg-[#232936]/75 rounded-xl border border-slate-200 dark:border-white/10 overflow-hidden shadow-xs">
             <div className="p-3 space-y-3">

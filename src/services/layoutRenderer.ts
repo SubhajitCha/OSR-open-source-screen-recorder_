@@ -196,6 +196,41 @@ function drawRoundedRectPath(
 }
 
 /**
+ * Draws a crisp border around the recorded screen frame across all layouts.
+ */
+function drawScreenBorder(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  radius: number,
+  borderWidth: number,
+  borderColor: string
+): void {
+  if (borderWidth <= 0) return;
+  const half = borderWidth / 2;
+  ctx.save();
+  ctx.strokeStyle = borderColor;
+  ctx.lineWidth = borderWidth;
+  ctx.beginPath();
+  if (radius > 0) {
+    drawRoundedRectPath(
+      ctx,
+      x + half,
+      y + half,
+      Math.max(1, w - borderWidth),
+      Math.max(1, h - borderWidth),
+      Math.max(0, radius - half)
+    );
+  } else {
+    ctx.rect(x + half, y + half, Math.max(1, w - borderWidth), Math.max(1, h - borderWidth));
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+/**
  * Traces a unified camera shape path (used identically for shadow fill, video clip, and border)
  */
 function traceCameraShapePath(
@@ -361,10 +396,17 @@ export function drawCompositionScene(options: DrawSceneOptions): void {
     cameraMirror,
     cameraBorderWidth,
     cameraBorderColor,
+    screenBorderWidth,
+    screenBorderColor,
     crop,
   } = appearance;
 
   const scaleFactor = Math.min(width, height) / 1080;
+  const effectiveScreenBorderWidth =
+    screenBorderWidth !== undefined ? screenBorderWidth * scaleFactor : 2 * scaleFactor;
+  const effectiveScreenBorderColor = screenBorderColor || 'rgba(255, 255, 255, 0.2)';
+  const explicitScreenBorderWidth =
+    screenBorderWidth !== undefined && screenBorderWidth > 0 ? screenBorderWidth * scaleFactor : 0;
   const bgValue =
     typeof background === 'string' && background.length > 0
       ? background
@@ -509,13 +551,16 @@ export function drawCompositionScene(options: DrawSceneOptions): void {
       ctx.restore(); // screen clip
 
       // Screen Border
-      ctx.save();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
-      ctx.lineWidth = 2 * scaleFactor;
-      ctx.beginPath();
-      drawRoundedRectPath(ctx, scrX, scrY, scrW, scrH, scrRadius);
-      ctx.stroke();
-      ctx.restore();
+      drawScreenBorder(
+        ctx,
+        scrX,
+        scrY,
+        scrW,
+        scrH,
+        scrRadius,
+        effectiveScreenBorderWidth,
+        effectiveScreenBorderColor
+      );
     } else {
       // Clean fallback if camera is inactive: Center screen cleanly retaining aspect ratio
       const fittedScr = fitRectToAspect(
@@ -567,6 +612,16 @@ export function drawCompositionScene(options: DrawSceneOptions): void {
       }
       ctx.restore();
       ctx.restore();
+      drawScreenBorder(
+        ctx,
+        scrX,
+        scrY,
+        scrW,
+        scrH,
+        scrRadius,
+        effectiveScreenBorderWidth,
+        effectiveScreenBorderColor
+      );
     }
     drawAnnotationsOnCanvas(ctx, width, height, annotations, currentTime, scaleFactor, selectedAnnotationId);
     return;
@@ -653,14 +708,17 @@ export function drawCompositionScene(options: DrawSceneOptions): void {
     ctx.restore(); // virtual camera
     ctx.restore(); // screen clip
 
-    // Thin crisp border
-    ctx.save();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
-    ctx.lineWidth = 2 * scaleFactor;
-    ctx.beginPath();
-    drawRoundedRectPath(ctx, padX, padY, scrW, scrH, scrRadius);
-    ctx.stroke();
-    ctx.restore();
+    // Screen Border
+    drawScreenBorder(
+      ctx,
+      padX,
+      padY,
+      scrW,
+      scrH,
+      scrRadius,
+      effectiveScreenBorderWidth,
+      effectiveScreenBorderColor
+    );
 
     // Corner Camera Bubble (3.5% margin matching recorder)
     if (!cameraHidden && (camVideo || project.source.camBlob)) {
@@ -752,6 +810,19 @@ export function drawCompositionScene(options: DrawSceneOptions): void {
 
     ctx.restore(); // virtual camera
 
+    if (explicitScreenBorderWidth > 0) {
+      drawScreenBorder(
+        ctx,
+        scr.x,
+        scr.y,
+        scr.w,
+        scr.h,
+        0,
+        explicitScreenBorderWidth,
+        screenBorderColor || '#ffffff'
+      );
+    }
+
     // Floating Camera Card
     if (!cameraHidden && (camVideo || project.source.camBlob || layout === 'corner-cam')) {
       const pipMetrics = calculatePipMetrics(pipConfig, width, height, 'corner-cam');
@@ -838,6 +909,19 @@ export function drawCompositionScene(options: DrawSceneOptions): void {
   }
 
   ctx.restore(); // virtual camera
+
+  if (explicitScreenBorderWidth > 0) {
+    drawScreenBorder(
+      ctx,
+      scr.x,
+      scr.y,
+      scr.w,
+      scr.h,
+      0,
+      explicitScreenBorderWidth,
+      screenBorderColor || '#ffffff'
+    );
+  }
 
   // Camera Box Flush on Corner Edge
   if (!cameraHidden && (camVideo || project.source.camBlob)) {

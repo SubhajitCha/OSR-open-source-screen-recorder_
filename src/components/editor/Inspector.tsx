@@ -45,6 +45,8 @@ interface InspectorProps {
   selectedAnnotationId?: string | null;
   onAddAnnotation?: (kind: AnnotationKind) => void;
   onUpdateAnnotation?: (id: string, updates: Partial<AnnotationItem>) => void;
+  customLayoutSnapshot?: Partial<AppearanceSettings> | null;
+  onRestoreCustomLayout?: () => void;
   currentTime?: number;
   width?: number;
   isCollapsed?: boolean;
@@ -66,6 +68,8 @@ export const Inspector: React.FC<InspectorProps> = ({
   selectedAnnotationId,
   onAddAnnotation,
   onUpdateAnnotation,
+  customLayoutSnapshot,
+  onRestoreCustomLayout,
   currentTime = 0,
   width = 320,
   isCollapsed = false,
@@ -99,6 +103,9 @@ export const Inspector: React.FC<InspectorProps> = ({
 
   const { appearance } = project;
   const currentLayout: CompositionLayout = appearance.layout || (appearance.padding === 0 ? 'overlay' : 'framed');
+  const isUsingCustomLayout =
+    appearance.cameraPosition === 'custom' ||
+    (appearance.cameraCustomX !== undefined && appearance.cameraCustomY !== undefined);
   const crop = appearance.crop || { x: 0, y: 0, width: 1, height: 1 };
 
   const zoomSegments = extractZoomSegments(project.timeline);
@@ -270,7 +277,7 @@ export const Inspector: React.FC<InspectorProps> = ({
               {/* Layout Grid */}
               <div className="grid grid-cols-2 gap-2">
                 {layoutPresets.map((item) => {
-                  const isSelected = currentLayout === item.id;
+                  const isSelected = !isUsingCustomLayout && currentLayout === item.id;
                   return (
                     <button
                       key={item.id}
@@ -369,6 +376,53 @@ export const Inspector: React.FC<InspectorProps> = ({
                     </button>
                   );
                 })}
+
+                {/* Temporary Custom (Recorded) Layout Card */}
+                {customLayoutSnapshot && onRestoreCustomLayout && (
+                  <button
+                    type="button"
+                    onClick={onRestoreCustomLayout}
+                    className={`col-span-2 group relative flex items-center gap-2.5 p-2 rounded-xl text-left transition-all cursor-pointer border ${
+                      isUsingCustomLayout
+                        ? 'bg-[#8DB355]/10 border-[#8DB355] ring-2 ring-[#8DB355]/25 shadow-xs'
+                        : 'bg-white dark:bg-[#2B3242] border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20'
+                    }`}
+                  >
+                    <div
+                      className="relative w-14 h-10 shrink-0 rounded-lg overflow-hidden border border-black/10 dark:border-white/10"
+                      style={{
+                        background:
+                          typeof appearance.background === 'string'
+                            ? appearance.background
+                            : DEFAULT_BACKGROUND_VALUE,
+                      }}
+                    >
+                      <div className="absolute inset-1 rounded bg-white/90 dark:bg-[#1B202B]/90 border border-black/10 dark:border-white/10" />
+                      <div
+                        className="absolute w-3.5 h-3.5 rounded-sm bg-[#D90000] border border-white/80 shadow-xs"
+                        style={{
+                          left: `${Math.min(72, Math.max(4, customLayoutSnapshot.cameraCustomX ?? 42))}%`,
+                          top: `${Math.min(62, Math.max(6, customLayoutSnapshot.cameraCustomY ?? 38))}%`,
+                        }}
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="font-bold text-[11px] text-slate-900 dark:text-white leading-tight truncate">
+                          Custom (Recorded)
+                        </span>
+                        {isUsingCustomLayout && (
+                          <div className="w-4 h-4 rounded-full bg-[#8DB355] text-white flex items-center justify-center shrink-0">
+                            <Tick01Icon className="w-2.5 h-2.5" />
+                          </div>
+                        )}
+                      </div>
+                      <span className="text-[9px] text-slate-500 dark:text-zinc-400 mt-0.5 block leading-tight truncate">
+                        Original manual placement · Session only
+                      </span>
+                    </div>
+                  </button>
+                )}
               </div>
 
               {/* Aspect Ratio Buttons */}
@@ -534,6 +588,45 @@ export const Inspector: React.FC<InspectorProps> = ({
                           onChange={(e) => onUpdateAppearance({ cameraSize: parseInt(e.target.value, 10) })}
                           className="w-full h-1 bg-slate-200 dark:bg-white/15 rounded-lg appearance-none cursor-pointer accent-[#D90000]"
                         />
+                      </div>
+
+                      {/* Camera Border Width & Color */}
+                      <div className="space-y-1.5 pt-1 border-t border-slate-200/70 dark:border-white/10">
+                        <div className="flex justify-between items-center">
+                          <span className="text-[10px] text-slate-600 dark:text-zinc-400">Border</span>
+                          <span className="font-mono text-[10px] text-slate-700 dark:text-zinc-300 font-bold">
+                            {appearance.cameraBorderWidth ?? 3}px
+                          </span>
+                        </div>
+                        <input
+                          type="range"
+                          min="0"
+                          max="10"
+                          step="1"
+                          value={appearance.cameraBorderWidth ?? 3}
+                          onChange={(e) =>
+                            onUpdateAppearance({ cameraBorderWidth: parseInt(e.target.value, 10) })
+                          }
+                          className="w-full h-1 bg-slate-200 dark:bg-white/15 rounded-lg appearance-none cursor-pointer accent-[#D90000]"
+                        />
+                        {(appearance.cameraBorderWidth ?? 3) > 0 && (
+                          <div className="flex items-center gap-1.5 pt-0.5">
+                            {['#ffffff', '#D90000', '#38bdf8', '#8DB355', '#111827'].map((col) => (
+                              <button
+                                key={col}
+                                type="button"
+                                onClick={() => onUpdateAppearance({ cameraBorderColor: col })}
+                                className={`w-4 h-4 rounded-full border cursor-pointer transition-transform ${
+                                  (appearance.cameraBorderColor || '#38bdf8') === col
+                                    ? 'ring-2 ring-[#D90000] scale-110'
+                                    : 'border-slate-300 dark:border-white/25'
+                                }`}
+                                style={{ backgroundColor: col }}
+                                aria-label={`Set camera border color ${col}`}
+                              />
+                            ))}
+                          </div>
+                        )}
                       </div>
                     </>
                   )}

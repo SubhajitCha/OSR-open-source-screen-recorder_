@@ -126,6 +126,31 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
   const [selectedSpeedId, setSelectedSpeedId] = useState<string | null>(null);
   const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null);
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
+
+  // Temporary in-memory snapshot of custom recorded layout (cleared on refresh / tab close)
+  const [customLayoutSnapshot, setCustomLayoutSnapshot] = useState<Partial<AppearanceSettings> | null>(() => {
+    const app = project.appearance;
+    if (app.cameraPosition === 'custom' || (app.cameraCustomX !== undefined && app.cameraCustomY !== undefined)) {
+      return {
+        layout: app.layout,
+        padding: app.padding,
+        borderRadius: app.borderRadius,
+        shadow: app.shadow,
+        cameraPosition: app.cameraPosition,
+        cameraShape: app.cameraShape,
+        cameraSize: app.cameraSize,
+        cameraHidden: app.cameraHidden,
+        cameraCustomX: app.cameraCustomX,
+        cameraCustomY: app.cameraCustomY,
+        cameraCustomWidth: app.cameraCustomWidth,
+        cameraCustomHeight: app.cameraCustomHeight,
+        cameraMirror: app.cameraMirror,
+        cameraBorderWidth: app.cameraBorderWidth,
+        cameraBorderColor: app.cameraBorderColor,
+      };
+    }
+    return null;
+  });
   const [isExportModalOpen, setIsExportModalOpen] = useState<boolean>(false);
   const [isQuickSaving, setIsQuickSaving] = useState<boolean>(false);
   const [isQuickSaved, setIsQuickSaved] = useState<boolean>(false);
@@ -924,6 +949,12 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
           selectedAnnotationId={selectedAnnotationId}
           onAddAnnotation={handleAddAnnotation}
           onUpdateAnnotation={handleUpdateAnnotation}
+          customLayoutSnapshot={customLayoutSnapshot}
+          onRestoreCustomLayout={() => {
+            if (customLayoutSnapshot) {
+              handleUpdateAppearance(customLayoutSnapshot);
+            }
+          }}
           currentTime={currentTime}
           width={toolsWidth}
           isCollapsed={isToolsCollapsed}

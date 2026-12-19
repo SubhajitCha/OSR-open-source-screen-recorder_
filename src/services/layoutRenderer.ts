@@ -196,6 +196,31 @@ function drawRoundedRectPath(
 }
 
 /**
+ * Traces a unified camera shape path (used identically for shadow fill, video clip, and border)
+ */
+function traceCameraShapePath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  radius: number,
+  shape: string
+): void {
+  if (shape === 'circle') {
+    const r = Math.min(w, h) / 2;
+    ctx.arc(x + w / 2, y + h / 2, Math.max(1, r), 0, Math.PI * 2);
+  } else if (shape === 'squircle') {
+    const r = Math.min(w, h) * 0.28;
+    drawRoundedRectPath(ctx, x, y, w, h, r);
+  } else if (radius > 0) {
+    drawRoundedRectPath(ctx, x, y, w, h, radius);
+  } else {
+    ctx.rect(x, y, w, h);
+  }
+}
+
+/**
  * Draw camera video onto canvas with aspect-fill, mirror, shape clipping, and border.
  */
 function drawCameraOnCanvas(
@@ -213,17 +238,7 @@ function drawCameraOnCanvas(
 ): void {
   ctx.save();
   ctx.beginPath();
-  if (shape === 'circle') {
-    const r = Math.min(w, h) / 2;
-    ctx.arc(x + r, y + r, r, 0, Math.PI * 2);
-  } else if (shape === 'squircle') {
-    const r = Math.min(w, h) * 0.28;
-    drawRoundedRectPath(ctx, x, y, w, h, r);
-  } else if (radius > 0) {
-    drawRoundedRectPath(ctx, x, y, w, h, radius);
-  } else {
-    ctx.rect(x, y, w, h);
-  }
+  traceCameraShapePath(ctx, x, y, w, h, radius, shape);
   ctx.closePath();
   ctx.clip();
 
@@ -280,7 +295,7 @@ function drawCameraOnCanvas(
     const half = borderWidth / 2;
     if (shape === 'circle') {
       const r = Math.min(w, h) / 2;
-      ctx.arc(x + r, y + r, Math.max(1, r - half), 0, Math.PI * 2);
+      ctx.arc(x + w / 2, y + h / 2, Math.max(1, r - half), 0, Math.PI * 2);
     } else if (shape === 'squircle') {
       const r = Math.min(w, h) * 0.28;
       drawRoundedRectPath(
@@ -655,9 +670,9 @@ export function drawCompositionScene(options: DrawSceneOptions): void {
       ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
       ctx.shadowBlur = 24 * scaleFactor;
       ctx.shadowOffsetY = 6 * scaleFactor;
-      ctx.fillStyle = '#090a0f';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.01)';
       ctx.beginPath();
-      drawRoundedRectPath(ctx, pipMetrics.x, pipMetrics.y, pipMetrics.width, pipMetrics.height, pipMetrics.radiusPx);
+      traceCameraShapePath(ctx, pipMetrics.x, pipMetrics.y, pipMetrics.width, pipMetrics.height, pipMetrics.radiusPx, pipMetrics.shape);
       ctx.fill();
       ctx.restore();
 
@@ -745,9 +760,9 @@ export function drawCompositionScene(options: DrawSceneOptions): void {
       ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
       ctx.shadowBlur = 24 * scaleFactor;
       ctx.shadowOffsetY = 6 * scaleFactor;
-      ctx.fillStyle = '#090a0f';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.01)';
       ctx.beginPath();
-      drawRoundedRectPath(ctx, pipMetrics.x, pipMetrics.y, pipMetrics.width, pipMetrics.height, pipMetrics.radiusPx);
+      traceCameraShapePath(ctx, pipMetrics.x, pipMetrics.y, pipMetrics.width, pipMetrics.height, pipMetrics.radiusPx, pipMetrics.shape);
       ctx.fill();
       ctx.restore();
 

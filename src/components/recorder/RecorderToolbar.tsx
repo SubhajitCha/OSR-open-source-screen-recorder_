@@ -141,7 +141,7 @@ export const RecorderToolbar: React.FC<RecorderToolbarProps> = ({
   }, []);
 
   const togglePopover = (popover: ActivePopover) => {
-    if (disabled) return;
+    if (disabled && popover !== 'camera' && popover !== 'mic') return;
     setActivePopover((prev) => (prev === popover ? null : popover));
   };
 

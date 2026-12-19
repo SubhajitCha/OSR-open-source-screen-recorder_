@@ -1122,33 +1122,15 @@ export default function App() {
   const handleSelectRecordingSetup = useCallback(
     (selectedMode: RecordingMode, suggestedLayout?: CompositionLayout) => {
       setMode(selectedMode);
-      if (suggestedLayout) {
-        setCompositionLayout(suggestedLayout);
-        if (suggestedLayout === 'framed') {
-          setPipConfig((prev) =>
-            prev.position === 'custom'
-              ? prev
-              : {
-                  ...prev,
-                  position: 'bottom-left',
-                  customX: undefined,
-                  customY: undefined,
-                  customWidth: undefined,
-                  customHeight: undefined,
-                }
-          );
+      setCompositionLayout((currentLayout) => {
+        if (selectedMode === 'screen') return 'screen';
+        if (selectedMode === 'cam_only') return 'cam-only';
+        if (selectedMode === 'audio_only') return 'screen';
+        if (['overlay', 'corner-cam', 'framed', 'spaced-far', 'split'].includes(currentLayout)) {
+          return currentLayout;
         }
-      } else {
-        setCompositionLayout((currentLayout) => {
-          if (selectedMode === 'screen') return 'screen';
-          if (selectedMode === 'cam_only') return 'cam-only';
-          if (selectedMode === 'audio_only') return 'screen';
-          if (['overlay', 'corner-cam', 'framed', 'spaced-far', 'split'].includes(currentLayout)) {
-            return currentLayout;
-          }
-          return 'overlay';
-        });
-      }
+        return suggestedLayout || 'overlay';
+      });
 
       // Configure default audio settings for selected mode
       if (selectedMode === 'audio_only') {

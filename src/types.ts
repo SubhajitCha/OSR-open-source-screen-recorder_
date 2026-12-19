@@ -213,6 +213,13 @@ export interface AppearanceSettings {
   cameraSize?: number; // percentage (15 to 45)
   cameraShape?: PipShape;
   cameraHidden?: boolean;
+  cameraCustomX?: number;
+  cameraCustomY?: number;
+  cameraCustomWidth?: number;
+  cameraCustomHeight?: number;
+  cameraMirror?: boolean;
+  cameraBorderWidth?: number;
+  cameraBorderColor?: string;
   trimStart?: number;
   trimEnd?: number;
 }

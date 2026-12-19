@@ -20,6 +20,7 @@ import { Undo2, Redo2 } from 'lucide-react';
 import {
   AppearanceSettings,
   CompositionLayout,
+  PipConfig,
   Project,
   RecorderBackgroundConfig,
   RecordingMetadata,
@@ -51,6 +52,7 @@ interface VideoEditorProps {
   initialProject?: Project;
   layout?: CompositionLayout;
   background?: RecorderBackgroundConfig;
+  pipConfig?: PipConfig;
   onRecordAnother: () => void;
   onSavedToLibrary: () => void;
 }
@@ -66,6 +68,7 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
   initialProject,
   layout = 'overlay',
   background,
+  pipConfig,
   onRecordAnother,
   onSavedToLibrary,
 }) => {
@@ -79,12 +82,29 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
       bookmarks: bookmarks || [],
     };
     const isEndToEnd = layout === 'overlay';
+    const pipSizePct =
+      pipConfig?.size === 'small' ? 16 : pipConfig?.size === 'large' ? 34 : 24;
     const initialAppearance: Partial<AppearanceSettings> = {
       layout,
       padding: isEndToEnd ? 0 : layout === 'framed' ? 44 : 32,
       borderRadius: isEndToEnd ? 0 : 16,
       shadow: isEndToEnd ? 0 : 25,
       ...(background?.value ? { background: background.value } : {}),
+      ...(pipConfig
+        ? {
+            cameraPosition: pipConfig.position,
+            cameraShape: pipConfig.shape,
+            cameraSize: pipSizePct,
+            cameraHidden: !pipConfig.enabled,
+            cameraCustomX: pipConfig.customX,
+            cameraCustomY: pipConfig.customY,
+            cameraCustomWidth: pipConfig.customWidth,
+            cameraCustomHeight: pipConfig.customHeight,
+            cameraMirror: pipConfig.mirror,
+            cameraBorderWidth: pipConfig.borderWidth,
+            cameraBorderColor: pipConfig.borderColor,
+          }
+        : {}),
     };
     return createInitialProject(
       videoBlob,

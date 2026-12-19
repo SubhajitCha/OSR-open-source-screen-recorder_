@@ -125,6 +125,10 @@ export const Inspector: React.FC<InspectorProps> = ({
         borderRadius: 0,
         shadow: 0,
         cameraPosition: 'bottom-right',
+        cameraCustomX: undefined,
+        cameraCustomY: undefined,
+        cameraCustomWidth: undefined,
+        cameraCustomHeight: undefined,
       });
     } else if (layoutId === 'corner-cam') {
       onUpdateAppearance({
@@ -133,6 +137,10 @@ export const Inspector: React.FC<InspectorProps> = ({
         borderRadius: 0,
         shadow: 0,
         cameraPosition: 'bottom-right',
+        cameraCustomX: undefined,
+        cameraCustomY: undefined,
+        cameraCustomWidth: undefined,
+        cameraCustomHeight: undefined,
       });
     } else if (layoutId === 'framed') {
       onUpdateAppearance({
@@ -141,6 +149,10 @@ export const Inspector: React.FC<InspectorProps> = ({
         borderRadius: 16,
         shadow: 25,
         cameraPosition: 'bottom-left',
+        cameraCustomX: undefined,
+        cameraCustomY: undefined,
+        cameraCustomWidth: undefined,
+        cameraCustomHeight: undefined,
       });
     } else if (layoutId === 'split') {
       onUpdateAppearance({
@@ -432,6 +444,10 @@ export const Inspector: React.FC<InspectorProps> = ({
                               onClick={() =>
                                 onUpdateAppearance({
                                   cameraPosition: pos.id as 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right',
+                                  cameraCustomX: undefined,
+                                  cameraCustomY: undefined,
+                                  cameraCustomWidth: undefined,
+                                  cameraCustomHeight: undefined,
                                 })
                               }
                               className={`py-1 text-[10px] font-semibold rounded border transition-all cursor-pointer ${

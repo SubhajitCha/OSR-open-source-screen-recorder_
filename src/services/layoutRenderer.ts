@@ -220,6 +220,13 @@ export function drawCompositionScene({
     cameraSize = 25,
     cameraShape = 'rounded',
     cameraHidden = false,
+    cameraCustomX,
+    cameraCustomY,
+    cameraCustomWidth,
+    cameraCustomHeight,
+    cameraMirror,
+    cameraBorderWidth,
+    cameraBorderColor,
   } = appearance;
 
   const scaleFactor = Math.min(width, height) / 1080;
@@ -239,9 +246,13 @@ export function drawCompositionScene({
     position: cameraPosition || (layout === 'framed' ? 'bottom-left' : 'bottom-right'),
     shape: cameraShape || (layout === 'corner-cam' ? 'rounded' : 'rectangle'),
     size: cameraSize ? (cameraSize <= 18 ? 'small' : cameraSize >= 32 ? 'large' : 'medium') : 'medium',
-    mirror: true,
-    borderWidth: Math.max(2, Math.round(3 * scaleFactor)),
-    borderColor: layout === 'corner-cam' ? 'rgba(255, 255, 255, 0.35)' : '#38bdf8',
+    mirror: cameraMirror ?? true,
+    borderWidth: cameraBorderWidth !== undefined ? Math.round(cameraBorderWidth * scaleFactor) : Math.max(2, Math.round(3 * scaleFactor)),
+    borderColor: cameraBorderColor || (layout === 'corner-cam' ? 'rgba(255, 255, 255, 0.35)' : '#38bdf8'),
+    customX: cameraCustomX,
+    customY: cameraCustomY,
+    customWidth: cameraCustomWidth,
+    customHeight: cameraCustomHeight,
   };
 
   const isCameraPresent = !cameraHidden && (Boolean(camVideo) || layout === 'split' || layout === 'corner-cam');

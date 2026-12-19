@@ -1808,6 +1808,7 @@ export default function App() {
             initialProject={lastRecordingData.project}
             layout={compositionLayout}
             background={background}
+            pipConfig={pipConfig}
             onRecordAnother={() => {
               if (recorderEngineRef.current) {
                 recorderEngineRef.current.cleanupStreams();

@@ -323,10 +323,32 @@ export default function App() {
     project?: Project;
   } | null>(null);
 
-  // Composition States for Clean 3-Zone Studio UX
-  const [compositionLayout, setCompositionLayout] = useState<CompositionLayout>('overlay');
-  const [aspectRatio, setAspectRatio] = useState<RecorderAspectRatio>('16:9');
-  const [background, setBackground] = useState<RecorderBackgroundConfig>(DEFAULT_RECORDER_BACKGROUND);
+  // Composition States for Clean 3-Zone Studio UX (persisted for the active tab session only)
+  const SESSION_LAYOUT_KEY = 'osr_session_layout_v1';
+  const readSessionLayout = () => {
+    try {
+      const raw = sessionStorage.getItem(SESSION_LAYOUT_KEY);
+      return raw ? (JSON.parse(raw) as {
+        compositionLayout?: CompositionLayout;
+        aspectRatio?: RecorderAspectRatio;
+        background?: RecorderBackgroundConfig;
+        pipConfig?: PipConfig;
+      }) : null;
+    } catch {
+      return null;
+    }
+  };
+  const initialSessionLayout = useRef(readSessionLayout());
+
+  const [compositionLayout, setCompositionLayout] = useState<CompositionLayout>(
+    () => initialSessionLayout.current?.compositionLayout || 'overlay'
+  );
+  const [aspectRatio, setAspectRatio] = useState<RecorderAspectRatio>(
+    () => initialSessionLayout.current?.aspectRatio || '16:9'
+  );
+  const [background, setBackground] = useState<RecorderBackgroundConfig>(
+    () => initialSessionLayout.current?.background || DEFAULT_RECORDER_BACKGROUND
+  );
   const [smartConfig, setSmartConfig] = useState<SmartRecordingConfig>({
     smoothCursor: true,
     detectClicks: true,
@@ -345,15 +367,30 @@ export default function App() {
   // Legacy Configuration States
   const [mode, setMode] = useState<RecordingMode>('screen_cam');
 
-  const [pipConfig, setPipConfig] = useState<PipConfig>({
-    enabled: true,
-    position: 'bottom-right',
-    shape: 'rounded',
-    size: 'medium',
-    mirror: true,
-    borderWidth: 2,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
-  });
+  const [pipConfig, setPipConfig] = useState<PipConfig>(
+    () =>
+      initialSessionLayout.current?.pipConfig || {
+        enabled: true,
+        position: 'bottom-right',
+        shape: 'rounded',
+        size: 'medium',
+        mirror: true,
+        borderWidth: 2,
+        borderColor: 'rgba(255, 255, 255, 0.3)',
+      }
+  );
+
+  // Keep layout & PiP config persisted for the active tab/session until closed
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(
+        SESSION_LAYOUT_KEY,
+        JSON.stringify({ compositionLayout, aspectRatio, background, pipConfig })
+      );
+    } catch {
+      // Ignore storage quota / privacy mode errors
+    }
+  }, [compositionLayout, aspectRatio, background, pipConfig]);
 
   const [audioSettings, setAudioSettings] = useState<AudioSettings>({
     includeMic: true,
@@ -1088,21 +1125,25 @@ export default function App() {
       if (suggestedLayout) {
         setCompositionLayout(suggestedLayout);
         if (suggestedLayout === 'framed') {
-          setPipConfig((prev) => ({
-            ...prev,
-            position: 'bottom-left',
-            customX: undefined,
-            customY: undefined,
-            customWidth: undefined,
-            customHeight: undefined,
-          }));
+          setPipConfig((prev) =>
+            prev.position === 'custom'
+              ? prev
+              : {
+                  ...prev,
+                  position: 'bottom-left',
+                  customX: undefined,
+                  customY: undefined,
+                  customWidth: undefined,
+                  customHeight: undefined,
+                }
+          );
         }
       } else {
         setCompositionLayout((currentLayout) => {
           if (selectedMode === 'screen') return 'screen';
           if (selectedMode === 'cam_only') return 'cam-only';
           if (selectedMode === 'audio_only') return 'screen';
-          if (['overlay', 'corner-cam', 'framed', 'split'].includes(currentLayout)) {
+          if (['overlay', 'corner-cam', 'framed', 'spaced-far', 'split'].includes(currentLayout)) {
             return currentLayout;
           }
           return 'overlay';

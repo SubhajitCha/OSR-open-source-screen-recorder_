@@ -161,7 +161,7 @@ export const RecorderDashboard: React.FC<RecorderDashboardProps> = ({
       if (onShareScreen) onShareScreen();
       if (mode === 'cam_only') {
         onSelectMode('screen_cam');
-        onSelectLayout('overlay');
+        onSelectLayout('overlay', { preservePipPosition: true });
       }
     } else {
       if (onStopSharingScreen) onStopSharingScreen();
@@ -169,7 +169,7 @@ export const RecorderDashboard: React.FC<RecorderDashboardProps> = ({
         // keep mode but stops feed
       } else if (mode === 'screen_cam') {
         onSelectMode('cam_only');
-        onSelectLayout('cam-only');
+        onSelectLayout('cam-only', { preservePipPosition: true });
       }
     }
   };

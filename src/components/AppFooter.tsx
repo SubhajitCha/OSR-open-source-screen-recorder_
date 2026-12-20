@@ -9,11 +9,15 @@ interface AppFooterProps {
   isRecording?: boolean;
 }
 
-export const AppFooter: React.FC<AppFooterProps> = ({ onNavigate, activeView, isRecording = false }) => {
+export const AppFooter: React.FC<AppFooterProps> = ({
+  onNavigate,
+  activeView,
+  isRecording = false,
+}) => {
   const { t } = useLanguage();
+  const f = t.footer;
 
   const handleLinkNav = (e: React.MouseEvent<HTMLAnchorElement>, targetView: ActiveView) => {
-    // Allow open-in-new-tab / modifier clicks to work natively
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
       return;
     }
@@ -35,25 +39,31 @@ export const AppFooter: React.FC<AppFooterProps> = ({ onNavigate, activeView, is
     }
   };
 
-  const f = t.footer;
+  const linkClass = (view: ActiveView) =>
+    `inline-block transition-colors text-left hover:text-slate-900 dark:hover:text-white ${
+      activeView === view
+        ? 'font-semibold text-[#D90000] dark:text-red-400'
+        : 'text-slate-600 dark:text-zinc-400'
+    }`;
 
   return (
     <footer
       id="app-global-footer"
-      className="w-full bg-white dark:bg-[#161A22] border-t border-slate-200/90 dark:border-white/10 transition-colors duration-200 select-none z-20"
+      className="w-full bg-white dark:bg-[#131720] border-t border-slate-200/80 dark:border-white/10 transition-colors duration-200 select-none z-20"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6 sm:space-y-8">
-        <div className="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-[1.45fr_1fr_1fr_1fr] gap-6 lg:gap-8 text-left">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14 space-y-10">
+        {/* Top Grid: Brand + 4 Clean Navigation Columns (OpenScreen-inspired) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1.15fr_1fr_1fr] gap-8 lg:gap-8">
           {/* Brand Column */}
-          <div className="sm:col-span-3 md:col-span-1 space-y-2.5">
+          <div className="space-y-3.5">
             <a
               href="/"
               onClick={(e) => handleLinkNav(e, 'studio')}
-              className="inline-flex items-center gap-2 cursor-pointer group text-left"
+              className="inline-flex items-center gap-2.5 cursor-pointer group"
               aria-label="FSR Studio - Home"
             >
               <div className="w-7 h-7 rounded-lg bg-black flex items-center justify-center p-1 border border-white/10 group-hover:scale-105 transition-transform">
-                <div className="w-3.5 h-3.5 rounded-full bg-gradient-to-tr from-[#8DB355] to-[#FFEA93] p-[1px] flex items-center justify-center">
+                <div className="w-3.5 h-3.5 rounded-full bg-gradient-to-tr from-[#5B8F0F] to-[#FFEA93] p-[1px] flex items-center justify-center">
                   <div className="w-1.5 h-1.5 rounded-full bg-[#D90000]" />
                 </div>
               </div>
@@ -61,103 +71,60 @@ export const AppFooter: React.FC<AppFooterProps> = ({ onNavigate, activeView, is
                 FSR Studio
               </span>
             </a>
-            <p className="text-xs text-slate-600 dark:text-zinc-400 leading-relaxed max-w-sm">
-              {f.brandTagline}
+
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-400 leading-relaxed max-w-xs">
+              Unlimited, cloud-free screen recording and studio editing â€” 100% locally in your browser.
             </p>
-            <div className="flex items-center gap-2 pt-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+
+            <div className="inline-flex items-center gap-2 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+              <span className="w-2 h-2 rounded-full bg-emerald-500" />
               <span>{f.clientSideNotice}</span>
             </div>
-            {/* Better Launch Badge */}
-            <div className="pt-2">
+
+            <div className="pt-1">
               <a
                 href="https://www.betterlaunch.co/product/fsr-studio-free-screen-record"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-block transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98]"
+                className="inline-block transition-transform duration-200 hover:scale-[1.02]"
               >
                 <img
                   src="https://www.betterlaunch.co/badge-live-light.svg"
                   alt="Better Launch"
-                  width="200"
-                  height="56"
-                  className="h-10 w-auto object-contain rounded-lg"
+                  width="160"
+                  height="40"
+                  className="h-8 w-auto object-contain rounded-md"
                 />
               </a>
             </div>
           </div>
 
-          {/* Column 1: Recording Presets */}
-          <div className="space-y-2.5">
+          {/* Column 1: Product */}
+          <div className="space-y-3">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
-              {f.recordingModesHeading}
+              Product
             </h3>
-            <ul className="space-y-1.5 text-xs text-slate-600 dark:text-zinc-400">
+            <ul className="space-y-2 text-xs sm:text-[13px]">
               <li>
-                <a
-                  href="/"
-                  onClick={(e) => handleLinkNav(e, 'studio')}
-                  className="hover:text-slate-900 dark:hover:text-white transition-colors inline-block text-left"
-                >
-                  {f.modes.screenCam}
+                <a href="/" onClick={(e) => handleLinkNav(e, 'studio')} className={linkClass('studio')}>
+                  Recorder Studio
                 </a>
               </li>
               <li>
                 <a
-                  href="/"
-                  onClick={(e) => handleLinkNav(e, 'studio')}
-                  className="hover:text-slate-900 dark:hover:text-white transition-colors inline-block text-left"
+                  href="/library"
+                  id="footer-library-link"
+                  onClick={(e) => handleLinkNav(e, 'library')}
+                  className={linkClass('library')}
                 >
-                  {f.modes.desktopWindow}
+                  {f.links.library}
                 </a>
               </li>
-              <li>
-                <a
-                  href="/"
-                  onClick={(e) => handleLinkNav(e, 'studio')}
-                  className="hover:text-slate-900 dark:hover:text-white transition-colors inline-block text-left"
-                >
-                  {f.modes.tabShare}
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/"
-                  onClick={(e) => handleLinkNav(e, 'studio')}
-                  className="hover:text-slate-900 dark:hover:text-white transition-colors inline-block text-left"
-                >
-                  {f.modes.camOnly}
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/"
-                  onClick={(e) => handleLinkNav(e, 'studio')}
-                  className="hover:text-slate-900 dark:hover:text-white transition-colors inline-block text-left"
-                >
-                  {f.modes.audioOnly}
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          {/* Column 2: Studio Tools */}
-          <div className="space-y-2.5">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
-              {f.studioToolsHeading}
-            </h3>
-            <ul className="space-y-1.5 text-xs text-slate-600 dark:text-zinc-400">
-              <li>{f.tools.audioMixing}</li>
-              <li>{f.tools.mp4Export}</li>
-              <li>{f.tools.trimmer}</li>
-              <li>{f.tools.canvasRadii}</li>
               <li>
                 <a
                   href="/docs"
                   onClick={(e) => handleLinkNav(e, 'docs')}
-                  className={`inline-block hover:text-slate-900 dark:hover:text-white transition-colors text-left ${
-                    activeView === 'docs' ? 'font-bold text-slate-900 dark:text-white' : ''
-                  }`}
+                  className={linkClass('docs')}
                 >
                   {f.tools.architecture}
                 </a>
@@ -166,42 +133,129 @@ export const AppFooter: React.FC<AppFooterProps> = ({ onNavigate, activeView, is
                 <a
                   href="/services"
                   onClick={(e) => handleLinkNav(e, 'services')}
-                  className={`inline-block hover:text-slate-900 dark:hover:text-white transition-colors text-left ${
-                    activeView === 'services' ? 'font-bold text-slate-900 dark:text-white' : ''
-                  }`}
+                  className={linkClass('services')}
                 >
-                  {f.tools.diagnostics}
+                  Browser Diagnostics
                 </a>
               </li>
             </ul>
           </div>
 
-          {/* Column 3: Company & Legal */}
-          <div className="space-y-2.5">
+          {/* Column 2: Compare */}
+          <div className="space-y-3">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
-              {f.companyLegalHeading}
+              Compare
             </h3>
-            <ul className="space-y-1.5 text-xs text-slate-600 dark:text-zinc-400">
+            <ul className="space-y-2 text-xs sm:text-[13px]">
+              <li>
+                <a
+                  href="/screen-studio-alternative"
+                  onClick={(e) => handleLinkNav(e, 'compare-screen-studio')}
+                  className={linkClass('compare-screen-studio')}
+                >
+                  Screen Studio alternative
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/camtasia-alternative"
+                  onClick={(e) => handleLinkNav(e, 'compare-camtasia')}
+                  className={linkClass('compare-camtasia')}
+                >
+                  Camtasia alternative
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/loom-alternative"
+                  onClick={(e) => handleLinkNav(e, 'compare-loom')}
+                  className={linkClass('compare-loom')}
+                >
+                  Loom alternative
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/fsr-studio-vs-cap"
+                  onClick={(e) => handleLinkNav(e, 'compare-cap')}
+                  className={linkClass('compare-cap')}
+                >
+                  FSR Studio vs Cap
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/fsr-studio-vs-obs-studio"
+                  onClick={(e) => handleLinkNav(e, 'compare-obs')}
+                  className={linkClass('compare-obs')}
+                >
+                  FSR Studio vs OBS Studio
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          {/* Column 3: Resources */}
+          <div className="space-y-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+              Resources
+            </h3>
+            <ul className="space-y-2 text-xs sm:text-[13px]">
+              <li>
+                <a
+                  href="/faq"
+                  id="footer-faq-link"
+                  onClick={(e) => handleLinkNav(e, 'faq')}
+                  className={linkClass('faq')}
+                >
+                  FAQ & Guide
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/updates"
+                  id="footer-updates-link"
+                  onClick={(e) => handleLinkNav(e, 'updates')}
+                  className={linkClass('updates')}
+                >
+                  Updates Log
+                </a>
+              </li>
               <li>
                 <a
                   href="/about"
                   id="footer-about-link"
                   onClick={(e) => handleLinkNav(e, 'about')}
-                  className={`inline-block hover:text-slate-900 dark:hover:text-white transition-colors text-left ${
-                    activeView === 'about' ? 'font-bold text-[#D90000] dark:text-[#FFEA93]' : ''
-                  }`}
+                  className={linkClass('about')}
                 >
                   {f.links.about}
                 </a>
               </li>
               <li>
                 <a
+                  href="/contact"
+                  id="footer-contact-link"
+                  onClick={(e) => handleLinkNav(e, 'contact')}
+                  className={linkClass('contact')}
+                >
+                  {f.links.contact}
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          {/* Column 3: Legal */}
+          <div className="space-y-3">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+              Legal
+            </h3>
+            <ul className="space-y-2 text-xs sm:text-[13px]">
+              <li>
+                <a
                   href="/privacy"
                   id="footer-privacy-link"
                   onClick={(e) => handleLinkNav(e, 'privacy')}
-                  className={`inline-block hover:text-slate-900 dark:hover:text-white transition-colors text-left ${
-                    activeView === 'privacy' ? 'font-bold text-[#D90000] dark:text-[#FFEA93]' : ''
-                  }`}
+                  className={linkClass('privacy')}
                 >
                   {f.links.privacy}
                 </a>
@@ -211,100 +265,29 @@ export const AppFooter: React.FC<AppFooterProps> = ({ onNavigate, activeView, is
                   href="/terms"
                   id="footer-terms-link"
                   onClick={(e) => handleLinkNav(e, 'terms')}
-                  className={`inline-block hover:text-slate-900 dark:hover:text-white transition-colors text-left ${
-                    activeView === 'terms' ? 'font-bold text-[#D90000] dark:text-[#FFEA93]' : ''
-                  }`}
+                  className={linkClass('terms')}
                 >
                   {f.links.terms}
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/contact"
-                  id="footer-contact-link"
-                  onClick={(e) => handleLinkNav(e, 'contact')}
-                  className={`inline-block hover:text-slate-900 dark:hover:text-white transition-colors text-left ${
-                    activeView === 'contact' ? 'font-bold text-[#D90000] dark:text-[#FFEA93]' : ''
-                  }`}
-                >
-                  {f.links.contact}
-                </a>
-              </li>
-              <li>
-                <a
-                  href="/library"
-                  id="footer-library-link"
-                  onClick={(e) => handleLinkNav(e, 'library')}
-                  className={`inline-block hover:text-slate-900 dark:hover:text-white transition-colors text-left ${
-                    activeView === 'library' ? 'font-bold text-[#D90000] dark:text-[#FFEA93]' : ''
-                  }`}
-                >
-                  {f.links.library}
                 </a>
               </li>
             </ul>
           </div>
         </div>
 
-        {/* Global Multi-Language Selector Section for Crawlers & Global Users */}
-        <div className="pt-6 border-t border-slate-200/60 dark:border-white/10 space-y-3">
-          <div className="flex items-center justify-between">
-            <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 flex items-center gap-1.5">
-              <svg className="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129" />
-              </svg>
-              <span>{f.chooseLanguage}</span>
-            </h4>
-          </div>
+        {/* Language Selector Strip */}
+        <div className="pt-6 border-t border-slate-200/70 dark:border-white/10 space-y-2.5">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-zinc-500 block">
+            {f.chooseLanguage}
+          </span>
           <LanguageSelector variant="inline-links" />
         </div>
 
-        {/* Copyright & Legal Links */}
-        <div className="pt-4 border-t border-slate-200/50 dark:border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-zinc-400 text-center sm:text-left">
-          <p>
-            &copy; {new Date().getFullYear()} {f.copyright}
+        {/* Bottom Copyright Row */}
+        <div className="pt-5 border-t border-slate-200/70 dark:border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-zinc-400">
+          <p>&copy; {new Date().getFullYear()} {f.copyright}</p>
+          <p className="text-[11px] text-slate-400 dark:text-zinc-500">
+            Zero cloud storage Â· Everything stays in your browser
           </p>
-          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-x-4 gap-y-1.5 text-xs">
-            <a
-              href="/about"
-              onClick={(e) => handleLinkNav(e, 'about')}
-              className={`hover:text-slate-900 dark:hover:text-white transition-colors ${
-                activeView === 'about' ? 'font-bold text-[#D90000] dark:text-[#FFEA93]' : ''
-              }`}
-            >
-              {f.links.about}
-            </a>
-            <span>&bull;</span>
-            <a
-              href="/privacy"
-              onClick={(e) => handleLinkNav(e, 'privacy')}
-              className={`hover:text-slate-900 dark:hover:text-white transition-colors ${
-                activeView === 'privacy' ? 'font-bold text-[#D90000] dark:text-[#FFEA93]' : ''
-              }`}
-            >
-              {f.links.privacy}
-            </a>
-            <span>&bull;</span>
-            <a
-              href="/terms"
-              onClick={(e) => handleLinkNav(e, 'terms')}
-              className={`hover:text-slate-900 dark:hover:text-white transition-colors ${
-                activeView === 'terms' ? 'font-bold text-[#D90000] dark:text-[#FFEA93]' : ''
-              }`}
-            >
-              {f.links.terms}
-            </a>
-            <span>&bull;</span>
-            <a
-              href="/contact"
-              onClick={(e) => handleLinkNav(e, 'contact')}
-              className={`hover:text-slate-900 dark:hover:text-white transition-colors ${
-                activeView === 'contact' ? 'font-bold text-[#D90000] dark:text-[#FFEA93]' : ''
-              }`}
-            >
-              {f.links.contact}
-            </a>
-          </div>
         </div>
       </div>
     </footer>

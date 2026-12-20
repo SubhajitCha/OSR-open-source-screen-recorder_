@@ -217,7 +217,7 @@ export const MobileCompanionView: React.FC<MobileCompanionViewProps> = ({
           }
 
           msg = isPermanentlyBlocked
-            ? `Camera permission is blocked for ${host}. Tap the lock/settings icon in your address bar → Permissions → Allow Camera & Mic, then reload.`
+            ? `Camera permission is blocked for ${host}. Tap the lock/settings icon in your address bar â†’ Permissions â†’ Allow Camera & Mic, then reload.`
             : `Camera permission was denied for ${host}. Tap Allow when prompted, or enable Camera & Mic in your browser's site settings for ${host}.`;
         } else if (errName === 'NotReadableError' || errName === 'TrackStartError') {
           msg =
@@ -246,7 +246,7 @@ export const MobileCompanionView: React.FC<MobileCompanionViewProps> = ({
       const aTrack = stream.getAudioTracks()[0];
       const vSettings = vTrack?.getSettings();
       if (vSettings?.width && vSettings?.height) {
-        setResolutionText(`${vSettings.width}×${vSettings.height}`);
+        setResolutionText(`${vSettings.width}Ã—${vSettings.height}`);
       }
 
       setStage('connecting');
@@ -457,7 +457,7 @@ export const MobileCompanionView: React.FC<MobileCompanionViewProps> = ({
       <header className="relative z-20 flex items-center justify-between px-4 pt-4 pb-2">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-xl bg-black border border-white/15 flex items-center justify-center shadow-sm">
-            <div className="w-3.5 h-3.5 rounded-full bg-gradient-to-tr from-[#8DB355] to-[#FFEA93] flex items-center justify-center">
+            <div className="w-3.5 h-3.5 rounded-full bg-gradient-to-tr from-[#5B8F0F] to-[#FFEA93] flex items-center justify-center">
               <div className="w-1.5 h-1.5 rounded-full bg-[#D90000]" />
             </div>
           </div>
@@ -467,7 +467,7 @@ export const MobileCompanionView: React.FC<MobileCompanionViewProps> = ({
             </span>
             <span className="text-[11px] text-zinc-400 font-mono">
               {roomCode ? `Code ${roomCode}` : 'Wireless Camera'}
-              {resolutionText ? ` · ${resolutionText}` : ''}
+              {resolutionText ? ` Â· ${resolutionText}` : ''}
             </span>
           </div>
         </div>
@@ -511,7 +511,7 @@ export const MobileCompanionView: React.FC<MobileCompanionViewProps> = ({
             }}
             className="w-full max-w-sm p-6 rounded-3xl bg-zinc-900/90 backdrop-blur-xl border border-white/15 shadow-2xl space-y-4 text-center"
           >
-            <div className="w-12 h-12 rounded-2xl bg-[#8DB355]/15 border border-[#8DB355]/30 text-[#a2c86b] flex items-center justify-center mx-auto">
+            <div className="w-12 h-12 rounded-2xl bg-[#5B8F0F]/15 border border-[#5B8F0F]/30 text-[#a2c86b] flex items-center justify-center mx-auto">
               <SmartPhone01Icon className="w-6 h-6" />
             </div>
             <div>
@@ -526,12 +526,12 @@ export const MobileCompanionView: React.FC<MobileCompanionViewProps> = ({
               onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
               maxLength={8}
               placeholder="e.g. K7M3P9"
-              className="w-full px-4 py-3 rounded-2xl bg-black/60 border border-white/15 text-center font-mono text-xl font-bold tracking-[0.25em] uppercase text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#8DB355]"
+              className="w-full px-4 py-3 rounded-2xl bg-black/60 border border-white/15 text-center font-mono text-xl font-bold tracking-[0.25em] uppercase text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#5B8F0F]"
             />
             <button
               type="submit"
               disabled={roomCode.trim().length < 4}
-              className="w-full py-3.5 rounded-2xl bg-[#8DB355] hover:bg-[#7da248] disabled:opacity-40 text-white font-bold text-sm transition-colors cursor-pointer"
+              className="w-full py-3.5 rounded-2xl bg-[#5B8F0F] hover:bg-[#7da248] disabled:opacity-40 text-white font-bold text-sm transition-colors cursor-pointer"
             >
               Start Camera & Connect
             </button>
@@ -540,7 +540,7 @@ export const MobileCompanionView: React.FC<MobileCompanionViewProps> = ({
 
         {stage === 'acquiring_media' && (
           <div className="w-full max-w-sm p-6 rounded-3xl bg-zinc-900/90 backdrop-blur-xl border border-white/15 shadow-2xl space-y-3 text-center">
-            <div className="w-12 h-12 rounded-2xl bg-[#8DB355]/15 border border-[#8DB355]/30 text-[#a2c86b] flex items-center justify-center mx-auto">
+            <div className="w-12 h-12 rounded-2xl bg-[#5B8F0F]/15 border border-[#5B8F0F]/30 text-[#a2c86b] flex items-center justify-center mx-auto">
               <Camera01Icon className="w-6 h-6 animate-pulse" />
             </div>
             <div>
@@ -580,7 +580,7 @@ export const MobileCompanionView: React.FC<MobileCompanionViewProps> = ({
               <button
                 type="button"
                 onClick={() => startPairing(roomCode)}
-                className="w-full py-3.5 rounded-2xl bg-[#8DB355] hover:bg-[#7da248] text-white font-bold text-sm transition-colors cursor-pointer"
+                className="w-full py-3.5 rounded-2xl bg-[#5B8F0F] hover:bg-[#7da248] text-white font-bold text-sm transition-colors cursor-pointer"
               >
                 {stage === 'disconnected' || stage === 'error'
                   ? 'Reconnect to Studio'
@@ -626,7 +626,7 @@ export const MobileCompanionView: React.FC<MobileCompanionViewProps> = ({
               className={`w-12 h-12 rounded-2xl backdrop-blur-md border flex items-center justify-center active:scale-95 transition-all cursor-pointer ${
                 micMuted
                   ? 'bg-rose-600/80 border-rose-400/50 text-white'
-                  : 'bg-[#8DB355] border-[#a2c86b]/50 text-white'
+                  : 'bg-[#5B8F0F] border-[#a2c86b]/50 text-white'
               }`}
               aria-label={micMuted ? 'Unmute Microphone' : 'Mute Microphone'}
             >

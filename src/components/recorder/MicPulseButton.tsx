@@ -278,14 +278,14 @@ export const MicPulseButton: React.FC<MicPulseButtonProps> = ({
       {/* 1. SECONDARY AURA RING */}
       <div
         ref={ring2Ref}
-        className="absolute inset-0 rounded-full border border-[#8DB355]/30 bg-[#8DB355]/5 pointer-events-none -z-20 transition-transform duration-75 will-change-transform"
+        className="absolute inset-0 rounded-full border border-[#5B8F0F]/30 bg-[#5B8F0F]/5 pointer-events-none -z-20 transition-transform duration-75 will-change-transform"
         style={{ transform: 'scale(1)', opacity: 0 }}
       />
 
       {/* 2. PRIMARY HARMONIC RING */}
       <div
         ref={ring1Ref}
-        className="absolute inset-0 rounded-full border border-[#8DB355]/70 bg-[#8DB355]/15 shadow-[0_0_7px_rgba(141,179,85,0.4)] pointer-events-none -z-10 transition-transform duration-75 will-change-transform"
+        className="absolute inset-0 rounded-full border border-[#5B8F0F]/70 bg-[#5B8F0F]/15 shadow-[0_0_7px_rgba(141,179,85,0.4)] pointer-events-none -z-10 transition-transform duration-75 will-change-transform"
         style={{ transform: 'scale(1)', opacity: 0 }}
       />
 
@@ -293,7 +293,7 @@ export const MicPulseButton: React.FC<MicPulseButtonProps> = ({
       <div
         ref={glowRef}
         className={`absolute inset-0 rounded-full blur-[1.5px] pointer-events-none -z-10 transition-opacity duration-150 ${
-          isMicActive ? 'bg-[#8DB355]' : 'bg-transparent'
+          isMicActive ? 'bg-[#5B8F0F]' : 'bg-transparent'
         }`}
         style={{ transform: 'scale(1)', opacity: isMicActive ? 0.24 : 0 }}
       />
@@ -310,7 +310,7 @@ export const MicPulseButton: React.FC<MicPulseButtonProps> = ({
         }}
         aria-label={
           isMicBlocked
-            ? 'Microphone blocked by browser — click to allow'
+            ? 'Microphone blocked by browser â€” click to allow'
             : isMicActive
             ? 'Mute microphone (revokes access)'
             : 'Unmute microphone (requests access)'
@@ -325,7 +325,7 @@ export const MicPulseButton: React.FC<MicPulseButtonProps> = ({
             isMicBlocked
               ? 'bg-red-500/15 dark:bg-red-950/40 text-red-500 dark:text-red-400 border border-red-500/40 hover:bg-red-500/25'
               : isMicActive
-              ? 'bg-[#8DB355] hover:bg-[#7a9d47] text-white shadow-md shadow-[#8DB355]/25'
+              ? 'bg-[#5B8F0F] hover:bg-[#7a9d47] text-white shadow-md shadow-[#5B8F0F]/25'
               : 'bg-slate-200 dark:bg-white/10 hover:bg-slate-300 dark:hover:bg-white/20 text-slate-500 dark:text-zinc-400 border border-slate-300/80 dark:border-white/10'
           }`}
         >

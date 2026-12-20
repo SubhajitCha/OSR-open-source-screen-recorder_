@@ -735,7 +735,7 @@ export const RecordingReviewScreen: React.FC<RecordingReviewScreenProps> = ({
                 <div
                   className={`w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-all duration-150 shadow-sm hover:scale-105 active:scale-95 ${
                     isSaved
-                      ? 'bg-[#8DB355] text-white shadow-md shadow-[#8DB355]/30'
+                      ? 'bg-[#5B8F0F] text-white shadow-md shadow-[#5B8F0F]/30'
                       : 'bg-slate-200 dark:bg-[#262C3A] hover:bg-slate-300 dark:hover:bg-[#333B4D] text-slate-600 dark:text-zinc-200'
                   }`}
                 >
@@ -752,7 +752,7 @@ export const RecordingReviewScreen: React.FC<RecordingReviewScreenProps> = ({
                 <div className="px-2.5 py-1 rounded-lg bg-slate-900/95 dark:bg-white/95 text-white dark:text-slate-950 text-xs font-semibold shadow-xl shadow-black/20 backdrop-blur-md border border-white/10 dark:border-black/10 flex items-center gap-1.5 select-none">
                   <span
                     className={`w-1.5 h-1.5 rounded-full ${
-                      isSaved ? 'bg-[#8DB355]' : 'bg-indigo-400'
+                      isSaved ? 'bg-[#5B8F0F]' : 'bg-indigo-400'
                     }`}
                   />
                   <span>{isSaved ? t.review.savedSuccess : t.review.saveToLibrary}</span>
@@ -776,7 +776,7 @@ export const RecordingReviewScreen: React.FC<RecordingReviewScreenProps> = ({
                 <div
                   className={`w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-all duration-150 shadow-sm hover:scale-105 active:scale-95 ${
                     isDownloaded
-                      ? 'bg-[#8DB355] text-white shadow-md shadow-[#8DB355]/30'
+                      ? 'bg-[#5B8F0F] text-white shadow-md shadow-[#5B8F0F]/30'
                       : isConvertingMp4
                       ? 'bg-amber-500 text-white shadow-md shadow-amber-500/25 animate-pulse'
                       : 'bg-[#D90000] hover:bg-[#b80000] text-white shadow-md shadow-[#D90000]/25'
@@ -797,7 +797,7 @@ export const RecordingReviewScreen: React.FC<RecordingReviewScreenProps> = ({
                     <span
                       className={`w-1.5 h-1.5 rounded-full ${
                         isDownloaded
-                          ? 'bg-[#8DB355]'
+                          ? 'bg-[#5B8F0F]'
                           : isConvertingMp4
                           ? 'bg-amber-400'
                           : 'bg-[#D90000]'

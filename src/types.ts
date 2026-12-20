@@ -4,6 +4,13 @@ export type ActiveView =
   | 'docs'
   | 'services'
   | 'logbook'
+  | 'faq'
+  | 'updates'
+  | 'compare-screen-studio'
+  | 'compare-camtasia'
+  | 'compare-loom'
+  | 'compare-cap'
+  | 'compare-obs'
   | 'privacy'
   | 'about'
   | 'terms'
@@ -57,6 +64,7 @@ export interface PipConfig {
   customHeight?: number; // percentage of stage height
   shape: PipShape;
   size: PipSize;
+  sizePct?: number;
   mirror: boolean;
   borderWidth: number;
   borderColor: string;

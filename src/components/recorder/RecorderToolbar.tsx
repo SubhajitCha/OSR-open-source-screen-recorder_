@@ -145,9 +145,9 @@ export const RecorderToolbar: React.FC<RecorderToolbarProps> = ({
     setActivePopover((prev) => (prev === popover ? null : popover));
   };
 
-  // ─────────────────────────────────────────────────────────────
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   // VERTICAL MODE: Compact circular buttons + Sleek Left-to-Right Hover Badges + Top-to-Bottom Distribution
-  // ─────────────────────────────────────────────────────────────
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   if (isVertical) {
     return (
       <div
@@ -167,7 +167,7 @@ export const RecorderToolbar: React.FC<RecorderToolbarProps> = ({
               <div
                 className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-150 shadow-sm ${
                   isCameraActive
-                    ? 'bg-[#8DB355] hover:bg-[#7ea248] text-white shadow-md shadow-[#8DB355]/30'
+                    ? 'bg-[#5B8F0F] hover:bg-[#7ea248] text-white shadow-md shadow-[#5B8F0F]/30'
                     : 'bg-slate-200 dark:bg-[#262C3A] hover:bg-slate-300 dark:hover:bg-[#333B4D] text-slate-600 dark:text-zinc-300'
                 }`}
               >
@@ -202,7 +202,7 @@ export const RecorderToolbar: React.FC<RecorderToolbarProps> = ({
             <div className="px-2.5 py-1 rounded-lg bg-slate-900/95 dark:bg-white/95 text-white dark:text-slate-950 text-xs font-semibold shadow-xl shadow-black/20 backdrop-blur-md border border-white/10 dark:border-black/10 flex items-center gap-1.5 select-none">
               <span
                 className={`w-1.5 h-1.5 rounded-full ${
-                  isCameraActive ? 'bg-[#8DB355]' : 'bg-slate-400 dark:bg-zinc-500'
+                  isCameraActive ? 'bg-[#5B8F0F]' : 'bg-slate-400 dark:bg-zinc-500'
                 }`}
               />
               <span>{isCameraActive ? (t.recorder?.hideCam || 'Hide Cam') : (t.recorder?.addCam || 'Add Cam')}</span>
@@ -277,7 +277,7 @@ export const RecorderToolbar: React.FC<RecorderToolbarProps> = ({
               <div className="px-2.5 py-1 rounded-lg bg-slate-900/95 dark:bg-white/95 text-white dark:text-slate-950 text-xs font-semibold shadow-xl shadow-black/20 backdrop-blur-md border border-white/10 dark:border-black/10 flex items-center gap-1.5 select-none">
                 <span
                   className={`w-1.5 h-1.5 rounded-full ${
-                    isMicActive ? 'bg-[#8DB355]' : 'bg-[#D90000]'
+                    isMicActive ? 'bg-[#5B8F0F]' : 'bg-[#D90000]'
                   }`}
                 />
                 <span>{isMicActive ? (t.recorder?.muteMic || 'Mute Mic') : (t.recorder?.unmuteMic || 'Unmute Mic')}</span>
@@ -317,7 +317,7 @@ export const RecorderToolbar: React.FC<RecorderToolbarProps> = ({
               <div
                 className={`relative shrink-0 w-10 h-10 rounded-full flex items-center justify-center transition-all duration-150 shadow-sm ${
                   isScreenActive
-                    ? 'bg-[#8DB355] hover:bg-[#7ea248] text-white shadow-md shadow-[#8DB355]/30'
+                    ? 'bg-[#5B8F0F] hover:bg-[#7ea248] text-white shadow-md shadow-[#5B8F0F]/30'
                     : 'bg-slate-200 dark:bg-[#262C3A] hover:bg-slate-300 dark:hover:bg-[#333B4D] text-slate-600 dark:text-zinc-300'
                 }`}
               >
@@ -331,7 +331,7 @@ export const RecorderToolbar: React.FC<RecorderToolbarProps> = ({
             <div className="px-2.5 py-1 rounded-lg bg-slate-900/95 dark:bg-white/95 text-white dark:text-slate-950 text-xs font-semibold shadow-xl shadow-black/20 backdrop-blur-md border border-white/10 dark:border-black/10 flex items-center gap-1.5 select-none">
               <span
                 className={`w-1.5 h-1.5 rounded-full ${
-                  isScreenActive ? 'bg-[#8DB355]' : 'bg-slate-400 dark:bg-zinc-500'
+                  isScreenActive ? 'bg-[#5B8F0F]' : 'bg-slate-400 dark:bg-zinc-500'
                 }`}
               />
               <span>{isScreenActive ? (t.recorder?.stopSharing || 'Stop Sharing') : (t.recorder?.shareScreen || 'Share Screen')}</span>
@@ -350,7 +350,7 @@ export const RecorderToolbar: React.FC<RecorderToolbarProps> = ({
           />
         </div>
 
-        {/* ── SUBTLE HORIZONTAL DIVIDER ── */}
+        {/* â”€â”€ SUBTLE HORIZONTAL DIVIDER â”€â”€ */}
         <div className="w-6 h-[1.5px] bg-slate-300/80 dark:bg-white/15 rounded-full my-0.5" />
 
         {/* 4. LAYOUTS BUTTON (Popover trigger + Sleek Hover Badge) - Hidden in Audio Only Mode */}
@@ -423,7 +423,7 @@ export const RecorderToolbar: React.FC<RecorderToolbarProps> = ({
                       ? background.value
                       : background.type === 'gradient'
                       ? background.value
-                      : '#8DB355',
+                      : '#5B8F0F',
                 }}
               />
               <span>{t.recorder?.background || 'Background'}</span>
@@ -475,16 +475,16 @@ export const RecorderToolbar: React.FC<RecorderToolbarProps> = ({
     );
   }
 
-  // ─────────────────────────────────────────────────────────────
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   // HORIZONTAL FALLBACK MODE: For bottom toolbars
-  // ─────────────────────────────────────────────────────────────
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   return (
     <div
       ref={toolbarRef}
       id="recorder-compact-toolbar"
       className="relative z-30 flex items-center justify-center gap-3 sm:gap-6 flex-wrap py-2 px-3 sm:px-4 max-w-fit mx-auto select-none"
     >
-      {/* ── SECTION 1: Media Inputs (Cam, Mic, Screen) ── */}
+      {/* â”€â”€ SECTION 1: Media Inputs (Cam, Mic, Screen) â”€â”€ */}
       <div className="flex items-center gap-2 sm:gap-3.5">
         {/* 1. CAMERA BUTTON */}
         <div className="relative flex flex-col items-center">
@@ -498,7 +498,7 @@ export const RecorderToolbar: React.FC<RecorderToolbarProps> = ({
               <div
                 className={`relative w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-all duration-150 shadow-sm ${
                   isCameraActive
-                    ? 'bg-[#8DB355] hover:bg-[#7a9d47] text-white shadow-md shadow-[#8DB355]/30'
+                    ? 'bg-[#5B8F0F] hover:bg-[#7a9d47] text-white shadow-md shadow-[#5B8F0F]/30'
                     : 'bg-slate-200 dark:bg-[#262C3A] hover:bg-slate-300 dark:hover:bg-[#333B4D] text-slate-600 dark:text-zinc-300'
                 }`}
               >
@@ -530,7 +530,7 @@ export const RecorderToolbar: React.FC<RecorderToolbarProps> = ({
           <span
             className={`text-xs font-semibold whitespace-nowrap mt-1 cursor-pointer ${
               isCameraActive
-                ? 'text-[#8DB355] dark:text-[#a2c86b]'
+                ? 'text-[#5B8F0F] dark:text-[#a2c86b]'
                 : 'text-slate-600 dark:text-zinc-400'
             }`}
             onClick={() => onToggleCamera(!isCameraActive)}
@@ -585,7 +585,7 @@ export const RecorderToolbar: React.FC<RecorderToolbarProps> = ({
                 if (onEnableMic) onEnableMic();
                 else if (onToggleMic) onToggleMic(true);
               }}
-              aria-label="Microphone blocked by browser — click to allow"
+              aria-label="Microphone blocked by browser â€” click to allow"
             >
               <AlertCircleIcon className="w-2.5 h-2.5 text-[#D90000] shrink-0" />
               <span>Mic blocked</span>
@@ -594,7 +594,7 @@ export const RecorderToolbar: React.FC<RecorderToolbarProps> = ({
             <span
               className={`text-xs font-semibold whitespace-nowrap mt-1 cursor-pointer ${
                 isMicActive
-                  ? 'text-[#8DB355] dark:text-[#a2c86b]'
+                  ? 'text-[#5B8F0F] dark:text-[#a2c86b]'
                   : 'text-[#D90000]'
               }`}
               onClick={() => {
@@ -640,7 +640,7 @@ export const RecorderToolbar: React.FC<RecorderToolbarProps> = ({
             <div
               className={`relative w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-all duration-150 shadow-sm ${
                 isScreenActive
-                  ? 'bg-[#8DB355] hover:bg-[#7a9d47] text-white shadow-md shadow-[#8DB355]/30'
+                  ? 'bg-[#5B8F0F] hover:bg-[#7a9d47] text-white shadow-md shadow-[#5B8F0F]/30'
                   : 'bg-slate-200 dark:bg-[#262C3A] hover:bg-slate-300 dark:hover:bg-[#333B4D] text-slate-600 dark:text-zinc-300'
               }`}
             >
@@ -649,7 +649,7 @@ export const RecorderToolbar: React.FC<RecorderToolbarProps> = ({
             <span
               className={`text-xs font-semibold whitespace-nowrap ${
                 isScreenActive
-                  ? 'text-[#8DB355] dark:text-[#a2c86b]'
+                  ? 'text-[#5B8F0F] dark:text-[#a2c86b]'
                   : 'text-slate-600 dark:text-zinc-400'
               }`}
             >
@@ -670,10 +670,10 @@ export const RecorderToolbar: React.FC<RecorderToolbarProps> = ({
         </div>
       </div>
 
-      {/* ── SEPARATOR GAP & SUBTLE DIVIDER ── */}
+      {/* â”€â”€ SEPARATOR GAP & SUBTLE DIVIDER â”€â”€ */}
       <div className="hidden sm:block h-8 w-[1.5px] bg-slate-300/80 dark:bg-white/15 rounded-full self-center mx-1" />
 
-      {/* ── SECTION 2: Studio Controls (Layouts, Background, Settings) ── */}
+      {/* â”€â”€ SECTION 2: Studio Controls (Layouts, Background, Settings) â”€â”€ */}
       <div className="flex items-center gap-2 sm:gap-3.5">
         {/* 4. LAYOUTS BUTTON - Hidden in Audio Only Mode */}
         {mode !== 'audio_only' && (

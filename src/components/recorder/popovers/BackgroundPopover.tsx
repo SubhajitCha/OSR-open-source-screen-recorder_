@@ -25,10 +25,10 @@ export const BackgroundPopover: React.FC<BackgroundPopoverProps> = ({
   if (!isOpen) return null;
 
   const categories = [
-    { id: 'apple', label: 'Apple', icon: '' },
-    { id: 'grain', label: 'Film Grain', icon: '✦' },
-    { id: 'gradient', label: 'Gradients', icon: '◈' },
-    { id: 'minimal', label: 'Minimal', icon: '◻' },
+    { id: 'apple', label: 'Apple', icon: 'ï£¿' },
+    { id: 'grain', label: 'Film Grain', icon: 'âœ¦' },
+    { id: 'gradient', label: 'Gradients', icon: 'â—ˆ' },
+    { id: 'minimal', label: 'Minimal', icon: 'â—»' },
   ] as const;
 
   const filteredPresets = BACKGROUND_PRESETS.filter((p) => p.category === activeCategory);
@@ -46,7 +46,7 @@ export const BackgroundPopover: React.FC<BackgroundPopoverProps> = ({
       {/* Header */}
       <div className="flex items-center justify-between pb-2.5 mb-2.5 border-b border-slate-100 dark:border-white/10">
         <div className="flex items-center gap-2">
-          <div className="p-1 rounded-lg bg-[#8DB355]/15 text-[#8DB355]">
+          <div className="p-1 rounded-lg bg-[#5B8F0F]/15 text-[#5B8F0F]">
             <ColorsIcon className="w-4 h-4" />
           </div>
           <span className="font-bold text-xs tracking-wider uppercase text-slate-700 dark:text-zinc-200">
@@ -98,7 +98,7 @@ export const BackgroundPopover: React.FC<BackgroundPopoverProps> = ({
                 }}
                 className={`group relative flex flex-col p-1.5 rounded-xl border transition-all cursor-pointer text-left ${
                   isSelected
-                    ? 'border-[#8DB355] ring-2 ring-[#8DB355]/30 bg-[#8DB355]/5'
+                    ? 'border-[#5B8F0F] ring-2 ring-[#5B8F0F]/30 bg-[#5B8F0F]/5'
                     : 'border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20 bg-slate-50/80 dark:bg-[#1B202B]'
                 }`}
               >
@@ -121,8 +121,8 @@ export const BackgroundPopover: React.FC<BackgroundPopoverProps> = ({
                   )}
                   {isSelected && (
                     <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                      <div className="w-5 h-5 rounded-full bg-[#8DB355] text-white flex items-center justify-center shadow-md">
-                        <span className="text-[10px] font-bold">✓</span>
+                      <div className="w-5 h-5 rounded-full bg-[#5B8F0F] text-white flex items-center justify-center shadow-md">
+                        <span className="text-[10px] font-bold">âœ“</span>
                       </div>
                     </div>
                   )}
@@ -141,7 +141,7 @@ export const BackgroundPopover: React.FC<BackgroundPopoverProps> = ({
         <div className="pt-2 border-t border-slate-100 dark:border-white/10">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
             <span>Stage Border Padding</span>
-            <span className="font-mono text-[11px] text-[#8DB355] font-bold">
+            <span className="font-mono text-[11px] text-[#5B8F0F] font-bold">
               {background.padding}px
             </span>
           </div>
@@ -152,7 +152,7 @@ export const BackgroundPopover: React.FC<BackgroundPopoverProps> = ({
             step="4"
             value={background.padding}
             onChange={(e) => onUpdateBackground({ padding: Number(e.target.value) })}
-            className="w-full accent-[#8DB355] cursor-pointer"
+            className="w-full accent-[#5B8F0F] cursor-pointer"
           />
         </div>
       </div>

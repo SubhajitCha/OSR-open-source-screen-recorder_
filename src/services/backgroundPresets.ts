@@ -469,8 +469,14 @@ export function renderBackgroundToCanvas(
 
   const hasGrain = matchedPreset?.hasGrain || background.includes('grain');
 
-  // 1. Check for photographic image backdrop
-  const imageUrl = matchedPreset?.imageUrl || (background.startsWith('url(') ? background.slice(4, -1).replace(/["']/g, '') : null);
+  // 1. Check for photographic / uploaded image backdrop
+  const imageUrl =
+    matchedPreset?.imageUrl ||
+    (background.startsWith('url(')
+      ? background.slice(4, -1).replace(/["']/g, '')
+      : background.startsWith('data:image/')
+      ? background
+      : null);
   if (imageUrl) {
     const img = getOrLoadImage(imageUrl);
     if (img && img.complete && img.naturalWidth > 0) {

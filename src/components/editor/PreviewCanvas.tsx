@@ -607,7 +607,7 @@ export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
 
       {/* Main Responsive Fitted Render Canvas Container */}
       <div
-        className="relative rounded-2xl overflow-hidden shadow-2xl border border-white/15 bg-[#12161E] flex items-center justify-center transition-all duration-150"
+        className="relative rounded-2xl overflow-hidden shadow-2xl ring-1 ring-black/10 dark:ring-white/15 bg-[#12161E] flex items-center justify-center transition-all duration-150"
         style={{
           width: `${Math.round(displayW)}px`,
           height: `${Math.round(displayH)}px`,
@@ -620,7 +620,7 @@ export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
           style={{
             width: '100%',
             height: '100%',
-            objectFit: 'contain',
+            objectFit: 'fill',
           }}
           className={`block w-full h-full ${
             selectedZoomId || selectedAnnotationId

@@ -7,7 +7,7 @@ import {
   RotateLeft01Icon,
   Search01Icon,
 } from 'hugeicons-react';
-import { Crop, Gauge, MessageSquarePlus, EyeOff, Type, ArrowRight, Trash2 } from 'lucide-react';
+import { Crop, Gauge, MessageSquarePlus, EyeOff, Type, ArrowRight, Trash2, Plus } from 'lucide-react';
 import {
   AnnotationItem,
   AnnotationKind,
@@ -30,7 +30,7 @@ const EASING_OPTIONS: { id: ZoomEasingType; label: string; desc: string }[] = [
   { id: 'linear', label: 'Linear', desc: 'Constant' },
 ];
 
-const BORDER_PRESET_COLORS = ['#ffffff', '#D90000', '#38bdf8', '#8DB355', '#111827'];
+const BORDER_PRESET_COLORS = ['#ffffff', '#D90000', '#38bdf8', '#5B8F0F', '#111827'];
 
 const BorderColorControl: React.FC<{
   color: string;
@@ -157,6 +157,8 @@ export const Inspector: React.FC<InspectorProps> = ({
   const [activeTab, setActiveTab] = useState<'canvas' | 'speed' | 'zoom' | 'annotate'>('canvas');
 
   const [activeBgCategory, setActiveBgCategory] = useState<'apple' | 'grain' | 'gradient' | 'minimal'>('apple');
+  const [customImages, setCustomImages] = useState<{ id: string; name: string; value: string }[]>([]);
+  const bgFileInputRef = useRef<HTMLInputElement | null>(null);
 
   const zoomSectionRef = useRef<HTMLDivElement | null>(null);
 
@@ -204,19 +206,19 @@ export const Inspector: React.FC<InspectorProps> = ({
     {
       id: 'overlay',
       title: 'End to End',
-      caption: 'Full screen · Corner edge',
+      caption: 'Full screen Â· Corner edge',
       type: 'end-to-end',
     },
     {
       id: 'corner-cam',
       title: 'Floating Corner',
-      caption: 'Floating cam · Inset',
+      caption: 'Floating cam Â· Inset',
       type: 'corner-cam',
     },
     {
       id: 'framed',
       title: 'Spacing Around',
-      caption: 'Visible background · Spaced',
+      caption: 'Visible background Â· Spaced',
       type: 'spaced',
     },
     {
@@ -275,49 +277,55 @@ export const Inspector: React.FC<InspectorProps> = ({
   };
 
   const bgCategories = [
-    { id: 'apple', label: 'Apple', icon: '' },
-    { id: 'grain', label: 'Film Grain', icon: '✦' },
-    { id: 'gradient', label: 'Gradients', icon: '◈' },
-    { id: 'minimal', label: 'Minimal', icon: '◻' },
+    { id: 'apple', label: 'Image', icon: 'ðŸ–¼' },
+    { id: 'grain', label: 'Grain', icon: 'âœ¦' },
+    { id: 'gradient', label: 'Gradient', icon: 'â—ˆ' },
+    { id: 'minimal', label: 'Minimal', icon: 'â—»' },
   ] as const;
 
   const filteredBgPresets = BACKGROUND_PRESETS.filter((p) => p.category === activeBgCategory);
 
+  const handleUploadCustomImage = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = typeof reader.result === 'string' ? reader.result : '';
+      if (!dataUrl) return;
+      const value = `url("${dataUrl}")`;
+      const id = `custom_img_${Date.now()}`;
+      setCustomImages((prev) => [...prev, { id, name: file.name, value }]);
+      onUpdateAppearance({ background: value });
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
   return (
     <aside
       style={{ width: isCollapsed ? 0 : width }}
-      className={`shrink-0 bg-white dark:bg-[#1E232E] border-l border-slate-200 dark:border-white/10 flex flex-col h-full overflow-hidden select-none text-slate-800 dark:text-[#EDEDED] font-sans transition-[width] duration-300 ${
+      className={`shrink-0 bg-white dark:bg-[#1E232E] border-l border-slate-200 dark:border-white/10 flex flex-row h-full overflow-hidden select-none text-slate-800 dark:text-[#EDEDED] font-sans transition-[width] duration-300 ${
         isCollapsed ? 'w-0 border-l-0 pointer-events-none ease-out' : 'ease-in'
       } relative`}
     >
-      {/* Sidebar Header */}
-      <div className="px-4 py-3 border-b border-slate-200 dark:border-white/10 flex items-center justify-between transition-colors bg-slate-50/70 dark:bg-[#232936]/70 shrink-0">
-        <h3 className="font-bold text-xs text-slate-900 dark:text-white tracking-wider uppercase flex items-center gap-2">
-          <div className="w-2 h-2 rounded-full bg-[#D90000]" />
-          <span>{t.editor?.studioTools || 'STUDIO INSPECTOR'}</span>
-        </h3>
-        <div className="flex items-center gap-1.5">
-          {onToggleCollapse && (
-            <div className="relative group">
-              <button
-                type="button"
-                onClick={onToggleCollapse}
-                className="p-1 rounded-md text-slate-400 hover:text-slate-700 dark:text-zinc-400 dark:hover:text-zinc-200 hover:bg-slate-200/60 dark:hover:bg-[#2B3242] transition-colors cursor-pointer"
-                aria-label="Minimize studio inspector"
-              >
-                <ArrowRight01Icon className="w-3.5 h-3.5" />
-              </button>
-              <div className="pointer-events-none opacity-0 group-hover:opacity-100 transition-all duration-150 absolute top-full right-0 mt-1.5 px-2.5 py-1 rounded-lg bg-slate-900/95 dark:bg-white/95 text-white dark:text-slate-950 text-xs font-semibold shadow-xl whitespace-nowrap z-50 border border-white/10 dark:border-black/10">
-                Collapse Inspector
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
+      {/* Left Side Minimize Rail */}
+      {onToggleCollapse && (
+        <button
+          type="button"
+          onClick={onToggleCollapse}
+          className="w-5 shrink-0 border-r border-slate-200 dark:border-white/10 bg-slate-50/90 dark:bg-[#191E28] hover:bg-slate-100 dark:hover:bg-[#232936] text-slate-400 hover:text-slate-800 dark:text-zinc-500 dark:hover:text-zinc-200 transition-colors cursor-pointer flex items-center justify-center"
+          aria-label="Collapse Inspector"
+          title="Collapse Inspector"
+        >
+          <ArrowRight01Icon className="w-3.5 h-3.5" />
+        </button>
+      )}
 
-      {/* OpenScreen-style Segmented Tab Bar */}
-      <div className="px-3 pt-2.5 pb-2 border-b border-slate-200 dark:border-white/10 bg-slate-50/40 dark:bg-[#1B202B]/70 shrink-0">
-        <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-[#151922] border border-slate-200/80 dark:border-white/10">
+      {/* Main Inspector Column */}
+      <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+      {/* Compact Studio Tab Bar */}
+      <div className="px-2.5 pt-2 pb-1.5 bg-white dark:bg-[#1E232E] border-b border-slate-100 dark:border-white/5 shrink-0">
+        <div className="bg-slate-100/90 dark:bg-[#171B24] p-1 rounded-xl grid grid-cols-4 gap-0.5">
           {[
             { id: 'canvas' as const, label: 'Canvas', icon: Layers01Icon },
             { id: 'speed' as const, label: 'Crop/Spd', icon: Gauge },
@@ -331,14 +339,14 @@ export const Inspector: React.FC<InspectorProps> = ({
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
+                className={`flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-lg text-[10px] font-semibold transition-all cursor-pointer ${
                   active
-                    ? 'bg-white dark:bg-[#2B3242] text-slate-900 dark:text-white shadow-xs border border-slate-200/70 dark:border-white/10'
-                    : 'text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-white dark:bg-[#252B3B] text-slate-900 dark:text-white shadow-xs font-bold'
+                    : 'text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200'
                 }`}
               >
-                <Icon className={`w-3.5 h-3.5 ${active ? 'text-[#D90000]' : ''}`} />
-                <span>{tab.label}</span>
+                <Icon className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-[#D90000]' : ''}`} />
+                <span className="leading-tight">{tab.label}</span>
               </button>
             );
           })}
@@ -346,12 +354,12 @@ export const Inspector: React.FC<InspectorProps> = ({
       </div>
 
       {/* Tab Body */}
-      <div className="flex-1 overflow-y-auto p-3 space-y-3 text-xs">
+      <div className="flex-1 overflow-y-auto p-2.5 space-y-2.5 text-xs">
         {/* TAB 1: CANVAS (LAYOUT + BACKDROP) */}
         {activeTab === 'canvas' && (
-          <div className="space-y-3">
+          <div className="space-y-2.5">
           <div className="bg-slate-50 dark:bg-[#232936]/75 rounded-xl border border-slate-200 dark:border-white/10 overflow-hidden shadow-xs">
-            <div className="px-3 pb-3 pt-2 space-y-3 border-t border-slate-200 dark:border-white/10">
+            <div className="p-2.5 space-y-2.5">
               {/* Layout Grid */}
               <div className="grid grid-cols-2 gap-2">
                 {layoutPresets.map((item) => {
@@ -363,7 +371,7 @@ export const Inspector: React.FC<InspectorProps> = ({
                       onClick={() => handleSelectLayout(item.id)}
                       className={`group relative flex flex-col p-2 rounded-xl text-left transition-all cursor-pointer border ${
                         isSelected
-                          ? 'bg-[#8DB355]/10 border-[#8DB355] ring-2 ring-[#8DB355]/25 shadow-xs'
+                          ? 'bg-[#5B8F0F]/10 border-[#5B8F0F] ring-2 ring-[#5B8F0F]/25 shadow-xs'
                           : 'bg-white dark:bg-[#2B3242] border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20'
                       }`}
                     >
@@ -462,7 +470,7 @@ export const Inspector: React.FC<InspectorProps> = ({
                     onClick={onRestoreCustomLayout}
                     className={`col-span-2 group relative flex items-center gap-2.5 p-2 rounded-xl text-left transition-all cursor-pointer border ${
                       isUsingCustomLayout
-                        ? 'bg-[#8DB355]/10 border-[#8DB355] ring-2 ring-[#8DB355]/25 shadow-xs'
+                        ? 'bg-[#5B8F0F]/10 border-[#5B8F0F] ring-2 ring-[#5B8F0F]/25 shadow-xs'
                         : 'bg-white dark:bg-[#2B3242] border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20'
                     }`}
                   >
@@ -490,13 +498,13 @@ export const Inspector: React.FC<InspectorProps> = ({
                           Custom (Recorded)
                         </span>
                         {isUsingCustomLayout && (
-                          <div className="w-4 h-4 rounded-full bg-[#8DB355] text-white flex items-center justify-center shrink-0">
+                          <div className="w-4 h-4 rounded-full bg-[#5B8F0F] text-white flex items-center justify-center shrink-0">
                             <Tick01Icon className="w-2.5 h-2.5" />
                           </div>
                         )}
                       </div>
                       <span className="text-[9px] text-slate-500 dark:text-zinc-400 mt-0.5 block leading-tight truncate">
-                        Original manual placement · Session only
+                        Original manual placement Â· Session only
                       </span>
                     </div>
                   </button>
@@ -526,11 +534,11 @@ export const Inspector: React.FC<InspectorProps> = ({
                 </div>
               </div>
 
-              {/* Fine Tune Padding Slider */}
+              {/* Canvas Padding Slider */}
               <div>
                 <div className="flex justify-between items-center mb-1">
-                  <span className="text-[11px] text-slate-600 dark:text-zinc-400">Canvas Spacing</span>
-                  <span className="font-mono text-[11px] text-[#8DB355] font-bold">
+                  <span className="text-[11px] text-slate-600 dark:text-zinc-400">Canvas Padding</span>
+                  <span className="font-mono text-[11px] text-[#5B8F0F] font-bold">
                     {appearance.padding}px
                   </span>
                 </div>
@@ -538,10 +546,10 @@ export const Inspector: React.FC<InspectorProps> = ({
                   type="range"
                   min="0"
                   max="64"
-                  step="4"
+                  step="2"
                   value={appearance.padding}
                   onChange={(e) => onUpdateAppearance({ padding: parseInt(e.target.value, 10) })}
-                  className="w-full h-1.5 bg-slate-200 dark:bg-white/15 rounded-lg appearance-none cursor-pointer accent-[#D90000]"
+                  className="w-full h-1.5 bg-slate-200 dark:bg-white/15 rounded-lg appearance-none cursor-pointer accent-[#D90000] focus:outline-none"
                 />
               </div>
 
@@ -549,7 +557,7 @@ export const Inspector: React.FC<InspectorProps> = ({
               <div>
                 <div className="flex justify-between items-center mb-1">
                   <span className="text-[11px] text-slate-600 dark:text-zinc-400">Corner Radius</span>
-                  <span className="font-mono text-[11px] text-[#8DB355] font-bold">
+                  <span className="font-mono text-[11px] text-[#5B8F0F] font-bold">
                     {appearance.borderRadius}px
                   </span>
                 </div>
@@ -560,7 +568,7 @@ export const Inspector: React.FC<InspectorProps> = ({
                   step="2"
                   value={appearance.borderRadius}
                   onChange={(e) => onUpdateAppearance({ borderRadius: parseInt(e.target.value, 10) })}
-                  className="w-full h-1.5 bg-slate-200 dark:bg-white/15 rounded-lg appearance-none cursor-pointer accent-[#D90000]"
+                  className="w-full h-1.5 bg-slate-200 dark:bg-white/15 rounded-lg appearance-none cursor-pointer accent-[#D90000] focus:outline-none"
                 />
               </div>
 
@@ -607,7 +615,7 @@ export const Inspector: React.FC<InspectorProps> = ({
                       className={`text-[10px] font-semibold px-2 py-0.5 rounded cursor-pointer border transition-colors ${
                         appearance.cameraHidden
                           ? 'bg-rose-500/10 text-rose-500 border-rose-500/30'
-                          : 'bg-[#8DB355]/10 text-[#8DB355] border-[#8DB355]/30'
+                          : 'bg-[#5B8F0F]/10 text-[#5B8F0F] border-[#5B8F0F]/30'
                       }`}
                     >
                       {appearance.cameraHidden ? 'Hidden' : 'Visible'}
@@ -730,7 +738,7 @@ export const Inspector: React.FC<InspectorProps> = ({
                               }
                               className={`py-1 text-[10px] font-semibold rounded border transition-all cursor-pointer ${
                                 (appearance.cameraShape || 'circle') === sh.id
-                                  ? 'bg-[#8DB355] border-[#8DB355] text-white font-bold'
+                                  ? 'bg-[#5B8F0F] border-[#5B8F0F] text-white font-bold'
                                   : 'bg-white dark:bg-[#2B3242] border-slate-200 dark:border-white/10 text-slate-700 dark:text-zinc-300'
                               }`}
                             >
@@ -744,13 +752,13 @@ export const Inspector: React.FC<InspectorProps> = ({
                       <div>
                         <div className="flex justify-between items-center mb-1">
                           <span className="text-[10px] text-slate-600 dark:text-zinc-400">Size</span>
-                          <span className="font-mono text-[10px] text-[#8DB355] font-bold">
+                          <span className="font-mono text-[10px] text-[#5B8F0F] font-bold">
                             {appearance.cameraSize || 25}%
                           </span>
                         </div>
                         <input
                           type="range"
-                          min="15"
+                          min="5"
                           max="40"
                           step="1"
                           value={appearance.cameraSize || 25}
@@ -816,8 +824,8 @@ export const Inspector: React.FC<InspectorProps> = ({
                 ))}
               </div>
 
-              {/* Presets Grid */}
-              <div className="grid grid-cols-2 gap-2 max-h-56 overflow-y-auto pr-0.5">
+              {/* Presets Grid (Square Image Swatches + Add Image button in Image tab) */}
+              <div className={`grid gap-2 max-h-56 overflow-y-auto pr-0.5 ${activeBgCategory === 'apple' ? 'grid-cols-4' : 'grid-cols-2'}`}>
                 {filteredBgPresets.map((preset) => {
                   const isSelected = appearance.background === preset.value;
                   return (
@@ -825,15 +833,20 @@ export const Inspector: React.FC<InspectorProps> = ({
                       key={preset.id}
                       type="button"
                       onClick={() => onUpdateAppearance({ background: preset.value })}
-                      className={`group relative flex flex-col p-1.5 rounded-xl border transition-all cursor-pointer text-left ${
+                      title={preset.name}
+                      className={`group relative flex flex-col rounded-xl border transition-all cursor-pointer text-left overflow-hidden ${
+                        activeBgCategory === 'apple' ? 'p-0.5 aspect-square' : 'p-1.5'
+                      } ${
                         isSelected
-                          ? 'border-[#8DB355] ring-2 ring-[#8DB355]/30 bg-[#8DB355]/10 shadow-xs'
+                          ? 'border-[#5B8F0F] ring-2 ring-[#5B8F0F]/40 bg-[#5B8F0F]/10 shadow-xs'
                           : 'border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20 bg-white dark:bg-[#2B3242]'
                       }`}
                       aria-label={preset.name}
                     >
                       <div
-                        className="w-full h-11 rounded-lg mb-1.5 border border-black/10 dark:border-white/10 relative overflow-hidden bg-cover bg-center"
+                        className={`w-full rounded-lg border border-black/10 dark:border-white/10 relative overflow-hidden bg-cover bg-center ${
+                          activeBgCategory === 'apple' ? 'h-full' : 'h-11 mb-1.5'
+                        }`}
                         style={{
                           background: preset.value.startsWith('http') || preset.value.startsWith('data:')
                             ? `url(${preset.value}) center/cover no-repeat`
@@ -841,17 +854,63 @@ export const Inspector: React.FC<InspectorProps> = ({
                         }}
                       >
                         {isSelected && (
-                          <div className="absolute top-1 right-1 w-4 h-4 rounded-full bg-[#8DB355] text-white flex items-center justify-center shadow-xs">
+                          <div className="absolute top-1 right-1 w-4 h-4 rounded-full bg-[#5B8F0F] text-white flex items-center justify-center shadow-xs">
                             <Tick01Icon className="w-2.5 h-2.5" />
                           </div>
                         )}
                       </div>
-                      <span className="font-semibold text-[10px] text-slate-800 dark:text-zinc-200 truncate w-full">
-                        {preset.name}
-                      </span>
+                      {activeBgCategory !== 'apple' && (
+                        <span className="font-semibold text-[10px] text-slate-800 dark:text-zinc-200 truncate w-full">
+                          {preset.name}
+                        </span>
+                      )}
                     </button>
                   );
                 })}
+
+                {activeBgCategory === 'apple' &&
+                  customImages.map((img) => {
+                    const isSelected = appearance.background === img.value;
+                    return (
+                      <button
+                        key={img.id}
+                        type="button"
+                        onClick={() => onUpdateAppearance({ background: img.value })}
+                        title={img.name}
+                        className={`relative p-0.5 aspect-square rounded-xl border transition-all cursor-pointer overflow-hidden ${
+                          isSelected
+                            ? 'border-[#5B8F0F] ring-2 ring-[#5B8F0F]/40 shadow-xs'
+                            : 'border-slate-200 dark:border-white/10 hover:border-slate-300'
+                        }`}
+                      >
+                        <div
+                          className="w-full h-full rounded-lg bg-cover bg-center"
+                          style={{ background: img.value, backgroundSize: 'cover', backgroundPosition: 'center' }}
+                        />
+                      </button>
+                    );
+                  })}
+
+                {activeBgCategory === 'apple' && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => bgFileInputRef.current?.click()}
+                      className="aspect-square rounded-xl border border-dashed border-slate-300 dark:border-white/20 hover:border-[#D90000] hover:bg-slate-100/70 dark:hover:bg-white/5 flex items-center justify-center text-slate-400 hover:text-[#D90000] transition-colors cursor-pointer"
+                      title="Upload custom background image"
+                      aria-label="Upload custom background image"
+                    >
+                      <Plus className="w-4 h-4" />
+                    </button>
+                    <input
+                      ref={bgFileInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleUploadCustomImage}
+                      className="hidden"
+                    />
+                  </>
+                )}
               </div>
             </div>
           </div>
@@ -967,7 +1026,7 @@ export const Inspector: React.FC<InspectorProps> = ({
                     onClick={() => onAddSpeedAtTime(currentTime, 2)}
                     className="px-2 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-400 text-[10px] font-bold cursor-pointer"
                   >
-                    + Add 2× at Playhead
+                    + Add 2Ã— at Playhead
                   </button>
                 )}
               </div>
@@ -976,7 +1035,7 @@ export const Inspector: React.FC<InspectorProps> = ({
                 <div className="p-2.5 rounded-xl bg-white dark:bg-[#1B202B] border border-amber-500/30 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-bold text-amber-500">
-                      Selected ({selectedSpeed.start.toFixed(1)}s – {selectedSpeed.end.toFixed(1)}s)
+                      Selected ({selectedSpeed.start.toFixed(1)}s â€“ {selectedSpeed.end.toFixed(1)}s)
                     </span>
                     {onRemoveTimelineItem && (
                       <button
@@ -1001,14 +1060,14 @@ export const Inspector: React.FC<InspectorProps> = ({
                             : 'bg-slate-50 dark:bg-[#232936] border-slate-200 dark:border-white/10 text-slate-700 dark:text-zinc-300'
                         }`}
                       >
-                        {spd}×
+                        {spd}Ã—
                       </button>
                     ))}
                   </div>
                 </div>
               ) : (
                 <p className="text-[10px] text-slate-500 dark:text-zinc-400">
-                  Click the <strong>Speed</strong> lane on the timeline (or click <em>+ Add 2×</em>) to speed up or slow down any section.
+                  Click the <strong>Speed</strong> lane on the timeline (or click <em>+ Add 2Ã—</em>) to speed up or slow down any section.
                 </p>
               )}
             </div>
@@ -1059,7 +1118,7 @@ export const Inspector: React.FC<InspectorProps> = ({
                     <div className="flex justify-between text-xs">
                       <span className="text-slate-500 dark:text-zinc-400">Zoom Depth</span>
                       <span className="font-mono text-[11px] font-bold text-slate-700 dark:text-zinc-200">
-                        {selectedZoom.scale.toFixed(1)}×
+                        {selectedZoom.scale.toFixed(1)}Ã—
                       </span>
                     </div>
                     <input
@@ -1179,7 +1238,7 @@ export const Inspector: React.FC<InspectorProps> = ({
                   <div className="flex justify-between text-xs">
                     <span className="text-slate-500 dark:text-zinc-400">Default Zoom Scale</span>
                     <span className="font-mono text-[11px] font-bold text-slate-700 dark:text-zinc-200">
-                      {(appearance.autoZoomScale || 1.6).toFixed(1)}×
+                      {(appearance.autoZoomScale || 1.6).toFixed(1)}Ã—
                     </span>
                   </div>
                   <input
@@ -1387,7 +1446,7 @@ export const Inspector: React.FC<InspectorProps> = ({
 
                 {(selectedAnnotation.kind === 'text' || selectedAnnotation.kind === 'arrow') && (
                   <div className="flex items-center gap-1.5">
-                    {['#D90000', '#0EA5E9', '#8DB355', '#F59E0B', '#111827'].map((col) => (
+                    {['#D90000', '#0EA5E9', '#5B8F0F', '#F59E0B', '#111827'].map((col) => (
                       <button
                         key={col}
                         type="button"
@@ -1446,6 +1505,7 @@ export const Inspector: React.FC<InspectorProps> = ({
             )}
           </div>
         )}
+      </div>
       </div>
     </aside>
   );

@@ -316,7 +316,7 @@ export const RecordingsLibrary: React.FC<RecordingsLibraryProps> = ({
                   ) : rec.mode === 'cam_only' ? (
                     <Camera01Icon className="w-3 h-3 text-[#FF6666]" />
                   ) : rec.mode === 'audio_only' ? (
-                    <RadioIcon className="w-3 h-3 text-[#8DB355]" />
+                    <RadioIcon className="w-3 h-3 text-[#5B8F0F]" />
                   ) : (
                     <Film01Icon className="w-3 h-3 text-slate-300" />
                   )}
@@ -345,7 +345,7 @@ export const RecordingsLibrary: React.FC<RecordingsLibraryProps> = ({
                       />
                       <button
                         onClick={() => handleSaveEdit(rec.id)}
-                        className="p-1 text-[#8DB355] hover:bg-slate-100 dark:hover:bg-[#2B3242] rounded cursor-pointer"
+                        className="p-1 text-[#5B8F0F] hover:bg-slate-100 dark:hover:bg-[#2B3242] rounded cursor-pointer"
                       >
                         <Tick01Icon className="w-4 h-4" />
                       </button>
@@ -376,7 +376,7 @@ export const RecordingsLibrary: React.FC<RecordingsLibraryProps> = ({
                       <Calendar03Icon className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500" />
                       {formatDate(rec.createdAt)}
                     </span>
-                    <span>·</span>
+                    <span>Â·</span>
                     <span className="font-mono text-slate-700 dark:text-zinc-300 font-medium">{formatBytes(rec.size, 1, currentLang)}</span>
                   </div>
 
@@ -595,7 +595,7 @@ export const RecordingsLibrary: React.FC<RecordingsLibraryProps> = ({
               <div>
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">{activePlayback.title}</h3>
                 <span className="text-xs text-slate-500 dark:text-zinc-400">
-                  {formatDate(activePlayback.createdAt)} · {formatBytes(activePlayback.size, 1, currentLang)}
+                  {formatDate(activePlayback.createdAt)} Â· {formatBytes(activePlayback.size, 1, currentLang)}
                 </span>
               </div>
               <button

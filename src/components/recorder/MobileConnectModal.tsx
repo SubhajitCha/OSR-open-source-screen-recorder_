@@ -72,14 +72,14 @@ export const MobileConnectModal: React.FC<MobileConnectModalProps> = ({
         return (
           <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/40 text-[11px] font-medium text-blue-700 dark:text-blue-300">
             <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse shrink-0" />
-            <span>Waiting for phone — scan QR with camera</span>
+            <span>Waiting for phone â€” scan QR with camera</span>
           </div>
         );
       case 'connecting':
         return (
           <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/40 text-[11px] font-medium text-amber-700 dark:text-amber-300">
             <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse shrink-0" />
-            <span>Phone detected — establishing WebRTC stream...</span>
+            <span>Phone detected â€” establishing WebRTC stream...</span>
           </div>
         );
       case 'connected':
@@ -87,7 +87,7 @@ export const MobileConnectModal: React.FC<MobileConnectModalProps> = ({
           <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/40 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
             <span className="truncate">
-              Connected to {deviceInfo?.deviceName || 'Mobile Device'} · P2P Active
+              Connected to {deviceInfo?.deviceName || 'Mobile Device'} Â· P2P Active
             </span>
           </div>
         );
@@ -126,7 +126,7 @@ export const MobileConnectModal: React.FC<MobileConnectModalProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-white/10">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-[#8DB355]/15 text-[#6b8e36] dark:text-[#a2c86b] border border-[#8DB355]/30 flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-xl bg-[#5B8F0F]/15 text-[#6b8e36] dark:text-[#a2c86b] border border-[#5B8F0F]/30 flex items-center justify-center shrink-0">
               <SmartPhone01Icon className="w-4 h-4" />
             </div>
             <div className="min-w-0">
@@ -168,16 +168,16 @@ export const MobileConnectModal: React.FC<MobileConnectModalProps> = ({
                   </span>
                   <div className="flex items-center gap-2 text-[11px] font-medium">
                     <span className="flex items-center gap-1 text-slate-700 dark:text-zinc-200">
-                      <Camera01Icon className="w-3.5 h-3.5 text-[#8DB355]" />
+                      <Camera01Icon className="w-3.5 h-3.5 text-[#5B8F0F]" />
                       {deviceInfo.hasVideo
                         ? deviceInfo.videoResolution
-                          ? `${deviceInfo.videoResolution.width}×${deviceInfo.videoResolution.height}`
+                          ? `${deviceInfo.videoResolution.width}Ã—${deviceInfo.videoResolution.height}`
                           : 'Video Live'
                         : 'No Video'}
                     </span>
-                    <span className="text-slate-300 dark:text-zinc-700">·</span>
+                    <span className="text-slate-300 dark:text-zinc-700">Â·</span>
                     <span className="flex items-center gap-1 text-slate-700 dark:text-zinc-200">
-                      <Mic01Icon className="w-3.5 h-3.5 text-[#8DB355]" />
+                      <Mic01Icon className="w-3.5 h-3.5 text-[#5B8F0F]" />
                       {deviceInfo.hasAudio ? (deviceInfo.micMuted ? 'Muted' : 'Audio Live') : 'No Mic'}
                     </span>
                   </div>
@@ -231,7 +231,7 @@ export const MobileConnectModal: React.FC<MobileConnectModalProps> = ({
                     </button>
                   </div>
                   <p className="text-[11px] text-slate-500 dark:text-zinc-400">
-                    Scan with iPhone or Android camera — no app needed.
+                    Scan with iPhone or Android camera â€” no app needed.
                   </p>
                 </div>
 
@@ -264,7 +264,7 @@ export const MobileConnectModal: React.FC<MobileConnectModalProps> = ({
 
               <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500 dark:text-zinc-400">
                 <Wifi01Icon className="w-3 h-3 shrink-0" />
-                <span>Direct peer-to-peer stream · Zero server upload</span>
+                <span>Direct peer-to-peer stream Â· Zero server upload</span>
               </div>
             </>
           )}

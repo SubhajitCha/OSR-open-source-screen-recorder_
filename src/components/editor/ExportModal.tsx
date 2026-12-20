@@ -63,7 +63,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           particleCount: 50,
           spread: 60,
           origin: { y: 0.6 },
-          colors: ['#D90000', '#8DB355', '#FFEA93', '#000000'],
+          colors: ['#D90000', '#5B8F0F', '#FFEA93', '#000000'],
         });
       } catch {}
     } catch (err) {
@@ -228,12 +228,12 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                 </div>
                 <div className="flex justify-between">
                   <span>Background:</span>
-                  <span className="font-semibold text-[#8DB355]">Applied canvas style</span>
+                  <span className="font-semibold text-[#5B8F0F]">Applied canvas style</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Framing:</span>
                   <span className="font-semibold text-[#FFEA93]">
-                    {project.appearance.padding}px padding · {project.appearance.borderRadius}px radius
+                    {project.appearance.padding}px padding Â· {project.appearance.borderRadius}px radius
                   </span>
                 </div>
               </div>
@@ -268,7 +268,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           ) : (
             /* Done State */
             <div className="py-4 flex flex-col items-center justify-center text-center space-y-4">
-              <div className="w-14 h-14 rounded-2xl bg-[#8DB355]/20 text-[#8DB355] flex items-center justify-center shadow-lg border border-[#8DB355]/30">
+              <div className="w-14 h-14 rounded-2xl bg-[#5B8F0F]/20 text-[#5B8F0F] flex items-center justify-center shadow-lg border border-[#5B8F0F]/30">
                 <Tick01Icon className="w-8 h-8" />
               </div>
 
@@ -277,7 +277,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                   Render Completed!
                 </h4>
                 <p className="text-xs text-[#8E8E98]">
-                  Output size: {exportedBlob ? formatBytes(exportedBlob.size, 1, currentLang) : 'Ready'} • {options.resolutionPreset} @ {options.fps} FPS
+                  Output size: {exportedBlob ? formatBytes(exportedBlob.size, 1, currentLang) : 'Ready'} â€¢ {options.resolutionPreset} @ {options.fps} FPS
                 </p>
               </div>
             </div>
@@ -311,7 +311,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                 disabled={isSaved || isSaving}
                 className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border transition-all cursor-pointer ${
                   isSaved
-                    ? 'bg-[#18331E] border-[#8DB355] text-[#8DB355]'
+                    ? 'bg-[#18331E] border-[#5B8F0F] text-[#5B8F0F]'
                     : 'bg-[#2B3242] hover:bg-[#353E54] border-white/15 text-[#D1D1D6]'
                 }`}
               >

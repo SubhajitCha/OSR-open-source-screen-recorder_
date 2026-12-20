@@ -13,7 +13,7 @@
   --ease-snappy: cubic-bezier(0.16, 1, 0.3, 1);
   --color-brand-red: #D90000;
   --color-brand-cream: #FFEA93;
-  --color-brand-sage: #8DB355;
+  --color-brand-sage: #5B8F0F;
   --color-brand-black: #000000;
 }
 
@@ -125,16 +125,16 @@ html.dark ::-webkit-scrollbar-thumb:hover {
    ========================================================================== */
 
 :root {
-  --nav-height: 3.75rem;
-  --nav-padding-block: 0.5rem;
+  --nav-height: 60px;
+  --nav-padding-block: 0px;
   --nav-padding-inline: 1rem;
   --scrollbar-width: 0px;
 }
 
 @media (min-width: 640px) {
   :root {
-    --nav-height: 4rem;
-    --nav-padding-block: 0.625rem;
+    --nav-height: 60px;
+    --nav-padding-block: 0px;
     --nav-padding-inline: 1.5rem;
   }
 }

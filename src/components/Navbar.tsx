@@ -415,9 +415,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <header
       id="main-navbar"
-      className={`header ${resolvedTheme === 'dark' ? 'surface--dark' : 'surface--light'} ${
-        isEditingMode ? 'h-11 sm:h-12' : 'h-13 sm:h-14'
-      }`}
+      className={`header ${resolvedTheme === 'dark' ? 'surface--dark' : 'surface--light'} h-[60px]`}
       data-can-hide={canHide ? 'true' : 'false'}
       data-scrolled={isScrolled ? 'true' : 'false'}
       data-open="false"
@@ -435,11 +433,9 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       <nav aria-label="Main navigation" className="header__nav">
         <div
-          className={`max-w-7xl mx-auto w-full ${
-            isEditingMode ? 'h-11 sm:h-12' : 'h-13 sm:h-14'
-          } px-2 sm:px-4 lg:px-6 grid grid-cols-[auto_1fr_auto] md:grid-cols-[1fr_auto_1fr] items-center gap-1 sm:gap-2.5 lg:gap-4 relative z-10`}
+          className="max-w-7xl mx-auto w-full h-[60px] px-2 sm:px-4 lg:px-6 grid grid-cols-[auto_1fr_auto] md:grid-cols-[1fr_auto_1fr] items-center gap-1 sm:gap-2.5 lg:gap-4 relative z-10"
         >
-          {/* ── LEFT: Clean Brand Identity ── */}
+          {/* â”€â”€ LEFT: Clean Brand Identity â”€â”€ */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0 justify-self-start z-10">
           <div className="relative group flex items-center">
             <button
@@ -453,7 +449,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="relative flex items-center justify-center shrink-0">
               <div className="relative w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-gradient-to-tr from-[#000000] via-zinc-800 to-zinc-950 dark:from-[#000000] dark:via-zinc-900 dark:to-zinc-800 p-[1.5px] shadow-xs flex items-center justify-center group-hover:scale-105 transition-transform border border-white/10">
                 <div className="w-full h-full rounded-[10px] bg-[#000000] flex items-center justify-center overflow-hidden relative">
-                  <div className="w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full bg-gradient-to-tr from-[#8DB355] to-[#FFEA93] p-[1px] shadow-xs flex items-center justify-center">
+                  <div className="w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full bg-gradient-to-tr from-[#5B8F0F] to-[#FFEA93] p-[1px] shadow-xs flex items-center justify-center">
                     <div className="w-1.5 h-1.5 rounded-full bg-[#D90000] shadow-xs" />
                   </div>
                 </div>
@@ -475,20 +471,38 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
             <div className="pointer-events-none absolute top-full left-0 mt-2 z-50 opacity-0 -translate-y-1.5 scale-95 group-hover:opacity-100 group-hover:translate-y-0 group-hover:scale-100 transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] whitespace-nowrap hidden sm:block">
               <div className="px-2.5 py-1 rounded-lg bg-slate-900/95 dark:bg-white/95 text-white dark:text-slate-950 text-xs font-semibold shadow-xl shadow-black/20 backdrop-blur-md border border-white/10 dark:border-black/10 select-none">
-                FSR Studio — Start Screen
+                FSR Studio â€” Start Screen
               </div>
             </div>
           </div>
+
+          {!isRecording && !isEditingMode && (
+            <div className="hidden md:flex items-center gap-2.5 pl-1">
+              <span className="h-4 w-px bg-slate-200 dark:bg-white/15" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={() => onSelectView('updates')}
+                className={`text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap px-2 py-1 rounded-lg ${
+                  activeView === 'updates'
+                    ? 'text-[#D90000] dark:text-red-400 bg-[#D90000]/10'
+                    : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-white/5'
+                }`}
+              >
+                Changelog
+              </button>
+            </div>
+          )}
         </div>
 
-        {/* ── CENTER: In-flow grid track (mathematically centered on wide viewports, never overlaps siblings on narrower ones) ── */}
+        {/* â”€â”€ CENTER: In-flow grid track (mathematically centered on wide viewports, never overlaps siblings on narrower ones) â”€â”€ */}
         <div className="justify-self-center flex items-center justify-center min-w-0 z-30">
           {centerContent}
         </div>
 
-        {/* ── RIGHT: Library button, Theme Switcher & Primary Action ── */}
+        {/* â”€â”€ RIGHT: Library button, Theme Switcher & Primary Action â”€â”€ */}
         <div className="flex items-center gap-1 sm:gap-1.5 lg:gap-2 shrink-0 justify-self-end z-10">
-          {/* Library Button - shown on desktop, or on mobile when not in studio recorder mode */}
+          {/* Library Button - hidden on the landing page, shown inside studio/editor/pages */}
+          {!(activeView === 'studio' && !hasSelectedInitialMode && recordingState === 'idle') && (
           <div
             className={`relative group items-center ${
               hasSelectedInitialMode && activeView === 'studio' ? 'hidden sm:flex' : 'flex'
@@ -525,6 +539,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               </div>
             </div>
           </div>
+          )}
 
           {/* Theme Toggle: Compact circle on mobile (< sm) */}
           <button

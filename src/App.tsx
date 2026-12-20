@@ -48,6 +48,9 @@ import { PrivacyPolicyPage } from './components/pages/PrivacyPolicyPage';
 import { AboutUsPage } from './components/pages/AboutUsPage';
 import { TermsConditionsPage } from './components/pages/TermsConditionsPage';
 import { ContactUsPage } from './components/pages/ContactUsPage';
+import { FaqPage } from './components/pages/FaqPage';
+import { UpdatesPage } from './components/pages/UpdatesPage';
+import { ComparePage } from './components/pages/ComparePage';
 import { NotFoundPage } from './components/pages/NotFoundPage';
 import { ServerErrorPage } from './components/pages/ServerErrorPage';
 import { AppFooter } from './components/AppFooter';
@@ -107,6 +110,48 @@ const ROUTE_SEO_META: Record<
     description: 'Inspect local recording session diagnostics and browser media events inside FSR Studio.',
     robots: 'noindex, follow',
   },
+  faq: {
+    path: '/faq',
+    title: 'FAQ & Screen Recording Guide — FSR Studio',
+    description:
+      'Answers on unlimited, cloud-free browser screen recording, phone-as-webcam QR pairing, direct YouTube upload, MP4 export, and privacy.',
+  },
+  updates: {
+    path: '/updates',
+    title: 'Updates Log & Changelog — FSR Studio',
+    description:
+      'Latest features, editor improvements, and fixes shipped to Free Screen Record Studio (FSR Studio).',
+  },
+  'compare-screen-studio': {
+    path: '/screen-studio-alternative',
+    title: 'Free Screen Studio Alternative (Browser-Based) — FSR Studio',
+    description:
+      'Compare FSR Studio vs Screen Studio. Record, frame, zoom, and export MP4 in any browser with zero installs, no macOS lock-in, and no watermark.',
+  },
+  'compare-camtasia': {
+    path: '/camtasia-alternative',
+    title: 'Free Camtasia Alternative Online — FSR Studio',
+    description:
+      'Compare FSR Studio vs Camtasia. Unlimited browser screen recording, built-in timeline editing, QR phone camera swap, and direct YouTube upload.',
+  },
+  'compare-loom': {
+    path: '/loom-alternative',
+    title: 'Unlimited Cloud-Free Loom Alternative — FSR Studio',
+    description:
+      'Compare FSR Studio vs Loom. Unlimited recording duration, 100% local browser privacy, no 5-minute caps, and direct YouTube publishing.',
+  },
+  'compare-cap': {
+    path: '/fsr-studio-vs-cap',
+    title: 'FSR Studio vs Cap — Zero-Install Browser Screen Recorder',
+    description:
+      'Compare FSR Studio vs Cap. Zero-install browser studio with QR mobile camera pairing, live camera swap, and direct YouTube OAuth upload.',
+  },
+  'compare-obs': {
+    path: '/fsr-studio-vs-obs-studio',
+    title: 'FSR Studio vs OBS Studio — Instant Browser Recording & Editor',
+    description:
+      'Compare FSR Studio vs OBS Studio. Skip scene configuration and external editors — record, frame, zoom, and export MP4 in one browser tab.',
+  },
   '404': {
     path: '/',
     title: 'Page Not Found (404) — FSR Studio',
@@ -138,6 +183,13 @@ function resolveViewFromLocation(): ActiveView {
       if (requested === 'documentation') requested = 'docs';
       if (requested === 'status') requested = 'services';
       if (requested === 'recordings') requested = 'library';
+      if (requested === 'faqs') requested = 'faq';
+      if (requested === 'changelog' || requested === 'whats-new') requested = 'updates';
+      if (requested === 'screen-studio-alternative' || requested === 'compare/screen-studio') requested = 'compare-screen-studio';
+      if (requested === 'camtasia-alternative' || requested === 'compare/camtasia') requested = 'compare-camtasia';
+      if (requested === 'loom-alternative' || requested === 'compare/loom') requested = 'compare-loom';
+      if (requested === 'fsr-studio-vs-cap' || requested === 'compare/cap') requested = 'compare-cap';
+      if (requested === 'fsr-studio-vs-obs-studio' || requested === 'compare/obs') requested = 'compare-obs';
 
       const validViews: ActiveView[] = [
         'studio',
@@ -145,6 +197,13 @@ function resolveViewFromLocation(): ActiveView {
         'docs',
         'services',
         'logbook',
+        'faq',
+        'updates',
+        'compare-screen-studio',
+        'compare-camtasia',
+        'compare-loom',
+        'compare-cap',
+        'compare-obs',
         'privacy',
         'about',
         'terms',
@@ -1697,6 +1756,43 @@ export default function App() {
             onOpenStudio={() => {
               navigateToView('studio');
               setRecordingState('idle');
+            }}
+          />
+        ) : activeView === 'faq' ? (
+          /* VIEW 4B: FAQ & Comprehensive Guide Page */
+          <FaqPage
+            onOpenStudio={() => {
+              navigateToView('studio');
+              handleSwitchMode('screen_cam', 'overlay');
+            }}
+            onNavigate={(view) => {
+              navigateToView(view);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        ) : activeView === 'updates' ? (
+          /* VIEW 4C: Updates Log / Changelog Page */
+          <UpdatesPage
+            onOpenStudio={() => {
+              navigateToView('studio');
+              handleSwitchMode('screen_cam', 'overlay');
+            }}
+            onNavigate={(view) => {
+              navigateToView(view);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        ) : activeView.startsWith('compare-') ? (
+          /* VIEW 4D: Competitor Comparison Pages */
+          <ComparePage
+            competitor={activeView.replace('compare-', '') as 'screen-studio' | 'camtasia' | 'loom' | 'cap' | 'obs'}
+            onOpenStudio={() => {
+              navigateToView('studio');
+              handleSwitchMode('screen_cam', 'overlay');
+            }}
+            onNavigate={(view) => {
+              navigateToView(view);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
           />
         ) : activeView === 'privacy' ? (

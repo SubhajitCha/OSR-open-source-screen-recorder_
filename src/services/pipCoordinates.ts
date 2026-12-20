@@ -62,6 +62,11 @@ export function calculatePipMetrics(
     }
   }
 
+  // Exact continuous percentage override (e.g. 5%-40% from editor slider)
+  if (config.sizePct !== undefined && config.sizePct >= 5 && config.sizePct <= 90) {
+    wPct = config.sizePct;
+  }
+
   // If custom width has been explicitly assigned via drag/resize
   if (
     config.position === 'custom' &&

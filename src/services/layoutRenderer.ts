@@ -380,6 +380,8 @@ export function drawCompositionScene(options: DrawSceneOptions): void {
   const { appearance } = project;
   const {
     background,
+    padding,
+    borderRadius,
     showCursor = false,
     cursorScale = 1.0,
     cursorStyle = 'macos',
@@ -402,6 +404,8 @@ export function drawCompositionScene(options: DrawSceneOptions): void {
   } = appearance;
 
   const scaleFactor = Math.min(width, height) / 1080;
+  const userPadPx = Math.max(0, (padding ?? 0) * 2.2 * scaleFactor);
+  const userRadiusPx = Math.max(0, (borderRadius ?? 0) * scaleFactor);
   const effectiveScreenBorderWidth =
     screenBorderWidth !== undefined ? screenBorderWidth * scaleFactor : 2 * scaleFactor;
   const effectiveScreenBorderColor = screenBorderColor || 'rgba(255, 255, 255, 0.2)';
@@ -426,6 +430,7 @@ export function drawCompositionScene(options: DrawSceneOptions): void {
     position: cameraPosition || (layout === 'framed' ? 'bottom-left' : 'bottom-right'),
     shape: cameraShape || (layout === 'corner-cam' ? 'rounded' : 'rectangle'),
     size: cameraSize ? (cameraSize <= 18 ? 'small' : cameraSize >= 32 ? 'large' : 'medium') : 'medium',
+    sizePct: cameraSize,
     mirror: cameraMirror ?? true,
     borderWidth: cameraBorderWidth !== undefined ? Math.round(cameraBorderWidth * scaleFactor) : Math.max(2, Math.round(3 * scaleFactor)),
     borderColor: cameraBorderColor || (layout === 'corner-cam' ? 'rgba(255, 255, 255, 0.35)' : '#38bdf8'),
@@ -456,7 +461,7 @@ export function drawCompositionScene(options: DrawSceneOptions): void {
       const scrY = fittedScr.y;
       const scrW = fittedScr.w;
       const scrH = fittedScr.h;
-      const scrRadius = 20 * scaleFactor;
+      const scrRadius = borderRadius !== undefined ? userRadiusPx : 20 * scaleFactor;
 
       // Left Column: Camera Presenter Card (24% width, top/bottom aligned with screen card)
       const camW = width * 0.24;
@@ -575,7 +580,7 @@ export function drawCompositionScene(options: DrawSceneOptions): void {
       const scrY = fittedScr.y;
       const scrW = fittedScr.w;
       const scrH = fittedScr.h;
-      const scrRadius = 20 * scaleFactor;
+      const scrRadius = borderRadius !== undefined ? userRadiusPx : 20 * scaleFactor;
 
       ctx.save();
       ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
@@ -635,20 +640,22 @@ export function drawCompositionScene(options: DrawSceneOptions): void {
     ctx.clearRect(0, 0, width, height);
     renderBackgroundToCanvas(ctx, width, height, bgValue);
 
-    const marginRatio = layout === 'spaced-far' ? 0.15 : 0.07;
+    const defaultMargin = layout === 'spaced-far' ? width * 0.15 : width * 0.07;
+    const padXOuter = padding !== undefined ? userPadPx : defaultMargin;
+    const padYOuter = padding !== undefined ? userPadPx : (layout === 'spaced-far' ? height * 0.15 : height * 0.07);
     const fittedScr = fitRectToAspect(
       srcScreenW,
       srcScreenH,
-      width * marginRatio,
-      height * marginRatio,
-      width * (1 - marginRatio * 2),
-      height * (1 - marginRatio * 2)
+      padXOuter,
+      padYOuter,
+      Math.max(40, width - padXOuter * 2),
+      Math.max(40, height - padYOuter * 2)
     );
     const padX = fittedScr.x;
     const padY = fittedScr.y;
     const scrW = fittedScr.w;
     const scrH = fittedScr.h;
-    const scrRadius = (layout === 'spaced-far' ? 22 : 18) * scaleFactor;
+    const scrRadius = borderRadius !== undefined ? userRadiusPx : (layout === 'spaced-far' ? 22 : 18) * scaleFactor;
 
     // Soft drop shadow behind screen
     ctx.save();
@@ -757,18 +764,25 @@ export function drawCompositionScene(options: DrawSceneOptions): void {
   // Full screen capture (aspect-safe) with floating camera (2.5% margin)
   // -------------------------------------------------------------
   if (layout === 'corner-cam') {
-    const scr = fitRectToAspect(srcScreenW, srcScreenH, 0, 0, width, height);
-    const isLetterboxed = scr.x > 1 || scr.y > 1;
+    const scr = fitRectToAspect(
+      srcScreenW,
+      srcScreenH,
+      userPadPx,
+      userPadPx,
+      Math.max(40, width - userPadPx * 2),
+      Math.max(40, height - userPadPx * 2)
+    );
+    const hasFrame = userPadPx > 0 || userRadiusPx > 0 || scr.x > 1 || scr.y > 1;
     ctx.clearRect(0, 0, width, height);
-    if (isLetterboxed) {
+    if (hasFrame) {
       renderBackgroundToCanvas(ctx, width, height, bgValue);
     }
 
-    // Screen capture (clipped to fitted frame)
+    // Screen capture (clipped to rounded frame)
     ctx.save();
-    if (isLetterboxed) {
+    if (hasFrame) {
       ctx.beginPath();
-      ctx.rect(scr.x, scr.y, scr.w, scr.h);
+      drawRoundedRectPath(ctx, scr.x, scr.y, scr.w, scr.h, userRadiusPx);
       ctx.clip();
     }
     applyVirtualCameraTransform(ctx, scr.x, scr.y, scr.w, scr.h, zoom);
@@ -817,7 +831,7 @@ export function drawCompositionScene(options: DrawSceneOptions): void {
         scr.y,
         scr.w,
         scr.h,
-        0,
+        userRadiusPx,
         explicitScreenBorderWidth,
         screenBorderColor || '#ffffff'
       );
@@ -858,17 +872,24 @@ export function drawCompositionScene(options: DrawSceneOptions): void {
   // LAYOUT 4: END TO END ('overlay')
   // Full screen capture (aspect-safe) with corner camera flush on edge (0 margin)
   // -------------------------------------------------------------
-  const scr = fitRectToAspect(srcScreenW, srcScreenH, 0, 0, width, height);
-  const isLetterboxed = scr.x > 1 || scr.y > 1;
+  const scr = fitRectToAspect(
+    srcScreenW,
+    srcScreenH,
+    userPadPx,
+    userPadPx,
+    Math.max(40, width - userPadPx * 2),
+    Math.max(40, height - userPadPx * 2)
+  );
+  const hasFrame = userPadPx > 0 || userRadiusPx > 0 || scr.x > 1 || scr.y > 1;
   ctx.clearRect(0, 0, width, height);
-  if (isLetterboxed) {
+  if (hasFrame) {
     renderBackgroundToCanvas(ctx, width, height, bgValue);
   }
 
   ctx.save();
-  if (isLetterboxed) {
+  if (hasFrame) {
     ctx.beginPath();
-    ctx.rect(scr.x, scr.y, scr.w, scr.h);
+    drawRoundedRectPath(ctx, scr.x, scr.y, scr.w, scr.h, userRadiusPx);
     ctx.clip();
   }
   applyVirtualCameraTransform(ctx, scr.x, scr.y, scr.w, scr.h, zoom);
@@ -917,7 +938,7 @@ export function drawCompositionScene(options: DrawSceneOptions): void {
       scr.y,
       scr.w,
       scr.h,
-      0,
+      userRadiusPx,
       explicitScreenBorderWidth,
       screenBorderColor || '#ffffff'
     );

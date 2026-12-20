@@ -180,7 +180,9 @@ export const Inspector: React.FC<InspectorProps> = ({
   const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState<'canvas' | 'speed' | 'zoom' | 'captions' | 'annotate'>('canvas');
 
-  const [whisperModel, setWhisperModel] = useState<WhisperModelChoice>('onnx-community/whisper-tiny.en');
+  const [whisperModel, setWhisperModel] = useState<WhisperModelChoice>(
+    'onnx-community/whisper-tiny.en_timestamped'
+  );
   const [captionProgress, setCaptionProgress] = useState<WhisperProgressUpdate | null>(null);
   const [isGeneratingCaptions, setIsGeneratingCaptions] = useState(false);
   const [captionError, setCaptionError] = useState<string | null>(null);
@@ -1471,8 +1473,9 @@ export const Inspector: React.FC<InspectorProps> = ({
                   disabled={isGeneratingCaptions}
                   className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#1B202B] border border-slate-200 dark:border-white/15 text-[11px] font-medium text-slate-800 dark:text-zinc-200 focus:outline-none"
                 >
-                  <option value="onnx-community/whisper-tiny.en">English Fast (Tiny ~40MB)</option>
-                  <option value="onnx-community/whisper-tiny">Multilingual (Tiny ~45MB)</option>
+                  <option value="onnx-community/whisper-tiny.en_timestamped">English Fast (Tiny ~40MB)</option>
+                  <option value="onnx-community/whisper-tiny_timestamped">Multilingual (Tiny ~45MB)</option>
+                  <option value="onnx-community/whisper-base_timestamped">High Accuracy (Base ~75MB)</option>
                 </select>
 
                 <button

@@ -1,6 +1,9 @@
 import { CaptionSegment, CaptionWord } from '../types';
 
-export type WhisperModelChoice = 'onnx-community/whisper-tiny.en' | 'onnx-community/whisper-tiny';
+export type WhisperModelChoice =
+  | 'onnx-community/whisper-tiny.en_timestamped'
+  | 'onnx-community/whisper-tiny_timestamped'
+  | 'onnx-community/whisper-base_timestamped';
 
 export interface WhisperProgressUpdate {
   stage: 'extracting' | 'downloading' | 'transcribing' | 'done';
@@ -67,8 +70,9 @@ function buildCaptionSegments(output: RawWhisperOutput, fallbackDuration: number
     ];
   }
 
-  // Detect if Whisper returned short word-level tokens vs sentence chunks
-  const isWordLevel = chunks.length > 3 && chunks.every((c) => (c.text || '').trim().split(/\s+/).length <= 2);
+  // Detect if Whisper returned word-level tokens vs sentence chunks
+  const shortChunks = chunks.filter((c) => (c.text || '').trim().split(/\s+/).length <= 2).length;
+  const isWordLevel = chunks.length > 0 && shortChunks / chunks.length >= 0.75;
 
   if (!isWordLevel) {
     const segments: CaptionSegment[] = [];
@@ -150,7 +154,17 @@ function buildCaptionSegments(output: RawWhisperOutput, fallbackDuration: number
       flushBucket();
     }
 
-    bucket.push({ text: wordText, start: Math.max(0, start), end: Math.max(start + 0.1, end) });
+    const clampedStart = Math.max(0, start);
+    const clampedEnd = Math.max(clampedStart + 0.1, end);
+
+    // Attach standalone punctuation tokens to the previous word so highlight indices match 1:1
+    if (/^[,.!?;:]+$/.test(wordText) && bucket.length > 0) {
+      const prev = bucket[bucket.length - 1];
+      prev.text = `${prev.text}${wordText}`;
+      prev.end = Math.max(prev.end, clampedEnd);
+    } else {
+      bucket.push({ text: wordText, start: clampedStart, end: clampedEnd });
+    }
 
     if (/[.!?]$/.test(wordText) && bucket.length >= 3) {
       flushBucket();

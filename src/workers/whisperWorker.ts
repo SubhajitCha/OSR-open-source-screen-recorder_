@@ -78,10 +78,12 @@ self.addEventListener('message', async (event: MessageEvent) => {
 
     self.postMessage({ id, type: 'status', message: 'Transcribing audio locally...' });
 
+    const isEnglishOnly = modelId.includes('.en');
     const output = await transcriber(audio, {
       chunk_length_s: 30,
       stride_length_s: 5,
-      return_timestamps: true,
+      return_timestamps: 'word',
+      ...(isEnglishOnly ? {} : { task: 'transcribe' }),
     });
 
     self.postMessage({ id, type: 'result', output });

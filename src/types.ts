@@ -160,6 +160,23 @@ export interface RecordingMetadata {
 
 export type TimelineItemType = 'zoom' | 'cut' | 'speed' | 'camera' | 'caption' | 'annotation';
 
+export interface CaptionWord {
+  text: string;
+  start: number;
+  end: number;
+}
+
+export interface CaptionSegment {
+  id: string;
+  start: number;
+  end: number;
+  text: string;
+  words?: CaptionWord[];
+}
+
+export type CaptionStyleType = 'pill' | 'highlight' | 'outline';
+export type CaptionPositionType = 'bottom' | 'center' | 'top';
+
 export interface TimelineItem {
   id: string;
   type: TimelineItemType;
@@ -258,6 +275,10 @@ export interface AppearanceSettings {
   crop?: CropRect;
   trimStart?: number;
   trimEnd?: number;
+  captionsEnabled?: boolean;
+  captionStyle?: CaptionStyleType;
+  captionPosition?: CaptionPositionType;
+  captionFontSize?: number;
 }
 
 export interface Project {

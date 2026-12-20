@@ -1,9 +1,9 @@
-import { AnnotationItem, AppearanceSettings, CompositionLayout, CropRect, PipConfig, Project, RecordingMetadata, ZoomSegment } from '../types';
+import { AnnotationItem, AppearanceSettings, CaptionSegment, CompositionLayout, CropRect, PipConfig, Project, RecordingMetadata, ZoomSegment } from '../types';
 import { computeZoomTransformAtTime, applyVirtualCameraTransform } from './zoomEngine';
 import { drawClickEffects, drawSyntheticCursor, interpolateCursorPosition } from './cursorEngine';
 import { renderBackgroundToCanvas, DEFAULT_BACKGROUND_VALUE } from './backgroundPresets';
 import { calculatePipMetrics } from './pipCoordinates';
-import { extractAnnotationItems } from './editorEngine';
+import { extractAnnotationItems, extractCaptionSegments } from './editorEngine';
 
 export interface DrawSceneOptions {
   ctx: CanvasRenderingContext2D;
@@ -39,6 +39,121 @@ function drawScreenFrame(
   } else {
     ctx.drawImage(screenVideo, dx, dy, dw, dh);
   }
+}
+
+function drawCaptionsOnCanvas(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  captions: CaptionSegment[],
+  currentTime: number,
+  appearance: AppearanceSettings,
+  scaleFactor: number
+): void {
+  if (appearance.captionsEnabled === false || captions.length === 0) return;
+
+  const active = captions.find((c) => currentTime >= c.start && currentTime <= c.end);
+  if (!active || !active.text.trim()) return;
+
+  const style = appearance.captionStyle || 'pill';
+  const position = appearance.captionPosition || 'bottom';
+  const fontPx = Math.round((appearance.captionFontSize || 24) * scaleFactor);
+  const lineHeight = Math.round(fontPx * 1.32);
+
+  ctx.save();
+  ctx.font = `700 ${fontPx}px Outfit, system-ui, -apple-system, sans-serif`;
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'center';
+
+  const maxTextWidth = width * 0.72;
+  const words = active.text.trim().split(/\s+/);
+  const lines: string[] = [];
+  let currentLine = '';
+
+  for (const w of words) {
+    const testLine = currentLine ? `${currentLine} ${w}` : w;
+    if (ctx.measureText(testLine).width > maxTextWidth && currentLine) {
+      lines.push(currentLine);
+      currentLine = w;
+    } else {
+      currentLine = testLine;
+    }
+  }
+  if (currentLine) lines.push(currentLine);
+
+  const longestWidth = Math.max(...lines.map((l) => ctx.measureText(l).width), 40);
+  const padX = Math.round(fontPx * 0.75);
+  const padY = Math.round(fontPx * 0.42);
+  const boxW = longestWidth + padX * 2;
+  const boxH = lines.length * lineHeight + padY * 2;
+
+  const centerX = width / 2;
+  const centerY =
+    position === 'top'
+      ? Math.max(boxH / 2 + 24 * scaleFactor, height * 0.11)
+      : position === 'center'
+      ? height * 0.5
+      : Math.min(height - boxH / 2 - 24 * scaleFactor, height * 0.88);
+
+  if (style === 'pill' || style === 'highlight') {
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+    ctx.shadowBlur = 16 * scaleFactor;
+    ctx.beginPath();
+    drawRoundedRectPath(
+      ctx,
+      centerX - boxW / 2,
+      centerY - boxH / 2,
+      boxW,
+      boxH,
+      Math.min(18 * scaleFactor, boxH / 2)
+    );
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+
+  let activeWordIdx = -1;
+  if (style === 'highlight' && active.words && active.words.length > 0) {
+    activeWordIdx = active.words.findIndex(
+      (w) => currentTime >= w.start && currentTime <= w.end
+    );
+  }
+
+  let runningWordIdx = 0;
+  const startY = centerY - ((lines.length - 1) * lineHeight) / 2;
+
+  lines.forEach((line, lineIdx) => {
+    const lineY = startY + lineIdx * lineHeight;
+    if (style === 'outline') {
+      ctx.lineWidth = Math.max(3, Math.round(fontPx * 0.18));
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.9)';
+      ctx.lineJoin = 'round';
+      ctx.strokeText(line, centerX, lineY);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(line, centerX, lineY);
+    } else if (style === 'highlight' && activeWordIdx >= 0) {
+      const lineWords = line.split(' ');
+      const spaceW = ctx.measureText(' ').width;
+      const totalW = ctx.measureText(line).width;
+      let cursorX = centerX - totalW / 2;
+      ctx.textAlign = 'left';
+
+      for (let wi = 0; wi < lineWords.length; wi++) {
+        const wStr = lineWords[wi];
+        const isSpoken = runningWordIdx === activeWordIdx;
+        ctx.fillStyle = isSpoken ? '#A3E635' : '#FFFFFF';
+        ctx.fillText(wStr, cursorX, lineY);
+        cursorX += ctx.measureText(wStr).width + spaceW;
+        runningWordIdx++;
+      }
+      ctx.textAlign = 'center';
+    } else {
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(line, centerX, lineY);
+    }
+  });
+
+  ctx.restore();
 }
 
 function drawAnnotationsOnCanvas(
@@ -629,6 +744,15 @@ export function drawCompositionScene(options: DrawSceneOptions): void {
       );
     }
     drawAnnotationsOnCanvas(ctx, width, height, annotations, currentTime, scaleFactor, selectedAnnotationId);
+    drawCaptionsOnCanvas(
+      ctx,
+      width,
+      height,
+      extractCaptionSegments(project.timeline),
+      currentTime,
+      appearance,
+      scaleFactor
+    );
     return;
   }
 
@@ -761,6 +885,15 @@ export function drawCompositionScene(options: DrawSceneOptions): void {
       );
     }
     drawAnnotationsOnCanvas(ctx, width, height, annotations, currentTime, scaleFactor, selectedAnnotationId);
+    drawCaptionsOnCanvas(
+      ctx,
+      width,
+      height,
+      extractCaptionSegments(project.timeline),
+      currentTime,
+      appearance,
+      scaleFactor
+    );
     return;
   }
 
@@ -968,6 +1101,15 @@ export function drawCompositionScene(options: DrawSceneOptions): void {
     );
   }
   drawAnnotationsOnCanvas(ctx, width, height, annotations, currentTime, scaleFactor, selectedAnnotationId);
+  drawCaptionsOnCanvas(
+    ctx,
+    width,
+    height,
+    extractCaptionSegments(project.timeline),
+    currentTime,
+    appearance,
+    scaleFactor
+  );
 }
 
 function drawZoomCrosshair(

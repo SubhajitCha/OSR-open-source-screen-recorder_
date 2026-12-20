@@ -3,9 +3,20 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 import {defineConfig} from 'vite';
 
+const excludeLargeOrtWasmPlugin = () => ({
+  name: 'exclude-large-ort-wasm',
+  generateBundle(_options: unknown, bundle: Record<string, unknown>) {
+    for (const fileName of Object.keys(bundle)) {
+      if (/ort-wasm.*\.wasm$/.test(fileName)) {
+        delete bundle[fileName];
+      }
+    }
+  },
+});
+
 export default defineConfig(() => {
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), excludeLargeOrtWasmPlugin()],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

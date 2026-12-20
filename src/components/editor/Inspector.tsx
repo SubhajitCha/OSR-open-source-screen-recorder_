@@ -7,19 +7,35 @@ import {
   RotateLeft01Icon,
   Search01Icon,
 } from 'hugeicons-react';
-import { Crop, Gauge, MessageSquarePlus, EyeOff, Type, ArrowRight, Trash2, Plus } from 'lucide-react';
+import { Crop, Gauge, MessageSquarePlus, EyeOff, Type, ArrowRight, Trash2, Plus, Captions, Scissors, Download, Sparkles } from 'lucide-react';
 import {
   AnnotationItem,
   AnnotationKind,
   AppearanceSettings,
   AspectRatioType,
+  CaptionPositionType,
+  CaptionSegment,
+  CaptionStyleType,
   CompositionLayout,
   Project,
   ZoomEasingType,
   ZoomSegment,
 } from '../../types';
 import { BACKGROUND_PRESETS, DEFAULT_BACKGROUND_VALUE } from '../../services/backgroundPresets';
-import { extractAnnotationItems, extractSpeedSegments, extractZoomSegments } from '../../services/editorEngine';
+import {
+  extractAnnotationItems,
+  extractCaptionSegments,
+  extractSpeedSegments,
+  extractZoomSegments,
+} from '../../services/editorEngine';
+import {
+  downloadSubtitleFile,
+  exportCaptionsAsSrt,
+  exportCaptionsAsVtt,
+  generateCaptionsWithWhisper,
+  WhisperModelChoice,
+  WhisperProgressUpdate,
+} from '../../services/captionService';
 import { useLanguage } from '../../context/LanguageContext';
 
 const EASING_OPTIONS: { id: ZoomEasingType; label: string; desc: string }[] = [
@@ -125,6 +141,10 @@ interface InspectorProps {
   onUpdateAnnotation?: (id: string, updates: Partial<AnnotationItem>) => void;
   customLayoutSnapshot?: Partial<AppearanceSettings> | null;
   onRestoreCustomLayout?: () => void;
+  onSetCaptions?: (captions: CaptionSegment[]) => void;
+  onUpdateCaptionText?: (id: string, text: string) => void;
+  onCutTimeRange?: (start: number, end: number) => void;
+  onSeekToTime?: (time: number) => void;
   currentTime?: number;
   width?: number;
   isCollapsed?: boolean;
@@ -148,13 +168,22 @@ export const Inspector: React.FC<InspectorProps> = ({
   onUpdateAnnotation,
   customLayoutSnapshot,
   onRestoreCustomLayout,
+  onSetCaptions,
+  onUpdateCaptionText,
+  onCutTimeRange,
+  onSeekToTime,
   currentTime = 0,
   width = 320,
   isCollapsed = false,
   onToggleCollapse,
 }) => {
   const { t } = useLanguage();
-  const [activeTab, setActiveTab] = useState<'canvas' | 'speed' | 'zoom' | 'annotate'>('canvas');
+  const [activeTab, setActiveTab] = useState<'canvas' | 'speed' | 'zoom' | 'captions' | 'annotate'>('canvas');
+
+  const [whisperModel, setWhisperModel] = useState<WhisperModelChoice>('onnx-community/whisper-tiny.en');
+  const [captionProgress, setCaptionProgress] = useState<WhisperProgressUpdate | null>(null);
+  const [isGeneratingCaptions, setIsGeneratingCaptions] = useState(false);
+  const [captionError, setCaptionError] = useState<string | null>(null);
 
   const [activeBgCategory, setActiveBgCategory] = useState<'apple' | 'grain' | 'gradient' | 'minimal'>('apple');
   const [customImages, setCustomImages] = useState<{ id: string; name: string; value: string }[]>([]);
@@ -344,11 +373,12 @@ export const Inspector: React.FC<InspectorProps> = ({
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
       {/* Compact Studio Tab Bar */}
       <div className="px-2.5 pt-2 pb-1.5 bg-white dark:bg-[#1E232E] border-b border-slate-100 dark:border-white/5 shrink-0">
-        <div className="bg-slate-100/90 dark:bg-[#171B24] p-1 rounded-xl grid grid-cols-4 gap-0.5">
+        <div className="bg-slate-100/90 dark:bg-[#171B24] p-1 rounded-xl grid grid-cols-5 gap-0.5">
           {[
             { id: 'canvas' as const, label: 'Canvas', icon: Layers01Icon },
             { id: 'speed' as const, label: 'Crop/Spd', icon: Gauge },
             { id: 'zoom' as const, label: 'Zoom', icon: Search01Icon },
+            { id: 'captions' as const, label: 'Captions', icon: Captions },
             { id: 'annotate' as const, label: 'Annotate', icon: MessageSquarePlus },
           ].map((tab) => {
             const Icon = tab.icon;
@@ -1391,7 +1421,277 @@ export const Inspector: React.FC<InspectorProps> = ({
           </div>
         )}
 
-        {/* TAB 4: ANNOTATIONS & PRIVACY BLUR */}
+        {/* TAB 4: LOCAL WHISPER CAPTIONS & TRANSCRIPT */}
+        {activeTab === 'captions' && (() => {
+          const captions = extractCaptionSegments(project.timeline);
+          const captionsEnabled = appearance.captionsEnabled !== false;
+          const captionStyle: CaptionStyleType = appearance.captionStyle || 'pill';
+          const captionPos: CaptionPositionType = appearance.captionPosition || 'bottom';
+          const captionSize = appearance.captionFontSize || 24;
+
+          const handleGenerate = async () => {
+            if (!onSetCaptions || isGeneratingCaptions) return;
+            setCaptionError(null);
+            setIsGeneratingCaptions(true);
+            try {
+              const segs = await generateCaptionsWithWhisper(
+                project.source.videoBlob,
+                project.source.duration,
+                whisperModel,
+                (upd) => setCaptionProgress(upd)
+              );
+              onSetCaptions(segs);
+              if (segs.length === 0) {
+                setCaptionError('No speech detected in this recording.');
+              }
+            } catch (err) {
+              setCaptionError(err instanceof Error ? err.message : 'Caption generation failed.');
+            } finally {
+              setIsGeneratingCaptions(false);
+            }
+          };
+
+          return (
+            <div className="space-y-3">
+              {/* Generate Card */}
+              <div className="bg-slate-50 dark:bg-[#232936]/75 rounded-xl border border-slate-200 dark:border-white/10 p-3 space-y-2.5 shadow-xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-300 flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-[#5B8F0F]" />
+                    Local Whisper Captions
+                  </span>
+                  <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
+                    100% On-Device
+                  </span>
+                </div>
+
+                <select
+                  value={whisperModel}
+                  onChange={(e) => setWhisperModel(e.target.value as WhisperModelChoice)}
+                  disabled={isGeneratingCaptions}
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#1B202B] border border-slate-200 dark:border-white/15 text-[11px] font-medium text-slate-800 dark:text-zinc-200 focus:outline-none"
+                >
+                  <option value="onnx-community/whisper-tiny.en">English Fast (Tiny ~40MB)</option>
+                  <option value="onnx-community/whisper-tiny">Multilingual (Tiny ~45MB)</option>
+                </select>
+
+                <button
+                  type="button"
+                  onClick={handleGenerate}
+                  disabled={isGeneratingCaptions}
+                  className="w-full py-2 px-3 rounded-lg bg-[#D90000] hover:bg-[#b80000] disabled:opacity-60 text-white text-[11px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-xs"
+                >
+                  <Captions className="w-3.5 h-3.5" />
+                  <span>
+                    {isGeneratingCaptions
+                      ? 'Transcribing...'
+                      : captions.length > 0
+                      ? 'Regenerate Captions'
+                      : 'Generate Auto-Captions'}
+                  </span>
+                </button>
+
+                {isGeneratingCaptions && captionProgress && (
+                  <div className="space-y-1 pt-0.5">
+                    <div className="flex justify-between text-[10px] text-slate-500 dark:text-zinc-400">
+                      <span className="truncate">{captionProgress.message}</span>
+                      <span className="font-mono font-bold">{captionProgress.progress}%</span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
+                      <div
+                        className="h-full bg-[#5B8F0F] transition-all duration-200"
+                        style={{ width: `${captionProgress.progress}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {captionError && (
+                  <p className="text-[10px] text-rose-600 dark:text-rose-400">{captionError}</p>
+                )}
+              </div>
+
+              {/* Caption Styling & Subtitle Export */}
+              {captions.length > 0 && (
+                <>
+                  <div className="bg-slate-50 dark:bg-[#232936]/75 rounded-xl border border-slate-200 dark:border-white/10 p-3 space-y-2.5 shadow-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-300">
+                        Caption Style
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => onUpdateAppearance({ captionsEnabled: !captionsEnabled })}
+                        className={`px-2 py-0.5 rounded-full text-[9px] font-bold uppercase cursor-pointer ${
+                          captionsEnabled
+                            ? 'bg-[#5B8F0F] text-white'
+                            : 'bg-slate-200 dark:bg-white/10 text-slate-500'
+                        }`}
+                      >
+                        {captionsEnabled ? 'Visible' : 'Hidden'}
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-1">
+                      {(
+                        [
+                          { id: 'pill', label: 'Pill' },
+                          { id: 'highlight', label: 'Karaoke' },
+                          { id: 'outline', label: 'Outline' },
+                        ] as const
+                      ).map((s) => (
+                        <button
+                          key={s.id}
+                          type="button"
+                          onClick={() => onUpdateAppearance({ captionStyle: s.id })}
+                          className={`py-1 rounded-lg text-[10px] font-semibold border cursor-pointer ${
+                            captionStyle === s.id
+                              ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900'
+                              : 'bg-white dark:bg-[#1B202B] border-slate-200 dark:border-white/10 text-slate-600 dark:text-zinc-300'
+                          }`}
+                        >
+                          {s.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-1">
+                      {(['top', 'center', 'bottom'] as const).map((pos) => (
+                        <button
+                          key={pos}
+                          type="button"
+                          onClick={() => onUpdateAppearance({ captionPosition: pos })}
+                          className={`py-1 rounded-lg text-[10px] font-semibold capitalize border cursor-pointer ${
+                            captionPos === pos
+                              ? 'bg-[#D90000] text-white border-[#D90000]'
+                              : 'bg-white dark:bg-[#1B202B] border-slate-200 dark:border-white/10 text-slate-600 dark:text-zinc-300'
+                          }`}
+                        >
+                          {pos}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div>
+                      <div className="flex justify-between text-[10px] text-slate-500 dark:text-zinc-400 mb-0.5">
+                        <span>Size</span>
+                        <span className="font-mono font-bold">{captionSize}px</span>
+                      </div>
+                      <input
+                        type="range"
+                        min="16"
+                        max="40"
+                        value={captionSize}
+                        onChange={(e) =>
+                          onUpdateAppearance({ captionFontSize: parseInt(e.target.value, 10) })
+                        }
+                        className="w-full h-1 bg-slate-200 dark:bg-white/15 rounded-lg appearance-none cursor-pointer accent-[#D90000]"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-1.5 pt-1 border-t border-slate-200/70 dark:border-white/10">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          downloadSubtitleFile(
+                            `${project.title || 'captions'}.srt`,
+                            exportCaptionsAsSrt(captions)
+                          )
+                        }
+                        className="py-1.5 px-2 rounded-lg bg-white dark:bg-[#1B202B] border border-slate-200 dark:border-white/15 text-[10px] font-bold text-slate-700 dark:text-zinc-200 hover:border-slate-400 cursor-pointer flex items-center justify-center gap-1"
+                      >
+                        <Download className="w-3 h-3" />
+                        <span>Export .SRT</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          downloadSubtitleFile(
+                            `${project.title || 'captions'}.vtt`,
+                            exportCaptionsAsVtt(captions)
+                          )
+                        }
+                        className="py-1.5 px-2 rounded-lg bg-white dark:bg-[#1B202B] border border-slate-200 dark:border-white/15 text-[10px] font-bold text-slate-700 dark:text-zinc-200 hover:border-slate-400 cursor-pointer flex items-center justify-center gap-1"
+                      >
+                        <Download className="w-3 h-3" />
+                        <span>Export .VTT</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Editable Transcript List (Edit by Transcript) */}
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between px-0.5">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+                        Transcript ({captions.length})
+                      </span>
+                      <span className="text-[9px] text-slate-400">Click time to seek</span>
+                    </div>
+
+                    <div className="space-y-1.5 max-h-64 overflow-y-auto pr-0.5">
+                      {captions.map((seg) => {
+                        const isCurrent = currentTime >= seg.start && currentTime <= seg.end;
+                        return (
+                          <div
+                            key={seg.id}
+                            className={`rounded-lg border p-2 space-y-1.5 transition-colors ${
+                              isCurrent
+                                ? 'bg-[#5B8F0F]/10 border-[#5B8F0F]'
+                                : 'bg-white dark:bg-[#1B202B] border-slate-200 dark:border-white/10'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-1">
+                              <button
+                                type="button"
+                                onClick={() => onSeekToTime?.(seg.start)}
+                                className="font-mono text-[10px] font-bold text-[#D90000] hover:underline cursor-pointer"
+                              >
+                                {seg.start.toFixed(1)}s – {seg.end.toFixed(1)}s
+                              </button>
+                              <div className="flex items-center gap-1">
+                                {onCutTimeRange && (
+                                  <button
+                                    type="button"
+                                    title="Cut this spoken segment from timeline"
+                                    onClick={() => {
+                                      onCutTimeRange(seg.start, seg.end);
+                                      onRemoveTimelineItem?.(seg.id);
+                                    }}
+                                    className="p-1 rounded text-slate-500 hover:text-amber-600 hover:bg-amber-500/10 cursor-pointer"
+                                  >
+                                    <Scissors className="w-3 h-3" />
+                                  </button>
+                                )}
+                                {onRemoveTimelineItem && (
+                                  <button
+                                    type="button"
+                                    title="Delete caption"
+                                    onClick={() => onRemoveTimelineItem(seg.id)}
+                                    className="p-1 rounded text-slate-500 hover:text-rose-600 hover:bg-rose-500/10 cursor-pointer"
+                                  >
+                                    <Trash2 className="w-3 h-3" />
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                            <input
+                              type="text"
+                              value={seg.text}
+                              onChange={(e) => onUpdateCaptionText?.(seg.id, e.target.value)}
+                              className="w-full px-2 py-1 rounded bg-slate-50 dark:bg-[#232936] border border-slate-200 dark:border-white/10 text-[11px] text-slate-800 dark:text-zinc-100 focus:outline-none focus:border-[#D90000]"
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          );
+        })()}
+
+        {/* TAB 5: ANNOTATIONS & PRIVACY BLUR */}
         {activeTab === 'annotate' && (
           <div className="space-y-3">
             <div className="bg-slate-50 dark:bg-[#232936]/75 rounded-xl border border-slate-200 dark:border-white/10 p-3 space-y-2.5 shadow-xs">

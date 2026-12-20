@@ -21,6 +21,7 @@ import {
   AnnotationItem,
   AnnotationKind,
   AppearanceSettings,
+  CaptionSegment,
   CompositionLayout,
   PipConfig,
   Project,
@@ -651,6 +652,53 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
     }
   };
 
+  const handleSetCaptions = (segments: CaptionSegment[]) => {
+    const captionItems = segments.map((seg) => ({
+      id: seg.id,
+      type: 'caption' as const,
+      start: seg.start,
+      end: seg.end,
+      properties: {
+        text: seg.text,
+        words: seg.words || [],
+      },
+    }));
+    commitProjectChange((prev) => ({
+      ...prev,
+      appearance: {
+        ...prev.appearance,
+        captionsEnabled: true,
+      },
+      timeline: [...prev.timeline.filter((item) => item.type !== 'caption'), ...captionItems],
+    }));
+  };
+
+  const handleUpdateCaptionText = (id: string, text: string) => {
+    commitProjectChange((prev) => ({
+      ...prev,
+      timeline: prev.timeline.map((item) =>
+        item.id === id ? { ...item, properties: { ...item.properties, text } } : item
+      ),
+    }));
+  };
+
+  const handleCutTimeRange = (start: number, end: number) => {
+    if (end <= start) return;
+    commitProjectChange((prev) => ({
+      ...prev,
+      timeline: [
+        ...prev.timeline,
+        {
+          id: `cut_tx_${Date.now()}`,
+          type: 'cut' as const,
+          start,
+          end,
+          properties: {},
+        },
+      ],
+    }));
+  };
+
   // Quick Draft Save
   const handleQuickSave = async () => {
     try {
@@ -974,6 +1022,10 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
             }
           }}
           currentTime={currentTime}
+          onSetCaptions={handleSetCaptions}
+          onUpdateCaptionText={handleUpdateCaptionText}
+          onCutTimeRange={handleCutTimeRange}
+          onSeekToTime={(t) => setCurrentTime(t)}
           width={toolsWidth}
           isCollapsed={isToolsCollapsed}
           onToggleCollapse={() => setIsToolsCollapsed((prev) => !prev)}

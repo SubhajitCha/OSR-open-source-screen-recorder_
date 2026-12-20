@@ -2,6 +2,8 @@ import {
   AnnotationItem,
   AnnotationKind,
   AppearanceSettings,
+  CaptionSegment,
+  CaptionWord,
   CutSegment,
   KeyboardEventRecord,
   Project,
@@ -189,4 +191,20 @@ export function getNextActivePlaybackTime(currentTime: number, cuts: CutSegment[
     }
   }
   return currentTime;
+}
+
+export function extractCaptionSegments(timeline: TimelineItem[]): CaptionSegment[] {
+  return timeline
+    .filter((item) => item.type === 'caption')
+    .map((item) => ({
+      id: item.id,
+      start: item.start,
+      end: item.end,
+      text: typeof item.properties?.text === 'string' ? item.properties.text : '',
+      words: Array.isArray(item.properties?.words)
+        ? (item.properties.words as CaptionWord[])
+        : undefined,
+    }))
+    .filter((c) => c.text.trim().length > 0)
+    .sort((a, b) => a.start - b.start);
 }

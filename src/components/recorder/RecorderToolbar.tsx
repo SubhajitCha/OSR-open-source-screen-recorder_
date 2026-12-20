@@ -585,7 +585,7 @@ export const RecorderToolbar: React.FC<RecorderToolbarProps> = ({
                 if (onEnableMic) onEnableMic();
                 else if (onToggleMic) onToggleMic(true);
               }}
-              aria-label="Microphone blocked by browser â€” click to allow"
+              aria-label="Microphone blocked by browser — click to allow"
             >
               <AlertCircleIcon className="w-2.5 h-2.5 text-[#D90000] shrink-0" />
               <span>Mic blocked</span>

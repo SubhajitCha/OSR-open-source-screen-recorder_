@@ -233,7 +233,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                 <div className="flex justify-between">
                   <span>Framing:</span>
                   <span className="font-semibold text-[#FFEA93]">
-                    {project.appearance.padding}px padding Â· {project.appearance.borderRadius}px radius
+                    {project.appearance.padding}px padding · {project.appearance.borderRadius}px radius
                   </span>
                 </div>
               </div>
@@ -277,7 +277,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                   Render Completed!
                 </h4>
                 <p className="text-xs text-[#8E8E98]">
-                  Output size: {exportedBlob ? formatBytes(exportedBlob.size, 1, currentLang) : 'Ready'} â€¢ {options.resolutionPreset} @ {options.fps} FPS
+                  Output size: {exportedBlob ? formatBytes(exportedBlob.size, 1, currentLang) : 'Ready'} • {options.resolutionPreset} @ {options.fps} FPS
                 </p>
               </div>
             </div>

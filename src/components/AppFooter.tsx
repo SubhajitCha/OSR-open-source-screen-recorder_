@@ -73,7 +73,7 @@ export const AppFooter: React.FC<AppFooterProps> = ({
             </a>
 
             <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-400 leading-relaxed max-w-xs">
-              Unlimited, cloud-free screen recording and studio editing â€” 100% locally in your browser.
+              Unlimited, cloud-free screen recording and studio editing — 100% locally in your browser.
             </p>
 
             <div className="inline-flex items-center gap-2 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
@@ -286,7 +286,7 @@ export const AppFooter: React.FC<AppFooterProps> = ({
         <div className="pt-5 border-t border-slate-200/70 dark:border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-zinc-400">
           <p>&copy; {new Date().getFullYear()} {f.copyright}</p>
           <p className="text-[11px] text-slate-400 dark:text-zinc-500">
-            Zero cloud storage Â· Everything stays in your browser
+            Zero cloud storage · Everything stays in your browser
           </p>
         </div>
       </div>

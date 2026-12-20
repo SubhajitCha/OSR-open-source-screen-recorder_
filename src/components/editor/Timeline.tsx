@@ -518,7 +518,7 @@ export const Timeline: React.FC<TimelineProps> = ({
               type="button"
               onClick={() => onAddSpeedAtTime(currentTime, 2)}
               className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-white dark:bg-[#252C3B] hover:bg-slate-100 dark:hover:bg-[#2B3242] border border-slate-300 dark:border-white/10 text-slate-700 dark:text-zinc-200 font-semibold text-[11px] transition-colors cursor-pointer"
-              title="Add 2Ã— Speed Segment at Playhead"
+              title="Add 2× Speed Segment at Playhead"
             >
               <Gauge className="w-3 h-3 text-amber-500" />
               <span>+ Speed</span>
@@ -526,7 +526,7 @@ export const Timeline: React.FC<TimelineProps> = ({
           )}
 
           <span className="hidden xl:inline-block text-[11px] text-slate-500 dark:text-zinc-400 font-medium">
-            Drag handles to trim/cut â€¢ Ctrl+Scroll to zoom timeline
+            Drag handles to trim/cut • Ctrl+Scroll to zoom timeline
           </span>
         </div>
 
@@ -551,7 +551,7 @@ export const Timeline: React.FC<TimelineProps> = ({
                 className="px-1.5 text-[10px] font-mono font-bold text-slate-700 dark:text-zinc-300 hover:text-[#D90000] cursor-pointer"
                 title="Reset timeline zoom to Fit (1x)"
               >
-                {timelineZoom === 1 ? 'Fit' : `${timelineZoom.toFixed(1)}Ã—`}
+                {timelineZoom === 1 ? 'Fit' : `${timelineZoom.toFixed(1)}×`}
               </button>
               <button
                 type="button"
@@ -879,7 +879,7 @@ export const Timeline: React.FC<TimelineProps> = ({
                         className="text-[9px] font-bold text-white bg-[#D90000] px-1.5 py-0.5 rounded shadow-sm opacity-90 group-hover/cut:opacity-100 cursor-pointer"
                         title="Remove Cut Segment"
                       >
-                        Cut Ã—
+                        Cut ×
                       </button>
 
                       {/* Right Cut Resize Handle */}
@@ -971,7 +971,7 @@ export const Timeline: React.FC<TimelineProps> = ({
                             ? 'bg-gradient-to-r from-[#D90000] to-[#E11D48] text-white border border-[#D90000] ring-2 ring-[#D90000]/50 shadow-md z-30'
                             : 'bg-gradient-to-r from-[#D90000]/85 to-[#E11D48]/85 hover:from-[#D90000] hover:to-[#E11D48] text-white border border-[#D90000]/60 z-20'
                         }`}
-                        aria-label={`Zoom: ${zoom.scale.toFixed(1)}Ã— (${zoom.start.toFixed(1)}s - ${zoom.end.toFixed(1)}s) â€¢ Drag to reposition`}
+                        aria-label={`Zoom: ${zoom.scale.toFixed(1)}× (${zoom.start.toFixed(1)}s - ${zoom.end.toFixed(1)}s) • Drag to reposition`}
                       >
                         <div
                           onMouseDown={(e) => {
@@ -993,7 +993,7 @@ export const Timeline: React.FC<TimelineProps> = ({
                         <div className="flex items-center gap-1.5 min-w-0 overflow-hidden pointer-events-none">
                           <Search01Icon className="w-3 h-3 shrink-0 opacity-90" />
                           <span className="text-[10px] font-black tracking-tight truncate">
-                            {zoom.scale.toFixed(1)}Ã—
+                            {zoom.scale.toFixed(1)}×
                           </span>
                           <span className="text-[9px] opacity-80 font-mono hidden md:inline truncate">
                             ({(zoom.end - zoom.start).toFixed(1)}s)
@@ -1009,7 +1009,7 @@ export const Timeline: React.FC<TimelineProps> = ({
                           className="w-4 h-4 rounded-full flex items-center justify-center text-[11px] font-black opacity-0 group-hover/segment:opacity-100 hover:bg-black/20 text-white transition-opacity ml-1 cursor-pointer shrink-0"
                           aria-label="Remove zoom segment"
                         >
-                          Ã—
+                          ×
                         </button>
 
                         <div
@@ -1104,7 +1104,7 @@ export const Timeline: React.FC<TimelineProps> = ({
                           className="absolute -left-1 top-0 bottom-0 w-2 bg-black/30 rounded-l cursor-ew-resize opacity-0 group-hover/segment:opacity-100"
                         />
                         <span className="text-[10px] font-black truncate pointer-events-none">
-                          {seg.speed}Ã—
+                          {seg.speed}×
                         </span>
                         <button
                           type="button"
@@ -1115,7 +1115,7 @@ export const Timeline: React.FC<TimelineProps> = ({
                           className="w-3.5 h-3.5 rounded-full flex items-center justify-center text-[10px] font-black opacity-0 group-hover/segment:opacity-100 hover:bg-black/20 cursor-pointer shrink-0"
                           aria-label="Remove speed segment"
                         >
-                          Ã—
+                          ×
                         </button>
                         <div
                           onMouseDown={(e) => {
@@ -1208,7 +1208,7 @@ export const Timeline: React.FC<TimelineProps> = ({
                           className="w-3.5 h-3.5 rounded-full flex items-center justify-center text-[10px] font-black opacity-0 group-hover/segment:opacity-100 hover:bg-black/20 cursor-pointer shrink-0"
                           aria-label="Remove annotation"
                         >
-                          Ã—
+                          ×
                         </button>
                         <div
                           onMouseDown={(e) => {

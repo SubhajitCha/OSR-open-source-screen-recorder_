@@ -296,10 +296,10 @@ export const Inspector: React.FC<InspectorProps> = ({
   };
 
   const bgCategories = [
-    { id: 'apple', label: 'Image', icon: 'ðŸ–¼' },
-    { id: 'grain', label: 'Grain', icon: 'âœ¦' },
-    { id: 'gradient', label: 'Gradient', icon: 'â—ˆ' },
-    { id: 'minimal', label: 'Minimal', icon: 'â—»' },
+    { id: 'apple', label: 'Image', icon: '🖼' },
+    { id: 'grain', label: 'Grain', icon: '✦' },
+    { id: 'gradient', label: 'Gradient', icon: '◈' },
+    { id: 'minimal', label: 'Minimal', icon: '◻' },
   ] as const;
 
   const filteredBgPresets = BACKGROUND_PRESETS.filter((p) => p.category === activeBgCategory);
@@ -538,7 +538,7 @@ export const Inspector: React.FC<InspectorProps> = ({
                         )}
                       </div>
                       <span className="text-[9px] text-slate-500 dark:text-zinc-400 mt-0.5 block leading-tight truncate">
-                        Original manual placement Â· Session only
+                        Original manual placement · Session only
                       </span>
                     </div>
                   </button>
@@ -1060,7 +1060,7 @@ export const Inspector: React.FC<InspectorProps> = ({
                     onClick={() => onAddSpeedAtTime(currentTime, 2)}
                     className="px-2 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-400 text-[10px] font-bold cursor-pointer"
                   >
-                    + Add 2Ã— at Playhead
+                    + Add 2× at Playhead
                   </button>
                 )}
               </div>
@@ -1069,7 +1069,7 @@ export const Inspector: React.FC<InspectorProps> = ({
                 <div className="p-2.5 rounded-xl bg-white dark:bg-[#1B202B] border border-amber-500/30 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-bold text-amber-500">
-                      Selected ({selectedSpeed.start.toFixed(1)}s â€“ {selectedSpeed.end.toFixed(1)}s)
+                      Selected ({selectedSpeed.start.toFixed(1)}s – {selectedSpeed.end.toFixed(1)}s)
                     </span>
                     {onRemoveTimelineItem && (
                       <button
@@ -1094,14 +1094,14 @@ export const Inspector: React.FC<InspectorProps> = ({
                             : 'bg-slate-50 dark:bg-[#232936] border-slate-200 dark:border-white/10 text-slate-700 dark:text-zinc-300'
                         }`}
                       >
-                        {spd}Ã—
+                        {spd}×
                       </button>
                     ))}
                   </div>
                 </div>
               ) : (
                 <p className="text-[10px] text-slate-500 dark:text-zinc-400">
-                  Click the <strong>Speed</strong> lane on the timeline (or click <em>+ Add 2Ã—</em>) to speed up or slow down any section.
+                  Click the <strong>Speed</strong> lane on the timeline (or click <em>+ Add 2×</em>) to speed up or slow down any section.
                 </p>
               )}
             </div>
@@ -1152,7 +1152,7 @@ export const Inspector: React.FC<InspectorProps> = ({
                     <div className="flex justify-between text-xs">
                       <span className="text-slate-500 dark:text-zinc-400">Zoom Depth</span>
                       <span className="font-mono text-[11px] font-bold text-slate-700 dark:text-zinc-200">
-                        {selectedZoom.scale.toFixed(1)}Ã—
+                        {selectedZoom.scale.toFixed(1)}×
                       </span>
                     </div>
                     <input
@@ -1272,7 +1272,7 @@ export const Inspector: React.FC<InspectorProps> = ({
                   <div className="flex justify-between text-xs">
                     <span className="text-slate-500 dark:text-zinc-400">Default Zoom Scale</span>
                     <span className="font-mono text-[11px] font-bold text-slate-700 dark:text-zinc-200">
-                      {(appearance.autoZoomScale || 1.6).toFixed(1)}Ã—
+                      {(appearance.autoZoomScale || 1.6).toFixed(1)}×
                     </span>
                   </div>
                   <input

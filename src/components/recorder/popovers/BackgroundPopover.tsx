@@ -26,9 +26,9 @@ export const BackgroundPopover: React.FC<BackgroundPopoverProps> = ({
 
   const categories = [
     { id: 'apple', label: 'Apple', icon: 'ï£¿' },
-    { id: 'grain', label: 'Film Grain', icon: 'âœ¦' },
-    { id: 'gradient', label: 'Gradients', icon: 'â—ˆ' },
-    { id: 'minimal', label: 'Minimal', icon: 'â—»' },
+    { id: 'grain', label: 'Film Grain', icon: '✦' },
+    { id: 'gradient', label: 'Gradients', icon: '◈' },
+    { id: 'minimal', label: 'Minimal', icon: '◻' },
   ] as const;
 
   const filteredPresets = BACKGROUND_PRESETS.filter((p) => p.category === activeCategory);
@@ -122,7 +122,7 @@ export const BackgroundPopover: React.FC<BackgroundPopoverProps> = ({
                   {isSelected && (
                     <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
                       <div className="w-5 h-5 rounded-full bg-[#5B8F0F] text-white flex items-center justify-center shadow-md">
-                        <span className="text-[10px] font-bold">âœ“</span>
+                        <span className="text-[10px] font-bold">✓</span>
                       </div>
                     </div>
                   )}

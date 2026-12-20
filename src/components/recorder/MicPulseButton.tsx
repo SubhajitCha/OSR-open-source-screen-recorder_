@@ -310,7 +310,7 @@ export const MicPulseButton: React.FC<MicPulseButtonProps> = ({
         }}
         aria-label={
           isMicBlocked
-            ? 'Microphone blocked by browser â€” click to allow'
+            ? 'Microphone blocked by browser — click to allow'
             : isMicActive
             ? 'Mute microphone (revokes access)'
             : 'Unmute microphone (requests access)'

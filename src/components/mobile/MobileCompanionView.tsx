@@ -217,7 +217,7 @@ export const MobileCompanionView: React.FC<MobileCompanionViewProps> = ({
           }
 
           msg = isPermanentlyBlocked
-            ? `Camera permission is blocked for ${host}. Tap the lock/settings icon in your address bar â†’ Permissions â†’ Allow Camera & Mic, then reload.`
+            ? `Camera permission is blocked for ${host}. Tap the lock/settings icon in your address bar → Permissions → Allow Camera & Mic, then reload.`
             : `Camera permission was denied for ${host}. Tap Allow when prompted, or enable Camera & Mic in your browser's site settings for ${host}.`;
         } else if (errName === 'NotReadableError' || errName === 'TrackStartError') {
           msg =
@@ -246,7 +246,7 @@ export const MobileCompanionView: React.FC<MobileCompanionViewProps> = ({
       const aTrack = stream.getAudioTracks()[0];
       const vSettings = vTrack?.getSettings();
       if (vSettings?.width && vSettings?.height) {
-        setResolutionText(`${vSettings.width}Ã—${vSettings.height}`);
+        setResolutionText(`${vSettings.width}×${vSettings.height}`);
       }
 
       setStage('connecting');
@@ -467,7 +467,7 @@ export const MobileCompanionView: React.FC<MobileCompanionViewProps> = ({
             </span>
             <span className="text-[11px] text-zinc-400 font-mono">
               {roomCode ? `Code ${roomCode}` : 'Wireless Camera'}
-              {resolutionText ? ` Â· ${resolutionText}` : ''}
+              {resolutionText ? ` · ${resolutionText}` : ''}
             </span>
           </div>
         </div>

@@ -376,7 +376,7 @@ export const RecordingsLibrary: React.FC<RecordingsLibraryProps> = ({
                       <Calendar03Icon className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500" />
                       {formatDate(rec.createdAt)}
                     </span>
-                    <span>Â·</span>
+                    <span>·</span>
                     <span className="font-mono text-slate-700 dark:text-zinc-300 font-medium">{formatBytes(rec.size, 1, currentLang)}</span>
                   </div>
 
@@ -595,7 +595,7 @@ export const RecordingsLibrary: React.FC<RecordingsLibraryProps> = ({
               <div>
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">{activePlayback.title}</h3>
                 <span className="text-xs text-slate-500 dark:text-zinc-400">
-                  {formatDate(activePlayback.createdAt)} Â· {formatBytes(activePlayback.size, 1, currentLang)}
+                  {formatDate(activePlayback.createdAt)} · {formatBytes(activePlayback.size, 1, currentLang)}
                 </span>
               </div>
               <button

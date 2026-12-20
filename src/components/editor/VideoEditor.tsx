@@ -40,6 +40,7 @@ import { PreviewCanvas } from './PreviewCanvas';
 import { Timeline } from './Timeline';
 import { Inspector } from './Inspector';
 import { ExportModal } from './ExportModal';
+import { YouTubeUploadModal } from '../YouTubeUploadModal';
 import { saveRecordingToDB, generateThumbnailFromBlob, saveActiveEditingSession } from '../../services/db';
 import { SavedRecording } from '../../types';
 
@@ -152,6 +153,7 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
     return null;
   });
   const [isExportModalOpen, setIsExportModalOpen] = useState<boolean>(false);
+  const [isYouTubeModalOpen, setIsYouTubeModalOpen] = useState<boolean>(false);
   const [isQuickSaving, setIsQuickSaving] = useState<boolean>(false);
   const [isQuickSaved, setIsQuickSaved] = useState<boolean>(false);
   const [volume, setVolume] = useState<number>(100);
@@ -258,12 +260,21 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
     };
   }, [isDraggingTimelineResize]);
 
-  // Listen for export modal trigger from top header
+  // Listen for export, YouTube, and record-again triggers from top header
   useEffect(() => {
     const handleOpenExport = () => setIsExportModalOpen(true);
+    const handleOpenYouTube = () => setIsYouTubeModalOpen(true);
+    const handleRecordAgain = () => onRecordAnother();
+
     window.addEventListener('open-editor-export-modal', handleOpenExport);
-    return () => window.removeEventListener('open-editor-export-modal', handleOpenExport);
-  }, []);
+    window.addEventListener('open-editor-youtube-modal', handleOpenYouTube);
+    window.addEventListener('open-editor-record-again', handleRecordAgain);
+    return () => {
+      window.removeEventListener('open-editor-export-modal', handleOpenExport);
+      window.removeEventListener('open-editor-youtube-modal', handleOpenYouTube);
+      window.removeEventListener('open-editor-record-again', handleRecordAgain);
+    };
+  }, [onRecordAnother]);
 
   // Auto-sync current editing draft to IndexedDB session
   useEffect(() => {
@@ -1043,6 +1054,12 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
           }}
         />
       )}
+      <YouTubeUploadModal
+        isOpen={isYouTubeModalOpen}
+        onClose={() => setIsYouTubeModalOpen(false)}
+        videoBlob={videoBlob}
+        defaultTitle={project.title}
+      />
     </div>
   );
 };

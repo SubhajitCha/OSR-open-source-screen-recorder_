@@ -71,22 +71,44 @@ function buildCaptionSegments(output: RawWhisperOutput, fallbackDuration: number
   const isWordLevel = chunks.length > 3 && chunks.every((c) => (c.text || '').trim().split(/\s+/).length <= 2);
 
   if (!isWordLevel) {
-    return chunks
-      .map((c, idx) => {
-        const text = (c.text || '').trim();
-        const start = typeof c.timestamp?.[0] === 'number' ? c.timestamp[0] : 0;
-        const end =
-          typeof c.timestamp?.[1] === 'number'
-            ? c.timestamp[1]
-            : Math.min(fallbackDuration, start + 3);
-        return {
-          id: `cap_${Date.now()}_${idx}`,
-          start: Math.max(0, start),
-          end: Math.max(start + 0.3, end),
-          text,
-        };
-      })
-      .filter((s) => s.text.length > 0);
+    const segments: CaptionSegment[] = [];
+    for (let idx = 0; idx < chunks.length; idx++) {
+      const c = chunks[idx];
+      const text = (c.text || '').trim();
+      if (!text) continue;
+      const start = Math.max(0, typeof c.timestamp?.[0] === 'number' ? c.timestamp[0] : 0);
+      const end = Math.max(
+        start + 0.3,
+        typeof c.timestamp?.[1] === 'number'
+          ? c.timestamp[1]
+          : Math.min(fallbackDuration, start + 3)
+      );
+      const rawWords = text.split(/\s+/).filter(Boolean);
+      const totalChars = rawWords.reduce((acc, w) => acc + Math.max(1, w.length), 0) || 1;
+      const duration = end - start;
+
+      // Build proportionally timed words so karaoke highlight & splitting stay smooth
+      let cursor = start;
+      const timedWords: CaptionWord[] = rawWords.map((w) => {
+        const wDur = (Math.max(1, w.length) / totalChars) * duration;
+        const wordObj: CaptionWord = { text: w, start: cursor, end: cursor + wDur };
+        cursor += wDur;
+        return wordObj;
+      });
+
+      // Split long Whisper segments into readable <= 6-word caption lines
+      for (let i = 0; i < timedWords.length; i += 6) {
+        const slice = timedWords.slice(i, i + 6);
+        segments.push({
+          id: `cap_${Date.now()}_${segments.length}`,
+          start: slice[0].start,
+          end: Math.max(slice[0].start + 0.3, slice[slice.length - 1].end),
+          text: slice.map((w) => w.text).join(' '),
+          words: slice,
+        });
+      }
+    }
+    return segments;
   }
 
   const segments: CaptionSegment[] = [];

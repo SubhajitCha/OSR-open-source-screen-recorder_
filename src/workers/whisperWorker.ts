@@ -81,7 +81,7 @@ self.addEventListener('message', async (event: MessageEvent) => {
     const output = await transcriber(audio, {
       chunk_length_s: 30,
       stride_length_s: 5,
-      return_timestamps: 'word',
+      return_timestamps: true,
     });
 
     self.postMessage({ id, type: 'result', output });

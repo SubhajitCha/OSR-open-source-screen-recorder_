@@ -65,6 +65,9 @@ export function calculatePipMetrics(
   // Exact continuous percentage override (e.g. 5%-40% from editor slider)
   if (config.sizePct !== undefined && config.sizePct >= 5 && config.sizePct <= 90) {
     wPct = config.sizePct;
+  } else if (layout === 'bottom-center' && config.position !== 'custom') {
+    // Compact centered camera straddling the bottom edge
+    wPct = 12;
   }
 
   // If custom width has been explicitly assigned via drag/resize
@@ -88,6 +91,8 @@ export function calculatePipMetrics(
     config.customHeight <= 90
   ) {
     heightPx = Math.round((config.customHeight / 100) * safeH);
+  } else if (layout === 'bottom-center' && config.position !== 'custom') {
+    heightPx = widthPx;
   } else if (shape === 'rectangle') {
     // Standard 16:9 webcam landscape aspect ratio
     heightPx = Math.round(widthPx * (9 / 16));
@@ -111,6 +116,10 @@ export function calculatePipMetrics(
     // Clamp custom percentages so camera stays inside the canvas
     xPct = Math.max(0, Math.min(100 - wPct, config.customX));
     yPct = Math.max(0, Math.min(100 - hPct, config.customY));
+  } else if (layout === 'bottom-center') {
+    // Centered horizontally at the bottom, straddling the framed screen edge
+    xPct = (100 - wPct) / 2;
+    yPct = 100 - hPct - 1.5;
   } else if (layout === 'framed') {
     // Spacing Around layout matching user reference screenshot:
     // Screen is framed with space around it (7% margin).

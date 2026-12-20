@@ -636,7 +636,7 @@ export function drawCompositionScene(options: DrawSceneOptions): void {
   // LAYOUT 2: SPACING AROUND ('framed' / 'spaced-far')
   // Screen is framed with space around it, visible background, corner camera
   // -------------------------------------------------------------
-  if (layout === 'framed' || layout === 'spaced-far') {
+  if (layout === 'framed' || layout === 'spaced-far' || layout === 'bottom-center') {
     ctx.clearRect(0, 0, width, height);
     renderBackgroundToCanvas(ctx, width, height, bgValue);
 
@@ -729,7 +729,12 @@ export function drawCompositionScene(options: DrawSceneOptions): void {
 
     // Corner Camera Bubble (3.5% margin matching recorder)
     if (!cameraHidden && (camVideo || project.source.camBlob)) {
-      const pipMetrics = calculatePipMetrics(pipConfig, width, height, 'framed');
+      const pipMetrics = calculatePipMetrics(
+        pipConfig,
+        width,
+        height,
+        layout === 'bottom-center' ? 'bottom-center' : 'framed'
+      );
 
       ctx.save();
       ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';

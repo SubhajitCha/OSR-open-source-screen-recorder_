@@ -9,6 +9,7 @@ import {
   HelpCircleIcon,
 } from 'hugeicons-react';
 import { ActiveView } from '../../types';
+import { submitFeedbackToAppsScript } from '../../services/feedbackService';
 
 interface ContactUsPageProps {
   onOpenStudio: () => void;
@@ -26,6 +27,7 @@ export const ContactUsPage: React.FC<ContactUsPageProps> = ({
   const [topic, setTopic] = useState<TopicType>('feedback');
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
+  const [honeypot, setHoneypot] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -42,7 +44,7 @@ export const ContactUsPage: React.FC<ContactUsPageProps> = ({
     { id: 'privacy', label: 'Privacy & Security' },
   ];
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
 
@@ -60,11 +62,22 @@ export const ContactUsPage: React.FC<ContactUsPageProps> = ({
     }
 
     setIsSubmitting(true);
-    // Simulate instantaneous local processing / mailto link preparation
-    setTimeout(() => {
-      setIsSubmitting(false);
-      setIsSubmitted(true);
-    }, 600);
+    const result = await submitFeedbackToAppsScript({
+      name,
+      email,
+      topic,
+      subject,
+      message,
+      honeypot,
+    });
+    setIsSubmitting(false);
+
+    if (!result.ok) {
+      setErrorMessage(result.error || 'Could not send feedback. Please try again.');
+      return;
+    }
+
+    setIsSubmitted(true);
   };
 
   const handleReset = () => {
@@ -153,6 +166,17 @@ export const ContactUsPage: React.FC<ContactUsPageProps> = ({
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-5">
+                {/* Hidden Honeypot for Bot Spam Prevention */}
+                <input
+                  type="text"
+                  name="website"
+                  value={honeypot}
+                  onChange={(e) => setHoneypot(e.target.value)}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  className="hidden"
+                />
                 {errorMessage && (
                   <div className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-300 text-xs flex items-center gap-2">
                     <AlertCircleIcon className="w-4 h-4 shrink-0" />

@@ -520,7 +520,7 @@ export function createStreamCompositor(
       drawRoundedRectPath(bgCacheCtx, scr.x, scr.y, scr.w, scr.h, scrRadius);
       bgCacheCtx.fill();
       bgCacheCtx.restore();
-    } else if (currentLayout === 'framed' || currentLayout === 'spaced-far') {
+    } else if (currentLayout === 'framed' || currentLayout === 'spaced-far' || currentLayout === 'bottom-center') {
       const scr = getFramedGeometry(width, height, srcW, srcH, currentLayout);
       const scrRadius = (currentLayout === 'spaced-far' ? 22 : 18) * scaleFactor;
 
@@ -670,7 +670,7 @@ export function createStreamCompositor(
           pipConfig.borderColor || 'rgba(255, 255, 255, 0.35)'
         );
       }
-    } else if (currentLayout === 'framed' || currentLayout === 'spaced-far') {
+    } else if (currentLayout === 'framed' || currentLayout === 'spaced-far' || currentLayout === 'bottom-center') {
       // -------------------------------------------------------------
       // LAYOUT 2: FRAMED / SPACED-FAR (Aspect-fitted screen card)
       // -------------------------------------------------------------

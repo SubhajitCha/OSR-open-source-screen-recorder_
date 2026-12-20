@@ -283,6 +283,84 @@ html.dark ::-webkit-scrollbar-thumb:hover {
   -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 40%);
 }
 
+@keyframes fsrTabFill {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.animate-tab-fill {
+  transform-origin: left center;
+  animation: fsrTabFill 5.5s linear forwards;
+}
+
+@keyframes fsrCustomCamMove {
+  0%, 100% {
+    transform: translate3d(0px, 0px, 0);
+  }
+  33% {
+    transform: translate3d(38px, 4px, 0);
+  }
+  66% {
+    transform: translate3d(18px, 24px, 0);
+  }
+}
+
+.animate-custom-cam {
+  animation: fsrCustomCamMove 3.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes fsrQrScan {
+  0%, 100% {
+    transform: translateY(0px);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translateY(62px);
+    opacity: 0.95;
+  }
+}
+
+.animate-qr-scan {
+  animation: fsrQrScan 1.8s ease-in-out infinite;
+}
+
+@keyframes fsrYtFill {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.animate-yt-fill {
+  transform-origin: left center;
+  animation: fsrYtFill 2.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes fsrPopBounce {
+  0% {
+    opacity: 0;
+    transform: scale(0.7) translateY(6px);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.06) translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-pop-bounce {
+  animation: fsrPopBounce 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 /* Google Labs Scroll Interaction: Smooth Hide on Scroll Down, Reveal on Scroll Up */
 .header[data-open="false"][data-can-hide="true"] .header__nav,
 .header[data-open="false"][data-can-hide="true"] .header__blur {

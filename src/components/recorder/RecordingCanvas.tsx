@@ -129,7 +129,11 @@ export const RecordingCanvas: React.FC<RecordingCanvasProps> = ({
   const computeDefaultScreenRect = useCallback(
     (targetLayout: CompositionLayout): LayerRect => {
       const marginPct =
-        targetLayout === 'spaced-far' ? 15 : targetLayout === 'framed' ? 7 : 0;
+        targetLayout === 'spaced-far'
+          ? 15
+          : targetLayout === 'framed' || targetLayout === 'bottom-center'
+          ? 7
+          : 0;
       const slotW = 100 - marginPct * 2;
       const slotH = 100 - marginPct * 2;
       const ratio = screenAspectNumeric / stageAspectNumeric;
@@ -460,6 +464,7 @@ export const RecordingCanvas: React.FC<RecordingCanvasProps> = ({
     mode !== 'cam_only' &&
     layout !== 'framed' &&
     layout !== 'spaced-far' &&
+    layout !== 'bottom-center' &&
     layout !== 'split' &&
     !isScreenTweaked &&
     screenRect.width >= 99.5 &&
@@ -661,7 +666,7 @@ export const RecordingCanvas: React.FC<RecordingCanvasProps> = ({
                 >
                   <div
                     className={`relative w-full h-full flex items-center justify-center bg-[#1B202C]/70 overflow-hidden group select-none transition-[border-color,box-shadow,background-color] duration-150 ${
-                      layout === 'framed' || layout === 'spaced-far'
+                      layout === 'framed' || layout === 'spaced-far' || layout === 'bottom-center'
                         ? 'rounded-2xl ring-1 ring-white/10 shadow-2xl shadow-black/50'
                         : 'rounded-2xl'
                     }`}
@@ -731,7 +736,7 @@ export const RecordingCanvas: React.FC<RecordingCanvasProps> = ({
                 </AdjustableLayerBox>
 
                 {/* 3B. ADJUSTABLE CAMERA LAYER (OVERLAY / CORNER-CAM / FRAMED) */}
-                {mode === 'screen_cam' && (layout === 'overlay' || layout === 'corner-cam' || layout === 'framed' || layout === 'spaced-far' || webcamStream) && (
+                {mode === 'screen_cam' && (layout === 'overlay' || layout === 'corner-cam' || layout === 'framed' || layout === 'spaced-far' || layout === 'bottom-center' || webcamStream) && (
                   <AdjustableLayerBox
                     id="adjustable-camera-layer"
                     isSelected={selectedLayer === 'cam'}

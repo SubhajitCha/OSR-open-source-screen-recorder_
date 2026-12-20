@@ -238,7 +238,7 @@ export const AppFooter: React.FC<AppFooterProps> = ({
                   onClick={(e) => handleLinkNav(e, 'contact')}
                   className={linkClass('contact')}
                 >
-                  {f.links.contact}
+                  Feedback &amp; Contact
                 </a>
               </li>
             </ul>

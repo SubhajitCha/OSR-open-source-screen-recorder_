@@ -296,8 +296,6 @@ export const RecorderDashboard: React.FC<RecorderDashboardProps> = ({
                   onSelectMode('screen');
                 } else if (l === 'cam-only') {
                   onSelectMode('cam_only');
-                } else {
-                  onSelectMode('screen_cam');
                 }
               }}
               aspectRatio={aspectRatio}

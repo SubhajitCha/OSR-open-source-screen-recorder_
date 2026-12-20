@@ -115,6 +115,20 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
   const [manualPadding, setManualPadding] = useState<number | null>(null);
   const [manualPhoneActive, setManualPhoneActive] = useState<boolean | null>(null);
   const [cameraSectionTab, setCameraSectionTab] = useState<'layouts' | 'qr-swap' | 'youtube'>('layouts');
+  const [tabCycleKey, setTabCycleKey] = useState(0);
+  const [ytUploaded, setYtUploaded] = useState(false);
+
+  const advanceCameraTab = () => {
+    setYtUploaded(false);
+    setCameraSectionTab((current) =>
+      current === 'layouts'
+        ? 'qr-swap'
+        : current === 'qr-swap'
+        ? 'youtube'
+        : 'layouts'
+    );
+    setTabCycleKey((k) => k + 1);
+  };
 
   useEffect(() => {
     const update = () => {
@@ -638,7 +652,7 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
         >
           <div className="rounded-2xl overflow-hidden border border-white/15 shadow-2xl bg-[#0F172A]">
             <img
-              src="/screenshots/editor-studio.png"
+              src="/screenshots/editor-studio.jpg"
               alt="FSR Studio Editor with framed screen recording, backdrop, and timeline"
               className="w-full h-auto block object-cover"
             />
@@ -683,13 +697,13 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
             Swap cameras mid-take. Publish straight to YouTube.
           </h2>
           <p className="text-sm sm:text-base text-slate-600 dark:text-zinc-400 leading-relaxed">
-            Pair your phone via QR to switch angles live without stopping, choose from <strong className="text-slate-900 dark:text-white font-semibold">four studio layouts</strong>, and upload directly to YouTube via safe in-browser Google OAuth.
+            Pair your phone via QR to switch angles live without stopping, choose from <strong className="text-slate-900 dark:text-white font-semibold">four presets or custom placement</strong>, and upload directly to YouTube via safe in-browser Google OAuth.
           </p>
         </div>
 
-        {/* Large Pill-Tabbed Showcase Card */}
+        {/* Large Pill-Tabbed Showcase Card (Auto-Cycling Carousel with Smooth Eased Fill) */}
         <div
-          className="relative rounded-3xl p-4 sm:p-8 pt-16 sm:pt-20 shadow-2xl border border-black/10 dark:border-white/10 overflow-hidden"
+          className="relative rounded-3xl p-4 sm:p-8 pt-16 sm:pt-20 shadow-2xl border border-black/10 dark:border-white/10 overflow-hidden transition-[background] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
           style={{
             background:
               cameraSectionTab === 'layouts'
@@ -707,42 +721,81 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
                 { id: 'qr-swap', label: 'Phone QR Swap' },
                 { id: 'youtube', label: 'Direct YouTube' },
               ] as const
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setCameraSectionTab(tab.id)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
-                  cameraSectionTab === tab.id
-                    ? 'bg-white/20 text-white shadow-xs'
-                    : 'text-white/70 hover:text-white'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+            ).map((tab) => {
+              const isActive = cameraSectionTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    setYtUploaded(false);
+                    setCameraSectionTab(tab.id);
+                    setTabCycleKey((k) => k + 1);
+                  }}
+                  className={`relative overflow-hidden px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors duration-300 cursor-pointer ${
+                    isActive
+                      ? 'bg-white/10 text-white shadow-xs'
+                      : 'text-white/70 hover:text-white'
+                  }`}
+                >
+                  {isActive && (
+                    <span
+                      key={`${tab.id}-${tabCycleKey}`}
+                      aria-hidden="true"
+                      onAnimationEnd={advanceCameraTab}
+                      className="absolute inset-0 bg-white/20 rounded-full animate-tab-fill pointer-events-none"
+                    />
+                  )}
+                  <span className="relative z-10">{tab.label}</span>
+                </button>
+              );
+            })}
           </div>
 
-          {/* Interactive Stage Inside the Card */}
-          <div className="rounded-2xl bg-[#0F172A] text-white border border-white/15 shadow-2xl overflow-hidden min-h-[300px] sm:min-h-[360px] flex flex-col justify-between p-5 sm:p-8">
-            {cameraSectionTab === 'layouts' && (
-              <div className="my-auto grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Interactive Stage Inside the Card (Smooth Crossfade + Slide) */}
+          <div className="relative rounded-2xl bg-[#0F172A] text-white border border-white/15 shadow-2xl overflow-hidden min-h-[300px] sm:min-h-[360px]">
+            {/* Tab 1: Framing Layouts */}
+            <div
+              className={`p-5 sm:p-8 flex items-center min-h-[300px] sm:min-h-[360px] transition-all duration-600 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                cameraSectionTab === 'layouts'
+                  ? 'opacity-100 translate-x-0 scale-100 relative z-10'
+                  : 'opacity-0 -translate-x-4 scale-[0.985] absolute inset-0 pointer-events-none'
+              }`}
+            >
+              <div className="w-full grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
                 {[
                   { name: 'End to End', desc: 'Full screen · Edge cam', type: 'overlay' },
                   { name: 'Floating Corner', desc: 'Inset corner cam', type: 'corner' },
                   { name: 'Spacing Around', desc: 'Padded backdrop', type: 'spaced' },
                   { name: 'Beside', desc: 'Camera next to screen', type: 'split' },
+                  { name: 'Custom Placement', desc: 'Drag camera anywhere', type: 'custom' },
                 ].map((layout) => (
                   <div
                     key={layout.name}
                     className="rounded-xl bg-white/5 border border-white/10 p-3.5 space-y-3"
                   >
-                    <div className="aspect-video rounded-lg bg-gradient-to-br from-slate-800 to-slate-900 border border-white/10 p-2 relative flex items-center justify-center">
+                    <div
+                      className={`aspect-video rounded-lg bg-gradient-to-br from-slate-800 to-slate-900 border border-white/10 relative flex items-center justify-center overflow-hidden ${
+                        layout.type === 'overlay' ? 'p-0' : 'p-2'
+                      }`}
+                    >
                       {layout.type === 'split' ? (
                         <div className="w-full h-full flex gap-1.5">
                           <div className="w-1/3 h-full rounded bg-emerald-500/30 border border-emerald-400/50" />
                           <div className="flex-1 h-full rounded bg-white/15" />
                         </div>
+                      ) : layout.type === 'custom' ? (
+                        <>
+                          <div className="w-full h-full rounded bg-white/10" />
+                          <div className="absolute top-2 left-2.5 w-7 h-6 rounded-md bg-rose-500/35 border border-dashed border-rose-400 flex items-center justify-center text-[8px] font-bold text-rose-100 animate-custom-cam shadow-md">
+                            ✥
+                          </div>
+                        </>
+                      ) : layout.type === 'overlay' ? (
+                        <>
+                          <div className="w-full h-full bg-white/15" />
+                          <div className="absolute bottom-0 right-0 w-7 h-6 rounded-tl-md bg-emerald-500/45 border-t border-l border-emerald-400" />
+                        </>
                       ) : (
                         <>
                           <div
@@ -761,10 +814,17 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
                   </div>
                 ))}
               </div>
-            )}
+            </div>
 
-            {cameraSectionTab === 'qr-swap' && (
-              <div className="my-auto grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+            {/* Tab 2: Phone QR Swap */}
+            <div
+              className={`p-5 sm:p-8 flex items-center min-h-[300px] sm:min-h-[360px] transition-all duration-600 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                cameraSectionTab === 'qr-swap'
+                  ? 'opacity-100 translate-x-0 scale-100 relative z-10'
+                  : 'opacity-0 translate-x-4 scale-[0.985] absolute inset-0 pointer-events-none'
+              }`}
+            >
+              <div className="w-full grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
                 <div className="md:col-span-7 space-y-3">
                   <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-semibold">
                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
@@ -778,10 +838,21 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
                   </p>
                 </div>
                 <div className="md:col-span-5 rounded-2xl bg-white text-slate-900 p-5 flex items-center gap-4 shadow-xl">
-                  <div className="w-20 h-20 rounded-xl bg-slate-900 p-2 grid grid-cols-4 gap-1 shrink-0">
+                  <div className="relative w-20 h-20 rounded-xl bg-slate-900 p-2 grid grid-cols-4 gap-1 shrink-0 overflow-hidden">
                     {[1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 1].map((c, i) => (
-                      <div key={i} className={`rounded-[2px] ${c ? 'bg-white' : 'bg-slate-700'}`} />
+                      <div
+                        key={i}
+                        className={`rounded-[2px] ${
+                          c
+                            ? i % 3 === 0
+                              ? 'bg-emerald-300 animate-pulse'
+                              : 'bg-white'
+                            : 'bg-slate-700 animate-pulse'
+                        }`}
+                        style={{ animationDelay: `${(i % 5) * 160}ms` }}
+                      />
                     ))}
+                    <div className="absolute inset-x-1 top-1 h-0.5 bg-emerald-400 shadow-[0_0_8px_#34d399] animate-qr-scan" />
                   </div>
                   <div className="space-y-1">
                     <div className="text-sm font-extrabold">Scan to Pair Phone</div>
@@ -794,10 +865,17 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
                   </div>
                 </div>
               </div>
-            )}
+            </div>
 
-            {cameraSectionTab === 'youtube' && (
-              <div className="my-auto max-w-xl mx-auto w-full rounded-2xl bg-white/5 border border-white/15 p-5 sm:p-6 space-y-4">
+            {/* Tab 3: Direct YouTube */}
+            <div
+              className={`p-5 sm:p-8 flex items-center min-h-[300px] sm:min-h-[360px] transition-all duration-600 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                cameraSectionTab === 'youtube'
+                  ? 'opacity-100 translate-x-0 scale-100 relative z-10'
+                  : 'opacity-0 translate-x-4 scale-[0.985] absolute inset-0 pointer-events-none'
+              }`}
+            >
+              <div className="max-w-xl mx-auto w-full rounded-2xl bg-white/5 border border-white/15 p-5 sm:p-6 space-y-4 relative overflow-hidden">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
                     <span className="w-8 h-8 rounded-lg bg-[#D90000] flex items-center justify-center text-xs font-bold">
@@ -810,19 +888,49 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
                       </div>
                     </div>
                   </div>
-                  <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 text-[11px] font-semibold">
-                    Verified Safe
+                  <span
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors ${
+                      ytUploaded
+                        ? 'bg-emerald-500/20 text-emerald-300'
+                        : 'bg-white/10 text-slate-200'
+                    }`}
+                  >
+                    {ytUploaded ? '100% Complete' : 'Uploading...'}
                   </span>
                 </div>
-                <div className="h-2 rounded-full bg-white/10 overflow-hidden">
-                  <div className="h-full w-4/5 rounded-full bg-[#D90000]" />
+
+                {/* Progress Bar (0 -> 100%) */}
+                <div className="h-2.5 rounded-full bg-white/10 overflow-hidden">
+                  {cameraSectionTab === 'youtube' && (
+                    <div
+                      key={`yt-bar-${tabCycleKey}`}
+                      onAnimationEnd={() => setYtUploaded(true)}
+                      className={`h-full w-full rounded-full animate-yt-fill ${
+                        ytUploaded ? 'bg-emerald-400' : 'bg-[#D90000]'
+                      }`}
+                    />
+                  )}
                 </div>
-                <div className="flex items-center justify-between text-xs text-slate-300">
-                  <span>Private · Unlisted · Public</span>
-                  <span className="font-mono text-emerald-400">Browser → YouTube API</span>
-                </div>
+
+                {/* Completion Celebration State */}
+                {ytUploaded ? (
+                  <div className="animate-pop-bounce flex items-center justify-between gap-3 rounded-xl bg-emerald-500/15 border border-emerald-400/35 px-3.5 py-2.5">
+                    <div className="flex items-center gap-2 text-xs font-bold text-emerald-300">
+                      <span className="text-base leading-none">🎉</span>
+                      <span>Video uploaded on YouTube!</span>
+                    </div>
+                    <span className="text-[10px] font-mono text-emerald-200/80">
+                      Unlisted · Ready to share
+                    </span>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between text-xs text-slate-300">
+                    <span>Private · Unlisted · Public</span>
+                    <span className="font-mono text-slate-300">Browser → YouTube API</span>
+                  </div>
+                )}
               </div>
-            )}
+            </div>
           </div>
         </div>
 

@@ -1396,6 +1396,24 @@ export default function App() {
           const next: PipConfig = {
             ...prev,
             position: 'bottom-left',
+            sizePct: undefined,
+            customX: undefined,
+            customY: undefined,
+            customWidth: undefined,
+            customHeight: undefined,
+          };
+          recorderEngineRef.current?.updatePipConfig(next);
+          return next;
+        });
+      } else if (newLayout === 'bottom-center') {
+        setPipConfig((prev) => {
+          const next: PipConfig = {
+            ...prev,
+            enabled: true,
+            position: 'bottom-right',
+            shape: 'rounded',
+            size: 'small',
+            sizePct: undefined,
             customX: undefined,
             customY: undefined,
             customWidth: undefined,

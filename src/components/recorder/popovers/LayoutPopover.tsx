@@ -55,7 +55,7 @@ export const LayoutPopover: React.FC<LayoutPopoverProps> = ({
   const dualSourcePresets: {
     id: CompositionLayout;
     title: string;
-    type: 'end-to-end' | 'corner-cam' | 'spaced' | 'beside';
+    type: 'end-to-end' | 'corner-cam' | 'spaced' | 'beside' | 'bottom-center';
   }[] = [
     {
       id: 'overlay',
@@ -71,6 +71,11 @@ export const LayoutPopover: React.FC<LayoutPopoverProps> = ({
       id: 'framed',
       title: 'Spacing Around',
       type: 'spaced',
+    },
+    {
+      id: 'bottom-center',
+      title: 'Bottom Center',
+      type: 'bottom-center',
     },
     {
       id: 'split',
@@ -288,6 +293,22 @@ export const LayoutPopover: React.FC<LayoutPopoverProps> = ({
                       <div className="flex-1 h-[82%] rounded-md bg-white dark:bg-[#2A3142] border border-black/10 dark:border-white/10 shadow-sm flex flex-col items-center justify-center">
                         <div className="w-7 h-1 rounded-full bg-slate-300 dark:bg-zinc-600 mb-0.5" />
                         <div className="w-4 h-1 rounded-full bg-slate-200 dark:bg-zinc-700" />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* 5. Bottom Center (Compact camera centered at the bottom edge) */}
+                  {item.type === 'bottom-center' && (
+                    <div className="relative w-full h-full flex items-center justify-center p-1.5">
+                      <div className="w-[84%] h-[82%] rounded-md bg-white dark:bg-[#2A3142] border border-black/10 dark:border-white/10 shadow-sm flex flex-col items-center justify-center">
+                        <div className="w-6 h-1 rounded-full bg-slate-300 dark:bg-zinc-600 mb-0.5" />
+                        <div className="w-4 h-1 rounded-full bg-slate-200 dark:bg-zinc-700" />
+                      </div>
+
+                      <div className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-4 h-4 rounded-md bg-slate-900 text-white border border-white/25 flex items-center justify-center shadow-sm">
+                        <svg viewBox="0 0 24 24" fill="currentColor" className="w-2.5 h-2.5 text-[#bef264]">
+                          <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+                        </svg>
                       </div>
                     </div>
                   )}

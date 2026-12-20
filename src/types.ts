@@ -228,6 +228,8 @@ export interface AnnotationItem {
   bgColor?: string;
   fontSize?: number;
   blurAmount?: number;
+  blurStyle?: 'blur' | 'pixelate';
+  borderRadius?: number;
 }
 
 export interface CropRect {

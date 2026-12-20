@@ -497,6 +497,8 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
         bgColor: '#D90000',
         fontSize: 28,
         blurAmount: 18,
+        blurStyle: 'blur',
+        borderRadius: 10,
       },
     };
     commitProjectChange((prev) => ({
@@ -531,6 +533,8 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
               ...(updates.bgColor !== undefined ? { bgColor: updates.bgColor } : {}),
               ...(updates.fontSize !== undefined ? { fontSize: updates.fontSize } : {}),
               ...(updates.blurAmount !== undefined ? { blurAmount: updates.blurAmount } : {}),
+              ...(updates.blurStyle !== undefined ? { blurStyle: updates.blurStyle } : {}),
+              ...(updates.borderRadius !== undefined ? { borderRadius: updates.borderRadius } : {}),
             },
           };
         }
@@ -836,6 +840,13 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
               onUpdateZoomTarget={handleUpdateZoomTarget}
               selectedAnnotationId={selectedAnnotationId}
               onUpdateAnnotationPosition={(id, x, y) => handleUpdateAnnotation(id, { x, y })}
+              onUpdateAnnotationRect={(id, r) => handleUpdateAnnotation(id, r)}
+              onSelectAnnotation={(id) => {
+                setSelectedAnnotationId(id);
+                setSelectedZoomId(null);
+                setSelectedSpeedId(null);
+                setSelectedItemId(id);
+              }}
               onUpdateCameraPosition={(xPct, yPct) =>
                 handleUpdateAppearance({
                   cameraPosition: 'custom',

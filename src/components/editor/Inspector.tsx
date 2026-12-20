@@ -1763,21 +1763,61 @@ export const Inspector: React.FC<InspectorProps> = ({
                 )}
 
                 {selectedAnnotation.kind === 'blur' && (
-                  <div>
-                    <div className="flex justify-between text-[10px] text-slate-500 dark:text-zinc-400 mb-0.5">
-                      <span>Blur Strength</span>
-                      <span className="font-mono">{selectedAnnotation.blurAmount ?? 18}px</span>
+                  <div className="space-y-2">
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {([
+                        { id: 'blur', label: 'Frosted Blur' },
+                        { id: 'pixelate', label: 'Pixelate' },
+                      ] as const).map((st) => {
+                        const active = (selectedAnnotation.blurStyle ?? 'blur') === st.id;
+                        return (
+                          <button
+                            key={st.id}
+                            type="button"
+                            onClick={() => onUpdateAnnotation(selectedAnnotation.id, { blurStyle: st.id })}
+                            className={`py-1.5 rounded-lg text-[10px] font-bold border transition-colors cursor-pointer ${
+                              active
+                                ? 'bg-sky-500/15 border-sky-400 text-sky-600 dark:text-sky-300'
+                                : 'bg-white dark:bg-[#1B202B] border-slate-200 dark:border-white/10 text-slate-600 dark:text-zinc-400'
+                            }`}
+                          >
+                            {st.label}
+                          </button>
+                        );
+                      })}
                     </div>
-                    <input
-                      type="range"
-                      min="6"
-                      max="36"
-                      value={selectedAnnotation.blurAmount ?? 18}
-                      onChange={(e) =>
-                        onUpdateAnnotation(selectedAnnotation.id, { blurAmount: parseInt(e.target.value, 10) })
-                      }
-                      className="w-full h-1 bg-slate-200 dark:bg-white/15 rounded-lg appearance-none cursor-pointer accent-sky-400"
-                    />
+                    <div>
+                      <div className="flex justify-between text-[10px] text-slate-500 dark:text-zinc-400 mb-0.5">
+                        <span>Blur Strength</span>
+                        <span className="font-mono">{selectedAnnotation.blurAmount ?? 18}px</span>
+                      </div>
+                      <input
+                        type="range"
+                        min="6"
+                        max="36"
+                        value={selectedAnnotation.blurAmount ?? 18}
+                        onChange={(e) =>
+                          onUpdateAnnotation(selectedAnnotation.id, { blurAmount: parseInt(e.target.value, 10) })
+                        }
+                        className="w-full h-1 bg-slate-200 dark:bg-white/15 rounded-lg appearance-none cursor-pointer accent-sky-400"
+                      />
+                    </div>
+                    <div>
+                      <div className="flex justify-between text-[10px] text-slate-500 dark:text-zinc-400 mb-0.5">
+                        <span>Corner Radius</span>
+                        <span className="font-mono">{selectedAnnotation.borderRadius ?? 10}px</span>
+                      </div>
+                      <input
+                        type="range"
+                        min="0"
+                        max="32"
+                        value={selectedAnnotation.borderRadius ?? 10}
+                        onChange={(e) =>
+                          onUpdateAnnotation(selectedAnnotation.id, { borderRadius: parseInt(e.target.value, 10) })
+                        }
+                        className="w-full h-1 bg-slate-200 dark:bg-white/15 rounded-lg appearance-none cursor-pointer accent-sky-400"
+                      />
+                    </div>
                   </div>
                 )}
 

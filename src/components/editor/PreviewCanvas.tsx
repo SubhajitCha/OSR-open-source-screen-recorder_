@@ -1,7 +1,7 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
 import { Project } from '../../types';
 import { extractAnnotationItems, extractCutSegments, extractSpeedSegments, extractZoomSegments } from '../../services/editorEngine';
-import { drawCompositionScene } from '../../services/layoutRenderer';
+import { drawCompositionScene, mapCanvasPointToScreenNorm } from '../../services/layoutRenderer';
 import { generateThumbnailFromBlob } from '../../services/db';
 
 interface PreviewCanvasProps {
@@ -17,6 +17,8 @@ interface PreviewCanvasProps {
   onUpdateZoomTarget?: (zoomId: string, targetX: number, targetY: number) => void;
   selectedAnnotationId?: string | null;
   onUpdateAnnotationPosition?: (id: string, x: number, y: number) => void;
+  onUpdateAnnotationRect?: (id: string, rect: { x: number; y: number; width: number; height: number }) => void;
+  onSelectAnnotation?: (id: string) => void;
   onUpdateCameraPosition?: (xPct: number, yPct: number) => void;
 }
 
@@ -33,8 +35,20 @@ export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
   onUpdateZoomTarget,
   selectedAnnotationId,
   onUpdateAnnotationPosition,
+  onUpdateAnnotationRect,
+  onSelectAnnotation,
   onUpdateCameraPosition,
 }) => {
+  const blurDragRef = useRef<{
+    id: string;
+    mode: 'move' | 'nw' | 'ne' | 'sw' | 'se';
+    startNormX: number;
+    startNormY: number;
+    origX: number;
+    origY: number;
+    origW: number;
+    origH: number;
+  } | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const camVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -449,12 +463,92 @@ export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
     return { normX, normY };
   };
 
-  // Handle Dragging Zoom Target Point, Annotation Box, or Custom Camera on the Canvas
+  // Handle Dragging Zoom Target Point, Annotation Box (with Blur move/corner-resize), or Custom Camera on the Canvas
+  const getCanvasPoint = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current!;
+    const rect = canvas.getBoundingClientRect();
+    return {
+      canvasX: ((e.clientX - rect.left) / rect.width) * canvas.width,
+      canvasY: ((e.clientY - rect.top) / rect.height) * canvas.height,
+    };
+  };
+
+  const hasCamActive = Boolean(camVideoRef.current && camVideoLoaded && !project.appearance.cameraHidden);
+
   const handleCanvasMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
     if (!canvasRef.current) return;
+
+    // 1. Check if clicking/resizing a screen-relative Blur Region (selected or active at playhead)
+    const { canvasX, canvasY } = getCanvasPoint(e);
+    const pt = mapCanvasPointToScreenNorm(
+      project,
+      canvasRef.current.width,
+      canvasRef.current.height,
+      canvasX,
+      canvasY,
+      currentTime,
+      zoomSegments,
+      hasCamActive
+    );
+
+    const activeBlurs = annotationItems.filter(
+      (a) => a.kind === 'blur' && currentTime >= a.start && currentTime <= a.end
+    );
+    const selectedBlur = activeBlurs.find((a) => a.id === selectedAnnotationId);
+
+    if (selectedBlur && onUpdateAnnotationRect) {
+      const tol = 0.025;
+      const x1 = selectedBlur.x;
+      const y1 = selectedBlur.y;
+      const x2 = selectedBlur.x + selectedBlur.width;
+      const y2 = selectedBlur.y + selectedBlur.height;
+
+      let mode: 'move' | 'nw' | 'ne' | 'sw' | 'se' | null = null;
+      if (Math.abs(pt.normX - x1) <= tol && Math.abs(pt.normY - y1) <= tol) mode = 'nw';
+      else if (Math.abs(pt.normX - x2) <= tol && Math.abs(pt.normY - y1) <= tol) mode = 'ne';
+      else if (Math.abs(pt.normX - x1) <= tol && Math.abs(pt.normY - y2) <= tol) mode = 'sw';
+      else if (Math.abs(pt.normX - x2) <= tol && Math.abs(pt.normY - y2) <= tol) mode = 'se';
+      else if (pt.normX >= x1 && pt.normX <= x2 && pt.normY >= y1 && pt.normY <= y2) mode = 'move';
+
+      if (mode) {
+        blurDragRef.current = {
+          id: selectedBlur.id,
+          mode,
+          startNormX: pt.normX,
+          startNormY: pt.normY,
+          origX: selectedBlur.x,
+          origY: selectedBlur.y,
+          origW: selectedBlur.width,
+          origH: selectedBlur.height,
+        };
+        setIsDraggingTarget(true);
+        return;
+      }
+    }
+
+    // Allow clicking directly onto any active blur box on the preview to select & drag it
+    const hitBlur = [...activeBlurs]
+      .reverse()
+      .find((b) => pt.normX >= b.x && pt.normX <= b.x + b.width && pt.normY >= b.y && pt.normY <= b.y + b.height);
+    if (hitBlur && onUpdateAnnotationRect) {
+      onSelectAnnotation?.(hitBlur.id);
+      blurDragRef.current = {
+        id: hitBlur.id,
+        mode: 'move',
+        startNormX: pt.normX,
+        startNormY: pt.normY,
+        origX: hitBlur.x,
+        origY: hitBlur.y,
+        origW: hitBlur.width,
+        origH: hitBlur.height,
+      };
+      setIsDraggingTarget(true);
+      return;
+    }
+
     if (selectedAnnotationId && onUpdateAnnotationPosition) {
       const ann = annotationItems.find((a) => a.id === selectedAnnotationId);
-      if (ann) {
+      if (ann && ann.kind !== 'blur') {
         const rect = canvasRef.current.getBoundingClientRect();
         const normX = Math.max(0, Math.min(1 - ann.width, (e.clientX - rect.left) / rect.width - ann.width / 2));
         const normY = Math.max(0, Math.min(1 - ann.height, (e.clientY - rect.top) / rect.height - ann.height / 2));
@@ -482,9 +576,62 @@ export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
 
   const handleCanvasMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
     if (!isDraggingTarget || !canvasRef.current) return;
+
+    if (blurDragRef.current && onUpdateAnnotationRect) {
+      const drag = blurDragRef.current;
+      const { canvasX, canvasY } = getCanvasPoint(e);
+      const pt = mapCanvasPointToScreenNorm(
+        project,
+        canvasRef.current.width,
+        canvasRef.current.height,
+        canvasX,
+        canvasY,
+        currentTime,
+        zoomSegments,
+        hasCamActive
+      );
+      const dx = pt.normX - drag.startNormX;
+      const dy = pt.normY - drag.startNormY;
+      const minSize = 0.03;
+
+      let nx = drag.origX;
+      let ny = drag.origY;
+      let nw = drag.origW;
+      let nh = drag.origH;
+
+      if (drag.mode === 'move') {
+        nx = Math.max(0, Math.min(1 - drag.origW, drag.origX + dx));
+        ny = Math.max(0, Math.min(1 - drag.origH, drag.origY + dy));
+      } else if (drag.mode === 'nw') {
+        nx = Math.max(0, Math.min(drag.origX + drag.origW - minSize, drag.origX + dx));
+        ny = Math.max(0, Math.min(drag.origY + drag.origH - minSize, drag.origY + dy));
+        nw = drag.origX + drag.origW - nx;
+        nh = drag.origY + drag.origH - ny;
+      } else if (drag.mode === 'ne') {
+        ny = Math.max(0, Math.min(drag.origY + drag.origH - minSize, drag.origY + dy));
+        nw = Math.max(minSize, Math.min(1 - drag.origX, drag.origW + dx));
+        nh = drag.origY + drag.origH - ny;
+      } else if (drag.mode === 'sw') {
+        nx = Math.max(0, Math.min(drag.origX + drag.origW - minSize, drag.origX + dx));
+        nw = drag.origX + drag.origW - nx;
+        nh = Math.max(minSize, Math.min(1 - drag.origY, drag.origH + dy));
+      } else if (drag.mode === 'se') {
+        nw = Math.max(minSize, Math.min(1 - drag.origX, drag.origW + dx));
+        nh = Math.max(minSize, Math.min(1 - drag.origY, drag.origH + dy));
+      }
+
+      onUpdateAnnotationRect(drag.id, {
+        x: parseFloat(nx.toFixed(3)),
+        y: parseFloat(ny.toFixed(3)),
+        width: parseFloat(nw.toFixed(3)),
+        height: parseFloat(nh.toFixed(3)),
+      });
+      return;
+    }
+
     if (selectedAnnotationId && onUpdateAnnotationPosition) {
       const ann = annotationItems.find((a) => a.id === selectedAnnotationId);
-      if (ann) {
+      if (ann && ann.kind !== 'blur') {
         const rect = canvasRef.current.getBoundingClientRect();
         const normX = Math.max(0, Math.min(1 - ann.width, (e.clientX - rect.left) / rect.width - ann.width / 2));
         const normY = Math.max(0, Math.min(1 - ann.height, (e.clientY - rect.top) / rect.height - ann.height / 2));
@@ -508,6 +655,7 @@ export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
   };
 
   const handleCanvasMouseUp = () => {
+    blurDragRef.current = null;
     setIsDraggingTarget(false);
   };
 

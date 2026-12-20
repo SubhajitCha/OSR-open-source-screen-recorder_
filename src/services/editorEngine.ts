@@ -132,6 +132,8 @@ export function extractAnnotationItems(timeline: TimelineItem[]): AnnotationItem
       bgColor: (item.properties.bgColor as string) ?? '#D90000',
       fontSize: (item.properties.fontSize as number) ?? 28,
       blurAmount: (item.properties.blurAmount as number) ?? 18,
+      blurStyle: (item.properties.blurStyle as 'blur' | 'pixelate') ?? 'blur',
+      borderRadius: (item.properties.borderRadius as number) ?? 10,
     }));
 }
 

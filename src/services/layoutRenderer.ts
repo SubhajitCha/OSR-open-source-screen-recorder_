@@ -156,6 +156,193 @@ function drawCaptionsOnCanvas(
   ctx.restore();
 }
 
+let blurOffscreenCanvas: HTMLCanvasElement | null = null;
+function getBlurOffscreenCanvas(w: number, h: number): HTMLCanvasElement {
+  if (!blurOffscreenCanvas) {
+    blurOffscreenCanvas = document.createElement('canvas');
+  }
+  const targetW = Math.max(2, Math.ceil(w));
+  const targetH = Math.max(2, Math.ceil(h));
+  if (blurOffscreenCanvas.width !== targetW) blurOffscreenCanvas.width = targetW;
+  if (blurOffscreenCanvas.height !== targetH) blurOffscreenCanvas.height = targetH;
+  return blurOffscreenCanvas;
+}
+
+/**
+ * Renders screen-relative privacy blur / pixelate regions inside the active
+ * virtual camera transform so blurs stay locked to the screen content during zoom & pan.
+ */
+function drawScreenBlursOnCanvas(
+  ctx: CanvasRenderingContext2D,
+  screenVideo: HTMLVideoElement,
+  crop: CropRect | undefined,
+  scrX: number,
+  scrY: number,
+  scrW: number,
+  scrH: number,
+  annotations: AnnotationItem[],
+  currentTime: number,
+  scaleFactor: number,
+  selectedAnnotationId?: string | null
+): void {
+  if (!annotations || annotations.length === 0) return;
+
+  const vw = screenVideo.videoWidth || 1920;
+  const vh = screenVideo.videoHeight || 1080;
+  const cropX = (crop?.x ?? 0) * vw;
+  const cropY = (crop?.y ?? 0) * vh;
+  const cropW = (crop?.width ?? 1) * vw;
+  const cropH = (crop?.height ?? 1) * vh;
+
+  for (const ann of annotations) {
+    if (ann.kind !== 'blur') continue;
+    if (currentTime < ann.start || currentTime > ann.end) continue;
+
+    const dx = scrX + ann.x * scrW;
+    const dy = scrY + ann.y * scrH;
+    const dw = Math.max(24 * scaleFactor, ann.width * scrW);
+    const dh = Math.max(18 * scaleFactor, ann.height * scrH);
+    const radius = Math.min((ann.borderRadius ?? 10) * scaleFactor, dw / 2, dh / 2);
+
+    const regSrcX = Math.max(0, Math.min(vw - 2, cropX + ann.x * cropW));
+    const regSrcY = Math.max(0, Math.min(vh - 2, cropY + ann.y * cropH));
+    const regSrcW = Math.max(2, Math.min(vw - regSrcX, ann.width * cropW));
+    const regSrcH = Math.max(2, Math.min(vh - regSrcY, ann.height * cropH));
+
+    const strength = Math.max(4, ann.blurAmount ?? 18);
+
+    ctx.save();
+    ctx.beginPath();
+    drawRoundedRectPath(ctx, dx, dy, dw, dh, radius);
+    ctx.clip();
+
+    try {
+      if (ann.blurStyle === 'pixelate') {
+        const blockPx = Math.max(4, Math.round(strength * 0.75 * scaleFactor));
+        const tinyW = Math.max(2, Math.round(dw / blockPx));
+        const tinyH = Math.max(2, Math.round(dh / blockPx));
+        const off = getBlurOffscreenCanvas(tinyW, tinyH);
+        const offCtx = off.getContext('2d');
+        if (offCtx) {
+          offCtx.clearRect(0, 0, tinyW, tinyH);
+          offCtx.drawImage(screenVideo, regSrcX, regSrcY, regSrcW, regSrcH, 0, 0, tinyW, tinyH);
+          const prevSmooth = ctx.imageSmoothingEnabled;
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(off, 0, 0, tinyW, tinyH, dx, dy, dw, dh);
+          ctx.imageSmoothingEnabled = prevSmooth;
+        }
+      } else {
+        // Offscreen Gaussian blur with edge padding to avoid dark border bleed
+        const downsample = 0.5;
+        const offW = Math.max(16, Math.round(dw * downsample));
+        const offH = Math.max(16, Math.round(dh * downsample));
+        const blurPx = Math.max(3, Math.round(strength * scaleFactor * downsample));
+        const pad = Math.min(48, blurPx * 2);
+
+        const padSrcX = Math.max(0, regSrcX - (pad / Math.max(1, offW)) * regSrcW);
+        const padSrcY = Math.max(0, regSrcY - (pad / Math.max(1, offH)) * regSrcH);
+        const padSrcW = Math.min(vw - padSrcX, regSrcW + (2 * pad / Math.max(1, offW)) * regSrcW);
+        const padSrcH = Math.min(vh - padSrcY, regSrcH + (2 * pad / Math.max(1, offH)) * regSrcH);
+
+        const off = getBlurOffscreenCanvas(offW + pad * 2, offH + pad * 2);
+        const offCtx = off.getContext('2d');
+        if (offCtx) {
+          offCtx.clearRect(0, 0, off.width, off.height);
+          offCtx.filter = `blur(${blurPx}px)`;
+          offCtx.drawImage(screenVideo, padSrcX, padSrcY, padSrcW, padSrcH, 0, 0, off.width, off.height);
+          offCtx.filter = 'none';
+          ctx.drawImage(off, pad, pad, offW, offH, dx, dy, dw, dh);
+        }
+      }
+    } catch {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
+      ctx.fillRect(dx, dy, dw, dh);
+    }
+
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.08)';
+    ctx.fillRect(dx, dy, dw, dh);
+    ctx.restore();
+
+    if (selectedAnnotationId === ann.id) {
+      ctx.save();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = Math.max(2, 2.5 * scaleFactor);
+      ctx.setLineDash([6 * scaleFactor, 4 * scaleFactor]);
+      ctx.beginPath();
+      drawRoundedRectPath(ctx, dx, dy, dw, dh, radius);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Draw 4 corner resize handles
+      const handleSize = Math.max(8, 10 * scaleFactor);
+      const corners = [
+        [dx, dy],
+        [dx + dw, dy],
+        [dx, dy + dh],
+        [dx + dw, dy + dh],
+      ];
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = Math.max(1.5, 2 * scaleFactor);
+      for (const [cx, cy] of corners) {
+        ctx.fillRect(cx - handleSize / 2, cy - handleSize / 2, handleSize, handleSize);
+        ctx.strokeRect(cx - handleSize / 2, cy - handleSize / 2, handleSize, handleSize);
+      }
+      ctx.restore();
+    }
+  }
+}
+
+export function mapCanvasPointToScreenNorm(
+  project: Project,
+  width: number,
+  height: number,
+  canvasX: number,
+  canvasY: number,
+  currentTime: number,
+  zoomSegments: ZoomSegment[],
+  hasCam: boolean
+): { normX: number; normY: number } {
+  const scaleFactor = width / 1920;
+  const { layout, padding = 32, cameraSize = 24 } = project.appearance;
+  const srcW = project.source.width || 1920;
+  const srcH = project.source.height || 1080;
+  const crop = project.appearance.crop;
+  const cW = crop ? Math.max(64, Math.round(crop.width * srcW)) : srcW;
+  const cH = crop ? Math.max(64, Math.round(crop.height * srcH)) : srcH;
+
+  let scr = { x: 0, y: 0, w: width, h: height };
+  if (layout === 'split') {
+    if (hasCam) {
+      const spGap = 24 * scaleFactor;
+      const spPad = 48 * scaleFactor;
+      const availW = width - spPad * 2 - spGap;
+      const camPanelW = Math.round(availW * (0.28 + (cameraSize / 100) * 0.14));
+      const scrPanelW = availW - camPanelW;
+      scr = fitRectToAspect(cW, cH, spPad, spPad, scrPanelW, height - spPad * 2);
+    } else {
+      scr = fitRectToAspect(cW, cH, width * 0.07, height * 0.07, width * 0.86, height * 0.86);
+    }
+  } else if (layout === 'framed' || layout === 'spaced-far' || layout === 'bottom-center') {
+    const padPx = Math.max(0, Math.round(padding * scaleFactor));
+    const fitted = fitRectToAspect(cW, cH, padPx, padPx, Math.max(120, width - padPx * 2), Math.max(120, height - padPx * 2));
+    scr = fitted;
+  } else {
+    const padPx = padding > 0 ? Math.max(0, Math.round(padding * scaleFactor)) : 0;
+    scr = fitRectToAspect(cW, cH, padPx, padPx, Math.max(120, width - padPx * 2), Math.max(120, height - padPx * 2));
+  }
+
+  const zoom = computeZoomTransformAtTime(currentTime, zoomSegments);
+  const s = zoom.scale > 1.001 ? zoom.scale : 1;
+  const normX = zoom.safeNormX + (canvasX - (scr.x + scr.w / 2)) / (s * scr.w);
+  const normY = zoom.safeNormY + (canvasY - (scr.y + scr.h / 2)) / (s * scr.h);
+
+  return {
+    normX: Math.max(0, Math.min(1, normX)),
+    normY: Math.max(0, Math.min(1, normY)),
+  };
+}
+
 function drawAnnotationsOnCanvas(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -168,6 +355,7 @@ function drawAnnotationsOnCanvas(
   if (!annotations || annotations.length === 0) return;
 
   for (const ann of annotations) {
+    if (ann.kind === 'blur') continue;
     if (currentTime < ann.start || currentTime > ann.end) continue;
 
     const x = ann.x * width;
@@ -176,19 +364,7 @@ function drawAnnotationsOnCanvas(
     const h = Math.max(28 * scaleFactor, ann.height * height);
     const isSelected = selectedAnnotationId === ann.id;
 
-    if (ann.kind === 'blur') {
-      const blurPx = Math.max(4, Math.round((ann.blurAmount ?? 18) * scaleFactor));
-      ctx.save();
-      ctx.beginPath();
-      drawRoundedRectPath(ctx, x, y, w, h, 10 * scaleFactor);
-      ctx.clip();
-      ctx.filter = `blur(${blurPx}px)`;
-      ctx.drawImage(ctx.canvas, x, y, w, h, x, y, w, h);
-      ctx.filter = 'none';
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
-      ctx.fillRect(x, y, w, h);
-      ctx.restore();
-    } else if (ann.kind === 'arrow') {
+    if (ann.kind === 'arrow') {
       const strokeColor = ann.bgColor || '#D90000';
       const startX = x;
       const startY = y + h / 2;
@@ -649,6 +825,8 @@ export function drawCompositionScene(options: DrawSceneOptions): void {
         }
       } catch (_) {}
 
+      drawScreenBlursOnCanvas(ctx, screenVideo, crop, scrX, scrY, scrW, scrH, annotations, currentTime, scaleFactor, selectedAnnotationId);
+
       // Clicks & Cursor
       if (metadata.clicks && metadata.clicks.length > 0) {
         drawClickEffects(ctx, metadata.clicks, currentTime, scrW, scrH, clickEffect, 0.6, scrX, scrY);
@@ -717,6 +895,8 @@ export function drawCompositionScene(options: DrawSceneOptions): void {
       try {
         drawScreenFrame(ctx, screenVideo, crop, scrX, scrY, scrW, scrH);
       } catch (_) {}
+
+      drawScreenBlursOnCanvas(ctx, screenVideo, crop, scrX, scrY, scrW, scrH, annotations, currentTime, scaleFactor, selectedAnnotationId);
 
       if (metadata.clicks && metadata.clicks.length > 0) {
         drawClickEffects(ctx, metadata.clicks, currentTime, scrW, scrH, clickEffect, 0.6, scrX, scrY);
@@ -818,6 +998,8 @@ export function drawCompositionScene(options: DrawSceneOptions): void {
         drawScreenFrame(ctx, screenVideo, crop, padX, padY, scrW, scrH);
       }
     } catch (_) {}
+
+    drawScreenBlursOnCanvas(ctx, screenVideo, crop, padX, padY, scrW, scrH, annotations, currentTime, scaleFactor, selectedAnnotationId);
 
     if (metadata.clicks && metadata.clicks.length > 0) {
       drawClickEffects(ctx, metadata.clicks, currentTime, scrW, scrH, clickEffect, 0.6, padX, padY);
@@ -943,6 +1125,8 @@ export function drawCompositionScene(options: DrawSceneOptions): void {
       }
     } catch (_) {}
 
+    drawScreenBlursOnCanvas(ctx, screenVideo, crop, scr.x, scr.y, scr.w, scr.h, annotations, currentTime, scaleFactor, selectedAnnotationId);
+
     if (metadata.clicks && metadata.clicks.length > 0) {
       drawClickEffects(ctx, metadata.clicks, currentTime, scr.w, scr.h, clickEffect, 0.6, scr.x, scr.y);
     }
@@ -1049,6 +1233,8 @@ export function drawCompositionScene(options: DrawSceneOptions): void {
       drawScreenFrame(ctx, screenVideo, crop, scr.x, scr.y, scr.w, scr.h);
     }
   } catch (_) {}
+
+  drawScreenBlursOnCanvas(ctx, screenVideo, crop, scr.x, scr.y, scr.w, scr.h, annotations, currentTime, scaleFactor, selectedAnnotationId);
 
   if (metadata.clicks && metadata.clicks.length > 0) {
     drawClickEffects(ctx, metadata.clicks, currentTime, scr.w, scr.h, clickEffect, 0.6, scr.x, scr.y);

@@ -354,7 +354,7 @@ export async function convertWebmToMp4(
                 video.removeEventListener('seeked', onSeek);
                 r();
               }
-            }, 80);
+            }, 250);
 
             const onSeek = () => {
               if (!settled) {

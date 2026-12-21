@@ -1052,10 +1052,10 @@ export const Inspector: React.FC<InspectorProps> = ({
                   <input
                     type="range"
                     min="20"
-                    max="100"
-                    value={Math.round(crop.width * 100)}
+                    max={Math.max(20, Math.round((1 - crop.x) * 100))}
+                    value={Math.min(Math.round(crop.width * 100), Math.round((1 - crop.x) * 100))}
                     onChange={(e) => {
-                      const width = Math.min(1 - crop.x, parseInt(e.target.value, 10) / 100);
+                      const width = Math.max(0.2, Math.min(1 - crop.x, parseInt(e.target.value, 10) / 100));
                       onUpdateAppearance({ crop: { ...crop, width } });
                     }}
                     className="w-full h-1 bg-slate-200 dark:bg-white/15 rounded-lg appearance-none cursor-pointer accent-[#D90000]"
@@ -1069,10 +1069,10 @@ export const Inspector: React.FC<InspectorProps> = ({
                   <input
                     type="range"
                     min="20"
-                    max="100"
-                    value={Math.round(crop.height * 100)}
+                    max={Math.max(20, Math.round((1 - crop.y) * 100))}
+                    value={Math.min(Math.round(crop.height * 100), Math.round((1 - crop.y) * 100))}
                     onChange={(e) => {
-                      const height = Math.min(1 - crop.y, parseInt(e.target.value, 10) / 100);
+                      const height = Math.max(0.2, Math.min(1 - crop.y, parseInt(e.target.value, 10) / 100));
                       onUpdateAppearance({ crop: { ...crop, height } });
                     }}
                     className="w-full h-1 bg-slate-200 dark:bg-white/15 rounded-lg appearance-none cursor-pointer accent-[#D90000]"

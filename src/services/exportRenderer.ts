@@ -64,15 +64,14 @@ export async function renderProjectToVideo(
         video.load();
       });
 
-      // Camera video element if multi-track
+      // Camera video element if multi-track (keep muted like PreviewCanvas for fast video-only decode)
       let camVideo: HTMLVideoElement | null = null;
       let camVideoUrl: string | null = null;
       if (project.source.camBlob) {
         camVideo = document.createElement('video');
         camVideoUrl = URL.createObjectURL(project.source.camBlob);
         camVideo.src = camVideoUrl;
-        camVideo.muted = false;
-        camVideo.volume = 1.0;
+        camVideo.muted = true;
         camVideo.playsInline = true;
         camVideo.preload = 'auto';
 
@@ -139,7 +138,7 @@ export async function renderProjectToVideo(
       const fps = options.fps || 60;
       const canvasStream = canvas.captureStream(fps);
 
-      // Extract original audio track(s) into MediaStreamDestination without playing to speakers
+      // Extract original audio track from main video into MediaStreamDestination without playing to speakers
       const audioCtx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
       if (audioCtx.state === 'suspended') {
         await audioCtx.resume().catch(() => {});
@@ -147,15 +146,6 @@ export async function renderProjectToVideo(
       const audioDest = audioCtx.createMediaStreamDestination();
       const audioSource = audioCtx.createMediaElementSource(video);
       audioSource.connect(audioDest);
-
-      if (camVideo) {
-        try {
-          const camAudioSource = audioCtx.createMediaElementSource(camVideo);
-          camAudioSource.connect(audioDest);
-        } catch {
-          // Ignore if camVideo has no audio track
-        }
-      }
 
       const audioTracks = audioDest.stream.getAudioTracks();
       if (audioTracks.length > 0) {
@@ -244,11 +234,14 @@ export async function renderProjectToVideo(
 
         let currentTime = video.currentTime;
 
-        // Apply active speed segment playbackRate
+        // Apply active speed segment playbackRate (exact match, no continuous nudging)
         const activeSpeed = speedSegments.find((s) => currentTime >= s.start && currentTime < s.end);
         const targetRate = activeSpeed ? Math.max(0.25, Math.min(8, activeSpeed.speed)) : 1.0;
         if (Math.abs(video.playbackRate - targetRate) > 0.01) {
           video.playbackRate = targetRate;
+        }
+        if (camVideo && Math.abs(camVideo.playbackRate - targetRate) > 0.01) {
+          camVideo.playbackRate = targetRate;
         }
 
         // Check if current time falls in a cut
@@ -265,19 +258,13 @@ export async function renderProjectToVideo(
           }
         }
 
-        // Keep camVideo in sync smoothly via playbackRate nudging; only hard-seek if drift > 0.6s
-        if (camVideo && !camVideo.ended) {
-          const drift = currentTime - camVideo.currentTime;
+        // Re-sync camVideo only on real drift (>0.35s) with a 1s cooldown so decoder never thrashes
+        if (camVideo && !camVideo.ended && !camVideo.seeking) {
+          const drift = Math.abs(currentTime - camVideo.currentTime);
           const nowMs = performance.now();
-          if (Math.abs(drift) > 0.6 && !camVideo.seeking && nowMs - lastCamSeekAt > 1500) {
+          if (drift > 0.35 && nowMs - lastCamSeekAt > 1000) {
             camVideo.currentTime = currentTime;
             lastCamSeekAt = nowMs;
-          } else {
-            const nudge = Math.abs(drift) > 0.08 ? Math.max(0.85, Math.min(1.15, 1 + drift * 0.5)) : 1.0;
-            const desiredCamRate = Math.max(0.25, Math.min(8, targetRate * nudge));
-            if (Math.abs(camVideo.playbackRate - desiredCamRate) > 0.01) {
-              camVideo.playbackRate = desiredCamRate;
-            }
           }
         }
 
@@ -312,7 +299,11 @@ export async function renderProjectToVideo(
           });
         }
 
-        requestAnimationFrame(renderFrame);
+        if (typeof document !== 'undefined' && document.hidden) {
+          setTimeout(renderFrame, Math.round(1000 / Math.min(30, fps)));
+        } else {
+          requestAnimationFrame(renderFrame);
+        }
       };
 
       requestAnimationFrame(renderFrame);

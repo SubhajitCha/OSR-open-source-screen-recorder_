@@ -115,6 +115,7 @@ export const Timeline: React.FC<TimelineProps> = ({
   const [timelineHoverPercent, setTimelineHoverPercent] = useState<number | null>(null);
   const [timelineZoom, setTimelineZoom] = useState<number>(1);
   const [waveformPeaks, setWaveformPeaks] = useState<number[]>([]);
+  const [isAnnotateCollapsed, setIsAnnotateCollapsed] = useState<boolean>(false);
 
   // Scaled track heights when resized (compact by default so preview stage stays large)
   const videoTrackHeightPx = height ? Math.max(40, Math.min(72, Math.round(height * 0.36))) : 48;
@@ -606,18 +607,18 @@ export const Timeline: React.FC<TimelineProps> = ({
         </div>
       </div>
 
-      {/* Expanded Multi-Track Timeline Canvas */}
+      {/* Expanded Multi-Track Timeline Canvas (capped height with internal vertical scroll so preview stays large) */}
       <div
         className={`transition-all duration-300 overflow-hidden ${
           isCollapsed
             ? 'max-h-0 opacity-0 pointer-events-none ease-out scale-[0.99] origin-bottom'
-            : 'max-h-[600px] opacity-100 ease-in scale-100'
+            : 'max-h-[34vh] opacity-100 ease-in scale-100'
         }`}
       >
         <div
           ref={scrollViewportRef}
           onWheel={handleWheelZoom}
-          className="bg-[#e9ecf2] dark:bg-[#151922] rounded-2xl border border-slate-300/80 dark:border-white/10 overflow-x-auto overflow-y-visible shadow-inner p-2.5 pt-5 pb-2 relative"
+          className="bg-[#e9ecf2] dark:bg-[#151922] rounded-2xl border border-slate-300/80 dark:border-white/10 max-h-[32vh] overflow-x-auto overflow-y-auto shadow-inner px-2.5 pt-2 pb-2 relative"
         >
           {/* Main interactive scaled container */}
           <div
@@ -628,8 +629,8 @@ export const Timeline: React.FC<TimelineProps> = ({
             style={{ width: `${timelineZoom * 100}%`, minWidth: '100%' }}
             className="relative cursor-pointer select-none overflow-visible flex flex-col gap-2"
           >
-            {/* 1. TOP PRECISION RULER */}
-            <div className="relative h-5 w-full -mt-4 mb-1 pointer-events-none select-none border-b border-slate-300/70 dark:border-white/10">
+            {/* 1. TOP PRECISION RULER (sticky when vertically scrolling stacked lanes) */}
+            <div className="sticky top-0 z-30 bg-[#e9ecf2] dark:bg-[#151922] h-5 w-full mb-1 pointer-events-none select-none border-b border-slate-300/70 dark:border-white/10">
               {rulerData.map((tick, i) => (
                 <div
                   key={i}
@@ -671,7 +672,7 @@ export const Timeline: React.FC<TimelineProps> = ({
             {/* 2. MAGNETIC SNAP GUIDE LINE */}
             {snapGuideTime !== null && (
               <div
-                className="absolute top-0 bottom-0 w-[1.5px] bg-sky-400 z-40 pointer-events-none shadow-[0_0_8px_rgba(56,189,248,0.85)]"
+                className="absolute top-0 bottom-0 w-[1.5px] bg-[#D90000] z-40 pointer-events-none shadow-[0_0_8px_rgba(217,0,0,0.75)]"
                 style={{ left: `${(snapGuideTime / safeDuration) * 100}%` }}
               />
             )}
@@ -1155,14 +1156,29 @@ export const Timeline: React.FC<TimelineProps> = ({
                   return { ...ann, lane };
                 });
               const laneCount = Math.max(1, laneEnds.length);
-              const laneHeight = 26;
-              const trackHeight = laneCount * laneHeight + (laneCount - 1) * 4 + 8;
+              const laneHeight = 20;
+              const trackHeight = isAnnotateCollapsed
+                ? 24
+                : laneCount * laneHeight + (laneCount - 1) * 3 + 8;
 
               return (
               <div className="relative group">
-                <div className="sticky left-3 w-fit flex items-center gap-1.5 text-[10px] font-bold text-slate-500 dark:text-zinc-400 pointer-events-none select-none z-10 mb-0.5">
-                  <MessageSquarePlus className="w-3 h-3 text-[#D90000]" />
-                  <span className="tracking-widest uppercase font-mono">ANNOTATE</span>
+                <div className="sticky left-3 w-fit flex items-center gap-1.5 text-[10px] font-bold text-slate-500 dark:text-zinc-400 select-none z-10 mb-0.5">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setIsAnnotateCollapsed((prev) => !prev);
+                    }}
+                    className="flex items-center gap-1 hover:text-slate-800 dark:hover:text-white cursor-pointer transition-colors"
+                    title={isAnnotateCollapsed ? 'Expand annotation lanes' : 'Collapse annotation lanes'}
+                  >
+                    <MessageSquarePlus className="w-3 h-3 text-[#D90000]" />
+                    <span className="tracking-widest uppercase font-mono">
+                      ANNOTATE ({annotationItems.length})
+                    </span>
+                    <span className="text-[9px] leading-none">{isAnnotateCollapsed ? '▸' : '▾'}</span>
+                  </button>
                 </div>
 
                 <div
@@ -1173,7 +1189,8 @@ export const Timeline: React.FC<TimelineProps> = ({
                     const isSelected = selectedAnnotationId === ann.id || selectedItemId === ann.id;
                     const leftPercent = (ann.start / safeDuration) * 100;
                     const widthPercent = Math.max(2, ((ann.end - ann.start) / safeDuration) * 100);
-                    const topPx = 4 + ann.lane * (laneHeight + 4);
+                    const topPx = isAnnotateCollapsed ? 3 : 4 + ann.lane * (laneHeight + 3);
+                    const itemHeight = isAnnotateCollapsed ? 18 : laneHeight;
                     return (
                       <div
                         key={ann.id}
@@ -1199,11 +1216,13 @@ export const Timeline: React.FC<TimelineProps> = ({
                           left: `${leftPercent}%`,
                           width: `${widthPercent}%`,
                           top: `${topPx}px`,
-                          height: `${laneHeight}px`,
+                          height: `${itemHeight}px`,
                         }}
                         className={`absolute rounded-lg px-2 flex items-center justify-between cursor-grab active:cursor-grabbing select-none group/segment shadow-xs ${
                           isSelected
                             ? 'bg-[#D90000] text-white ring-2 ring-[#D90000]/35 z-30'
+                            : isAnnotateCollapsed
+                            ? 'bg-slate-700/70 dark:bg-[#2F374A]/80 hover:bg-slate-800 text-white z-20'
                             : 'bg-slate-700 dark:bg-[#2F374A] hover:bg-slate-800 dark:hover:bg-[#3A445C] text-white z-20'
                         }`}
                       >

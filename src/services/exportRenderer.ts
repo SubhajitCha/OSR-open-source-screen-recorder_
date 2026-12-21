@@ -33,18 +33,35 @@ export async function renderProjectToVideo(
         stage: 'preparing',
       });
 
-      // 1. Create screen video element
+      // 1. Create screen video element (keep unmuted so MediaElementAudioSourceNode receives samples;
+      //    not connecting audioCtx.destination keeps export silent on speakers)
       const mainBlob = project.source.screenBlob || project.source.videoBlob;
       const video = document.createElement('video');
       const videoUrl = URL.createObjectURL(mainBlob);
       video.src = videoUrl;
-      video.muted = true;
+      video.muted = false;
+      video.volume = 1.0;
       video.playsInline = true;
       video.preload = 'auto';
 
       await new Promise<void>((res, rej) => {
-        video.onloadedmetadata = () => res();
-        video.onerror = () => rej(new Error('Failed to load screen video source for export'));
+        if (video.readyState >= 3) {
+          res();
+          return;
+        }
+        const onReady = () => {
+          video.removeEventListener('canplay', onReady);
+          video.removeEventListener('error', onErr);
+          res();
+        };
+        const onErr = () => {
+          video.removeEventListener('canplay', onReady);
+          video.removeEventListener('error', onErr);
+          rej(new Error('Failed to load screen video source for export'));
+        };
+        video.addEventListener('canplay', onReady, { once: true });
+        video.addEventListener('error', onErr, { once: true });
+        video.load();
       });
 
       // Camera video element if multi-track
@@ -54,20 +71,30 @@ export async function renderProjectToVideo(
         camVideo = document.createElement('video');
         camVideoUrl = URL.createObjectURL(project.source.camBlob);
         camVideo.src = camVideoUrl;
-        camVideo.muted = true;
+        camVideo.muted = false;
+        camVideo.volume = 1.0;
         camVideo.playsInline = true;
         camVideo.preload = 'auto';
 
         await new Promise<void>((res) => {
-          if (!camVideo) {
+          if (!camVideo || camVideo.readyState >= 3) {
             res();
             return;
           }
-          camVideo.onloadedmetadata = () => res();
-          camVideo.onerror = () => {
+          const onReady = () => {
+            camVideo?.removeEventListener('canplay', onReady);
+            camVideo?.removeEventListener('error', onErr);
+            res();
+          };
+          const onErr = () => {
+            camVideo?.removeEventListener('canplay', onReady);
+            camVideo?.removeEventListener('error', onErr);
             console.warn('Camera video failed to load for export, continuing with screen only');
             res();
           };
+          camVideo.addEventListener('canplay', onReady, { once: true });
+          camVideo.addEventListener('error', onErr, { once: true });
+          camVideo.load();
         });
       }
 
@@ -112,11 +139,23 @@ export async function renderProjectToVideo(
       const fps = options.fps || 60;
       const canvasStream = canvas.captureStream(fps);
 
-      // Extract original audio track if present
+      // Extract original audio track(s) into MediaStreamDestination without playing to speakers
       const audioCtx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
-      const audioSource = audioCtx.createMediaElementSource(video);
+      if (audioCtx.state === 'suspended') {
+        await audioCtx.resume().catch(() => {});
+      }
       const audioDest = audioCtx.createMediaStreamDestination();
+      const audioSource = audioCtx.createMediaElementSource(video);
       audioSource.connect(audioDest);
+
+      if (camVideo) {
+        try {
+          const camAudioSource = audioCtx.createMediaElementSource(camVideo);
+          camAudioSource.connect(audioDest);
+        } catch {
+          // Ignore if camVideo has no audio track
+        }
+      }
 
       const audioTracks = audioDest.stream.getAudioTracks();
       if (audioTracks.length > 0) {
@@ -170,19 +209,35 @@ export async function renderProjectToVideo(
         stage: 'rendering',
       });
 
-      // Play video through rendering loop from trimStart
-      video.currentTime = trimStart;
-      video.playbackRate = 1.0;
-      await video.play();
+      // Seek both videos to trimStart and wait for seek completion before starting playback
+      const seekTo = async (el: HTMLVideoElement, t: number) => {
+        if (Math.abs(el.currentTime - t) < 0.02) return;
+        await new Promise<void>((res) => {
+          const done = () => {
+            el.removeEventListener('seeked', done);
+            res();
+          };
+          el.addEventListener('seeked', done, { once: true });
+          el.currentTime = t;
+          setTimeout(done, 400);
+        });
+      };
 
+      await seekTo(video, trimStart);
+      video.playbackRate = 1.0;
       if (camVideo) {
-        camVideo.currentTime = trimStart;
+        await seekTo(camVideo, trimStart);
         camVideo.playbackRate = 1.0;
-        camVideo.play().catch(() => {});
       }
+
+      await Promise.all([
+        video.play(),
+        camVideo ? camVideo.play().catch(() => {}) : Promise.resolve(),
+      ]);
 
       let isCancelled = false;
       let lastCheckTime = performance.now();
+      let lastCamSeekAt = 0;
 
       const renderFrame = () => {
         if (isCancelled) return;
@@ -195,24 +250,35 @@ export async function renderProjectToVideo(
         if (Math.abs(video.playbackRate - targetRate) > 0.01) {
           video.playbackRate = targetRate;
         }
-        if (camVideo && Math.abs(camVideo.playbackRate - targetRate) > 0.01) {
-          camVideo.playbackRate = targetRate;
-        }
 
         // Check if current time falls in a cut
         for (const cut of cutSegments) {
           if (currentTime >= cut.start && currentTime < cut.end) {
-            video.currentTime = cut.end + 0.05;
+            const jumpTarget = cut.end + 0.05;
+            video.currentTime = jumpTarget;
             if (camVideo) {
-              camVideo.currentTime = cut.end + 0.05;
+              camVideo.currentTime = jumpTarget;
+              lastCamSeekAt = performance.now();
             }
-            currentTime = video.currentTime;
+            currentTime = jumpTarget;
             break;
           }
         }
 
-        if (camVideo && Math.abs(camVideo.currentTime - currentTime) > 0.25) {
-          camVideo.currentTime = currentTime;
+        // Keep camVideo in sync smoothly via playbackRate nudging; only hard-seek if drift > 0.6s
+        if (camVideo && !camVideo.ended) {
+          const drift = currentTime - camVideo.currentTime;
+          const nowMs = performance.now();
+          if (Math.abs(drift) > 0.6 && !camVideo.seeking && nowMs - lastCamSeekAt > 1500) {
+            camVideo.currentTime = currentTime;
+            lastCamSeekAt = nowMs;
+          } else {
+            const nudge = Math.abs(drift) > 0.08 ? Math.max(0.85, Math.min(1.15, 1 + drift * 0.5)) : 1.0;
+            const desiredCamRate = Math.max(0.25, Math.min(8, targetRate * nudge));
+            if (Math.abs(camVideo.playbackRate - desiredCamRate) > 0.01) {
+              camVideo.playbackRate = desiredCamRate;
+            }
+          }
         }
 
         if (video.ended || currentTime >= trimEnd - 0.05) {

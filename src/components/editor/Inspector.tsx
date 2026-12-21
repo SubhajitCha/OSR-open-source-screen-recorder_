@@ -137,6 +137,7 @@ interface InspectorProps {
   onUpdateSpeedSegment?: (id: string, updates: { start?: number; end?: number; speed?: number }) => void;
   onRemoveTimelineItem?: (id: string) => void;
   selectedAnnotationId?: string | null;
+  onSelectAnnotation?: (id: string) => void;
   onAddAnnotation?: (kind: AnnotationKind) => void;
   onUpdateAnnotation?: (id: string, updates: Partial<AnnotationItem>) => void;
   customLayoutSnapshot?: Partial<AppearanceSettings> | null;
@@ -164,6 +165,7 @@ export const Inspector: React.FC<InspectorProps> = ({
   onUpdateSpeedSegment,
   onRemoveTimelineItem,
   selectedAnnotationId,
+  onSelectAnnotation,
   onAddAnnotation,
   onUpdateAnnotation,
   customLayoutSnapshot,
@@ -1699,30 +1701,30 @@ export const Inspector: React.FC<InspectorProps> = ({
           <div className="space-y-3">
             <div className="bg-slate-50 dark:bg-[#232936]/75 rounded-xl border border-slate-200 dark:border-white/10 p-3 space-y-2.5 shadow-xs">
               <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-800 dark:text-zinc-200">
-                <MessageSquarePlus className="w-3.5 h-3.5 text-sky-400" />
+                <MessageSquarePlus className="w-3.5 h-3.5 text-[#D90000]" />
                 <span>Add Overlay at Playhead</span>
               </div>
               <div className="grid grid-cols-3 gap-1.5">
                 <button
                   type="button"
                   onClick={() => onAddAnnotation?.('text')}
-                  className="flex flex-col items-center gap-1 py-2 px-1 rounded-xl bg-white dark:bg-[#2B3242] hover:border-sky-400 border border-slate-200 dark:border-white/10 text-[10px] font-bold cursor-pointer transition-colors"
+                  className="flex flex-col items-center gap-1 py-2 px-1 rounded-xl bg-white dark:bg-[#2B3242] hover:border-[#D90000] border border-slate-200 dark:border-white/10 text-[10px] font-bold cursor-pointer transition-colors"
                 >
-                  <Type className="w-3.5 h-3.5 text-sky-400" />
+                  <Type className="w-3.5 h-3.5 text-slate-700 dark:text-zinc-200" />
                   <span>Text</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onAddAnnotation?.('blur')}
-                  className="flex flex-col items-center gap-1 py-2 px-1 rounded-xl bg-white dark:bg-[#2B3242] hover:border-sky-400 border border-slate-200 dark:border-white/10 text-[10px] font-bold cursor-pointer transition-colors"
+                  className="flex flex-col items-center gap-1 py-2 px-1 rounded-xl bg-white dark:bg-[#2B3242] hover:border-[#D90000] border border-slate-200 dark:border-white/10 text-[10px] font-bold cursor-pointer transition-colors"
                 >
-                  <EyeOff className="w-3.5 h-3.5 text-amber-400" />
+                  <EyeOff className="w-3.5 h-3.5 text-[#5B8F0F]" />
                   <span>Blur</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onAddAnnotation?.('arrow')}
-                  className="flex flex-col items-center gap-1 py-2 px-1 rounded-xl bg-white dark:bg-[#2B3242] hover:border-sky-400 border border-slate-200 dark:border-white/10 text-[10px] font-bold cursor-pointer transition-colors"
+                  className="flex flex-col items-center gap-1 py-2 px-1 rounded-xl bg-white dark:bg-[#2B3242] hover:border-[#D90000] border border-slate-200 dark:border-white/10 text-[10px] font-bold cursor-pointer transition-colors"
                 >
                   <ArrowRight className="w-3.5 h-3.5 text-[#D90000]" />
                   <span>Arrow</span>
@@ -1730,17 +1732,81 @@ export const Inspector: React.FC<InspectorProps> = ({
               </div>
             </div>
 
+            {annotationItems.length > 0 && (
+              <div className="bg-slate-50 dark:bg-[#232936]/75 rounded-xl border border-slate-200 dark:border-white/10 p-2.5 space-y-1.5 shadow-xs">
+                <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider px-0.5">
+                  <span>Overlays ({annotationItems.length})</span>
+                </div>
+                <div className="space-y-1 max-h-36 overflow-y-auto pr-0.5">
+                  {annotationItems.map((ann, idx) => {
+                    const isSelected = ann.id === selectedAnnotationId;
+                    const label =
+                      ann.kind === 'blur'
+                        ? `Blur #${idx + 1}`
+                        : ann.kind === 'arrow'
+                        ? `Arrow #${idx + 1}`
+                        : ann.text || `Text #${idx + 1}`;
+                    return (
+                      <div
+                        key={ann.id}
+                        onClick={() => {
+                          onSelectAnnotation?.(ann.id);
+                          onSeekToTime?.(ann.start);
+                        }}
+                        className={`flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg border text-[11px] cursor-pointer transition-colors ${
+                          isSelected
+                            ? 'bg-[#D90000]/10 border-[#D90000] text-slate-900 dark:text-white font-semibold'
+                            : 'bg-white dark:bg-[#1B202B] border-slate-200 dark:border-white/10 text-slate-700 dark:text-zinc-300 hover:border-slate-300 dark:hover:border-white/20'
+                        }`}
+                      >
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                              ann.kind === 'blur'
+                                ? 'bg-[#5B8F0F]'
+                                : ann.kind === 'arrow'
+                                ? 'bg-[#D90000]'
+                                : 'bg-slate-500'
+                            }`}
+                          />
+                          <span className="truncate">{label}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <span className="font-mono text-[10px] text-slate-400">
+                            {ann.start.toFixed(1)}s–{ann.end.toFixed(1)}s
+                          </span>
+                          {onRemoveTimelineItem && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onRemoveTimelineItem(ann.id);
+                              }}
+                              className="p-0.5 text-slate-400 hover:text-[#D90000] cursor-pointer"
+                              aria-label="Delete overlay"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {selectedAnnotation && onUpdateAnnotation ? (
-              <div className="bg-slate-50 dark:bg-[#232936]/75 rounded-xl border border-sky-400/35 p-3 space-y-2.5 shadow-xs">
+              <div className="bg-slate-50 dark:bg-[#232936]/75 rounded-xl border border-slate-200 dark:border-white/15 p-3 space-y-2.5 shadow-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold text-sky-500 capitalize">
+                  <span className="text-[11px] font-bold text-slate-900 dark:text-white capitalize">
                     {selectedAnnotation.kind} Overlay
                   </span>
                   {onRemoveTimelineItem && (
                     <button
                       type="button"
                       onClick={() => onRemoveTimelineItem(selectedAnnotation.id)}
-                      className="text-[10px] text-rose-500 hover:underline cursor-pointer flex items-center gap-0.5"
+                      className="text-[10px] text-[#D90000] hover:underline cursor-pointer flex items-center gap-0.5 font-semibold"
                     >
                       <Trash2 className="w-3 h-3" />
                       <span>Delete</span>
@@ -1777,7 +1843,7 @@ export const Inspector: React.FC<InspectorProps> = ({
                             onClick={() => onUpdateAnnotation(selectedAnnotation.id, { blurStyle: st.id })}
                             className={`py-1.5 rounded-lg text-[10px] font-bold border transition-colors cursor-pointer ${
                               active
-                                ? 'bg-sky-500/15 border-sky-400 text-sky-600 dark:text-sky-300'
+                                ? 'bg-[#5B8F0F]/10 border-[#5B8F0F] text-[#5B8F0F] dark:text-[#86C925]'
                                 : 'bg-white dark:bg-[#1B202B] border-slate-200 dark:border-white/10 text-slate-600 dark:text-zinc-400'
                             }`}
                           >
@@ -1799,7 +1865,7 @@ export const Inspector: React.FC<InspectorProps> = ({
                         onChange={(e) =>
                           onUpdateAnnotation(selectedAnnotation.id, { blurAmount: parseInt(e.target.value, 10) })
                         }
-                        className="w-full h-1 bg-slate-200 dark:bg-white/15 rounded-lg appearance-none cursor-pointer accent-sky-400"
+                        className="w-full h-1 bg-slate-200 dark:bg-white/15 rounded-lg appearance-none cursor-pointer accent-[#D90000]"
                       />
                     </div>
                     <div>
@@ -1815,7 +1881,7 @@ export const Inspector: React.FC<InspectorProps> = ({
                         onChange={(e) =>
                           onUpdateAnnotation(selectedAnnotation.id, { borderRadius: parseInt(e.target.value, 10) })
                         }
-                        className="w-full h-1 bg-slate-200 dark:bg-white/15 rounded-lg appearance-none cursor-pointer accent-sky-400"
+                        className="w-full h-1 bg-slate-200 dark:bg-white/15 rounded-lg appearance-none cursor-pointer accent-[#D90000]"
                       />
                     </div>
                   </div>
@@ -1823,7 +1889,7 @@ export const Inspector: React.FC<InspectorProps> = ({
 
                 {(selectedAnnotation.kind === 'text' || selectedAnnotation.kind === 'arrow') && (
                   <div className="flex items-center gap-1.5">
-                    {['#D90000', '#0EA5E9', '#5B8F0F', '#F59E0B', '#111827'].map((col) => (
+                    {['#D90000', '#0F172A', '#5B8F0F', '#F59E0B', '#111827'].map((col) => (
                       <button
                         key={col}
                         type="button"
@@ -1851,7 +1917,7 @@ export const Inspector: React.FC<InspectorProps> = ({
                       onChange={(e) =>
                         onUpdateAnnotation(selectedAnnotation.id, { width: parseInt(e.target.value, 10) / 100 })
                       }
-                      className="w-full h-1 bg-slate-200 dark:bg-white/15 rounded-lg appearance-none cursor-pointer accent-sky-400"
+                      className="w-full h-1 bg-slate-200 dark:bg-white/15 rounded-lg appearance-none cursor-pointer accent-[#D90000]"
                     />
                   </div>
                   <div>
@@ -1867,7 +1933,7 @@ export const Inspector: React.FC<InspectorProps> = ({
                       onChange={(e) =>
                         onUpdateAnnotation(selectedAnnotation.id, { height: parseInt(e.target.value, 10) / 100 })
                       }
-                      className="w-full h-1 bg-slate-200 dark:bg-white/15 rounded-lg appearance-none cursor-pointer accent-sky-400"
+                      className="w-full h-1 bg-slate-200 dark:bg-white/15 rounded-lg appearance-none cursor-pointer accent-[#D90000]"
                     />
                   </div>
                 </div>

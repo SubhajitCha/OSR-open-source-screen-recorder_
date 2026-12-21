@@ -1024,6 +1024,12 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
           onUpdateSpeedSegment={handleUpdateSpeedSegment}
           onRemoveTimelineItem={handleRemoveTimelineItem}
           selectedAnnotationId={selectedAnnotationId}
+          onSelectAnnotation={(id) => {
+            setSelectedAnnotationId(id);
+            setSelectedZoomId(null);
+            setSelectedSpeedId(null);
+            setSelectedItemId(id);
+          }}
           onAddAnnotation={handleAddAnnotation}
           onUpdateAnnotation={handleUpdateAnnotation}
           customLayoutSnapshot={customLayoutSnapshot}

@@ -1138,23 +1138,42 @@ export const Timeline: React.FC<TimelineProps> = ({
             )}
 
             {/* ============================================================ */}
-            {/* TRACK 4: ANNOTATIONS & PRIVACY BLUR TRACK                    */}
+            {/* TRACK 4: ANNOTATIONS & PRIVACY BLUR TRACK (AUTO-LANE PACKED) */}
             {/* ============================================================ */}
-            {annotationItems.length > 0 && (
+            {annotationItems.length > 0 && (() => {
+              const laneEnds: number[] = [];
+              const packedAnnotations = [...annotationItems]
+                .sort((a, b) => a.start - b.start)
+                .map((ann) => {
+                  let lane = laneEnds.findIndex((end) => end <= ann.start + 0.01);
+                  if (lane === -1) {
+                    lane = laneEnds.length;
+                    laneEnds.push(ann.end);
+                  } else {
+                    laneEnds[lane] = ann.end;
+                  }
+                  return { ...ann, lane };
+                });
+              const laneCount = Math.max(1, laneEnds.length);
+              const laneHeight = 26;
+              const trackHeight = laneCount * laneHeight + (laneCount - 1) * 4 + 8;
+
+              return (
               <div className="relative group">
                 <div className="sticky left-3 w-fit flex items-center gap-1.5 text-[10px] font-bold text-slate-500 dark:text-zinc-400 pointer-events-none select-none z-10 mb-0.5">
-                  <MessageSquarePlus className="w-3 h-3 text-sky-400" />
+                  <MessageSquarePlus className="w-3 h-3 text-[#D90000]" />
                   <span className="tracking-widest uppercase font-mono">ANNOTATE</span>
                 </div>
 
                 <div
-                  style={{ height: '32px' }}
-                  className="rounded-xl bg-slate-300/40 dark:bg-[#1B202B] border border-slate-300/80 dark:border-white/10 relative overflow-visible flex items-center shadow-xs"
+                  style={{ height: `${trackHeight}px` }}
+                  className="rounded-xl bg-slate-300/40 dark:bg-[#1B202B] border border-slate-300/80 dark:border-white/10 relative overflow-visible shadow-xs"
                 >
-                  {annotationItems.map((ann) => {
+                  {packedAnnotations.map((ann) => {
                     const isSelected = selectedAnnotationId === ann.id || selectedItemId === ann.id;
                     const leftPercent = (ann.start / safeDuration) * 100;
                     const widthPercent = Math.max(2, ((ann.end - ann.start) / safeDuration) * 100);
+                    const topPx = 4 + ann.lane * (laneHeight + 4);
                     return (
                       <div
                         key={ann.id}
@@ -1176,11 +1195,16 @@ export const Timeline: React.FC<TimelineProps> = ({
                             initialEnd: ann.end,
                           });
                         }}
-                        style={{ left: `${leftPercent}%`, width: `${widthPercent}%` }}
-                        className={`absolute top-1 bottom-1 rounded-lg px-2 flex items-center justify-between cursor-grab active:cursor-grabbing select-none group/segment shadow-xs ${
+                        style={{
+                          left: `${leftPercent}%`,
+                          width: `${widthPercent}%`,
+                          top: `${topPx}px`,
+                          height: `${laneHeight}px`,
+                        }}
+                        className={`absolute rounded-lg px-2 flex items-center justify-between cursor-grab active:cursor-grabbing select-none group/segment shadow-xs ${
                           isSelected
-                            ? 'bg-sky-500 text-white ring-2 ring-sky-300 z-30'
-                            : 'bg-sky-500/85 hover:bg-sky-500 text-white z-20'
+                            ? 'bg-[#D90000] text-white ring-2 ring-[#D90000]/35 z-30'
+                            : 'bg-slate-700 dark:bg-[#2F374A] hover:bg-slate-800 dark:hover:bg-[#3A445C] text-white z-20'
                         }`}
                       >
                         <div
@@ -1228,7 +1252,8 @@ export const Timeline: React.FC<TimelineProps> = ({
                   })}
                 </div>
               </div>
-            )}
+              );
+            })()}
           </div>
         </div>
       </div>

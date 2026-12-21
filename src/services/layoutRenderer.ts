@@ -265,7 +265,7 @@ function drawScreenBlursOnCanvas(
 
     if (selectedAnnotationId === ann.id) {
       ctx.save();
-      ctx.strokeStyle = '#38bdf8';
+      ctx.strokeStyle = '#D90000';
       ctx.lineWidth = Math.max(2, 2.5 * scaleFactor);
       ctx.setLineDash([6 * scaleFactor, 4 * scaleFactor]);
       ctx.beginPath();
@@ -282,7 +282,7 @@ function drawScreenBlursOnCanvas(
         [dx + dw, dy + dh],
       ];
       ctx.fillStyle = '#ffffff';
-      ctx.strokeStyle = '#0284c7';
+      ctx.strokeStyle = '#D90000';
       ctx.lineWidth = Math.max(1.5, 2 * scaleFactor);
       for (const [cx, cy] of corners) {
         ctx.fillRect(cx - handleSize / 2, cy - handleSize / 2, handleSize, handleSize);

@@ -366,16 +366,16 @@ export const RecordingCanvas: React.FC<RecordingCanvasProps> = ({
   const getAspectClass = () => {
     switch (aspectRatio) {
       case '9:16':
-        return 'aspect-[9/16] h-[min(460px,68vh)] w-auto max-w-[calc(100vw-7rem)]';
+        return 'aspect-[9/16] h-[min(600px,70vh)] w-auto max-w-[calc(100vw-7rem)]';
       case '1:1':
-        return 'aspect-square h-[min(430px,65vh)] w-auto max-w-[calc(100vw-7rem)]';
+        return 'aspect-square h-[min(580px,68vh)] w-auto max-w-[calc(100vw-7rem)]';
       case '4:5':
-        return 'aspect-[4/5] h-[min(460px,68vh)] w-auto max-w-[calc(100vw-7rem)]';
+        return 'aspect-[4/5] h-[min(600px,70vh)] w-auto max-w-[calc(100vw-7rem)]';
       case '4:3':
-        return 'aspect-[4/3] w-[min(580px,calc(100vw-7rem),calc(62vh*4/3))] max-w-full';
+        return 'aspect-[4/3] w-[min(820px,calc(100vw-7rem),calc(68vh*4/3))] max-w-full';
       case '16:9':
       default:
-        return 'aspect-video w-[min(760px,calc(100vw-7rem),calc(62vh*16/9))] max-w-full';
+        return 'aspect-video w-[min(1140px,calc(100vw-8.5rem),calc(70vh*16/9))] max-w-full';
     }
   };
 
@@ -466,9 +466,7 @@ export const RecordingCanvas: React.FC<RecordingCanvasProps> = ({
     layout !== 'spaced-far' &&
     layout !== 'bottom-center' &&
     layout !== 'split' &&
-    !isScreenTweaked &&
-    screenRect.width >= 99.5 &&
-    screenRect.height >= 99.5;
+    !isScreenTweaked;
 
   return (
     <div

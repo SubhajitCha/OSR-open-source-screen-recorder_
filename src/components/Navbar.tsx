@@ -434,7 +434,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       <nav aria-label="Main navigation" className="header__nav">
         <div
-          className="max-w-7xl mx-auto w-full h-[60px] px-2 sm:px-4 lg:px-6 grid grid-cols-[auto_1fr_auto] md:grid-cols-[1fr_auto_1fr] items-center gap-1 sm:gap-2.5 lg:gap-4 relative z-10"
+          className="max-w-7xl 2xl:max-w-[1440px] mx-auto w-full h-[60px] px-2 sm:px-4 lg:px-6 grid grid-cols-[auto_1fr_auto] md:grid-cols-[1fr_auto_1fr] items-center gap-1 sm:gap-2.5 lg:gap-4 relative z-10"
         >
           {/* â”€â”€ LEFT: Clean Brand Identity â”€â”€ */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0 justify-self-start z-10">

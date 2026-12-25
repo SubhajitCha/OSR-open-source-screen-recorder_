@@ -22,13 +22,13 @@ export const ModeSelectionScreen: React.FC<ModeSelectionScreenProps> = ({
       className="w-full min-h-[calc(100vh-3rem)] flex flex-col items-center bg-[#F8FAFC] dark:bg-[#161A22] text-slate-900 dark:text-white transition-colors"
     >
       {/* Clean Hero Header */}
-      <section className="w-full relative px-4 sm:px-6 lg:px-8 pt-7 pb-6 sm:pt-10 sm:pb-8">
+      <section className="w-full relative px-4 sm:px-6 lg:px-8 pt-7 pb-6 sm:pt-10 sm:pb-8 xl:pt-12 xl:pb-10">
         <div
           aria-hidden="true"
           className="absolute top-0 inset-x-0 h-72 pointer-events-none bg-gradient-to-b from-slate-200/45 via-slate-100/15 to-transparent dark:from-white/[0.04] dark:via-white/[0.01] dark:to-transparent z-0"
         />
 
-        <div className="relative z-10 max-w-4xl mx-auto flex flex-col items-center text-center space-y-4">
+        <div className="relative z-10 max-w-5xl mx-auto flex flex-col items-center text-center space-y-4">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white dark:bg-[#1E2430] border border-slate-200/90 dark:border-white/10 shadow-2xs text-[11px] font-semibold text-slate-700 dark:text-zinc-300">
             <span className="w-2 h-2 rounded-full bg-[#D90000]" />
             <span>Unlimited · Cloud-Free · Zero Installs</span>

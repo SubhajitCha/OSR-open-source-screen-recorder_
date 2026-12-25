@@ -246,7 +246,7 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
   return (
     <section
       aria-label="Interactive FSR Studio Tour and Comparison"
-      className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 sm:pb-24 space-y-20 sm:space-y-24"
+      className="w-full max-w-7xl 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pb-16 sm:pb-24 space-y-20 sm:space-y-24"
     >
       {/* 1. OpenScreen-Style Sticky Interactive Editor Tour */}
       <div ref={runwayRef} className="lg:h-[380vh] relative">
@@ -753,7 +753,7 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
           </div>
 
           {/* Interactive Stage Inside the Card (Smooth Crossfade + Slide) */}
-          <div className="relative rounded-2xl bg-[#0F172A] text-white border border-white/15 shadow-2xl overflow-hidden min-h-[300px] sm:min-h-[360px]">
+          <div className="relative rounded-2xl bg-[#0F172A] text-white border border-white/15 shadow-2xl overflow-hidden min-h-[300px] sm:min-h-[360px] xl:min-h-[420px]">
             {/* Tab 1: Framing Layouts */}
             <div
               className={`p-5 sm:p-8 flex items-center min-h-[300px] sm:min-h-[360px] transition-all duration-600 ease-[cubic-bezier(0.22,1,0.36,1)] ${

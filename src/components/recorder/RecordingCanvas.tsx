@@ -128,6 +128,12 @@ export const RecordingCanvas: React.FC<RecordingCanvasProps> = ({
 
   const computeDefaultScreenRect = useCallback(
     (targetLayout: CompositionLayout): LayerRect => {
+      // Full-bleed layouts ('overlay' / 'screen') fill 100% of the stage edge-to-edge
+      // so 16:10 MacBook/Safari captures never show vertical side-strips.
+      if (targetLayout === 'overlay' || targetLayout === 'screen') {
+        return { x: 0, y: 0, width: 100, height: 100 };
+      }
+
       const marginPct =
         targetLayout === 'spaced-far'
           ? 15

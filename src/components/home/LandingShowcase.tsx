@@ -489,7 +489,7 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
               {/* RIGHT COLUMN: Live Updating Studio Preview Stage */}
               <div className="lg:col-span-8 p-4 sm:p-6 bg-slate-100/70 dark:bg-[#0F131C] flex items-center justify-center relative overflow-hidden">
                 <div
-                  className="w-full aspect-[16/10] rounded-2xl shadow-xl overflow-hidden flex items-center justify-center transition-all duration-300 relative"
+                  className="w-full aspect-[16/10] rounded-2xl shadow-xl overflow-hidden grid transition-all duration-300 relative"
                   style={{
                     background: activeBackdrop.gradient,
                     padding: `${activePadding}px`,
@@ -497,7 +497,7 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
                 >
                   {/* Simulated Recorded Browser Window */}
                   <div
-                    className="relative w-full h-full bg-[#0F172A] text-white border border-white/15 shadow-2xl overflow-hidden flex flex-col transition-transform duration-500 ease-out"
+                    className="relative w-full h-full min-w-0 min-h-0 bg-[#0F172A] text-white border border-white/15 shadow-2xl overflow-hidden flex flex-col transition-transform duration-500 ease-out"
                     style={{
                       borderRadius: `${autoRadius}px`,
                       transform: isZoomActive ? 'scale(1.24) translate(-4%, -3%)' : 'scale(1)',

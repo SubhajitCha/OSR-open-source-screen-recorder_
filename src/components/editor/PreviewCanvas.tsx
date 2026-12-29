@@ -348,9 +348,18 @@ export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
   let canvasNativeH = 1080;
   let targetRatio = 16 / 9;
 
-  if (ar === 'auto' && project.source.width > 0 && project.source.height > 0) {
-    canvasNativeW = project.source.width;
-    canvasNativeH = project.source.height;
+  const autoSrcW =
+    videoLoaded && videoRef.current?.videoWidth
+      ? videoRef.current.videoWidth
+      : project.source.width;
+  const autoSrcH =
+    videoLoaded && videoRef.current?.videoHeight
+      ? videoRef.current.videoHeight
+      : project.source.height;
+
+  if (ar === 'auto' && autoSrcW > 0 && autoSrcH > 0) {
+    canvasNativeW = autoSrcW;
+    canvasNativeH = autoSrcH;
     targetRatio = canvasNativeW / canvasNativeH;
   } else if (ar === '9:16') {
     canvasNativeW = 1080;

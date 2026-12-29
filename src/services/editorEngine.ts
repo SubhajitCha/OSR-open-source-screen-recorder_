@@ -27,7 +27,7 @@ export const DEFAULT_APPEARANCE: AppearanceSettings = {
   cursorScale: 1.0,
   cursorStyle: 'macos',
   clickEffect: 'ripple',
-  aspectRatio: '16:9',
+  aspectRatio: 'auto',
   autoZoomOnClicks: true,
   autoZoomScale: 1.6,
   autoZoomDuration: 2.5,

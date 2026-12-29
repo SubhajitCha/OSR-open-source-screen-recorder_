@@ -584,19 +584,19 @@ export const Inspector: React.FC<InspectorProps> = ({
                 <label className="block text-[10px] font-bold text-slate-500 dark:text-zinc-400 uppercase tracking-wider mb-1.5">
                   Aspect Ratio
                 </label>
-                <div className="grid grid-cols-4 gap-1">
-                  {(['16:9', '9:16', '1:1', '4:3'] as AspectRatioType[]).map((ratio) => (
+                <div className="grid grid-cols-5 gap-1">
+                  {(['auto', '16:9', '9:16', '1:1', '4:3'] as AspectRatioType[]).map((ratio) => (
                     <button
                       key={ratio}
                       type="button"
                       onClick={() => onUpdateAppearance({ aspectRatio: ratio })}
-                      className={`py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
+                      className={`py-1 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer ${
                         appearance.aspectRatio === ratio
                           ? 'bg-[#D90000] border-[#D90000] text-white font-bold shadow-xs'
                           : 'bg-white dark:bg-[#2B3242] border-slate-200 dark:border-white/10 text-slate-700 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-[#353E54]'
                       }`}
                     >
-                      {ratio}
+                      {ratio === 'auto' ? 'Auto' : ratio}
                     </button>
                   ))}
                 </div>

@@ -101,22 +101,24 @@ export async function renderProjectToVideo(
       const srcHeight = video.videoHeight || project.source.height || 1080;
 
       // 2. Determine target canvas dimensions
-      let outWidth = srcWidth;
-      let outHeight = srcHeight;
+      let outWidth = srcWidth % 2 === 0 ? srcWidth : srcWidth - 1;
+      let outHeight = srcHeight % 2 === 0 ? srcHeight : srcHeight - 1;
+
+      const ar = project.appearance.aspectRatio;
+      const srcAspect = srcWidth / Math.max(1, srcHeight);
 
       if (options.resolutionPreset === '1080p') {
-        outWidth = 1920;
         outHeight = 1080;
+        outWidth = ar === 'auto' ? Math.max(2, Math.floor((1080 * srcAspect) / 2) * 2) : 1920;
       } else if (options.resolutionPreset === '4k') {
-        outWidth = 3840;
         outHeight = 2160;
+        outWidth = ar === 'auto' ? Math.max(2, Math.floor((2160 * srcAspect) / 2) * 2) : 3840;
       } else if (options.resolutionPreset === '720p') {
-        outWidth = 1280;
         outHeight = 720;
+        outWidth = ar === 'auto' ? Math.max(2, Math.floor((720 * srcAspect) / 2) * 2) : 1280;
       }
 
       // Aspect ratio adjustments (rounded to even integers for codecs)
-      const ar = project.appearance.aspectRatio;
       if (ar === '9:16') {
         outWidth = Math.max(2, Math.floor(((outHeight * 9) / 16) / 2) * 2);
       } else if (ar === '1:1') {

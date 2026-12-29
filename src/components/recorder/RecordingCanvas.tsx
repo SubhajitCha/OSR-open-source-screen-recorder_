@@ -485,6 +485,11 @@ export const RecordingCanvas: React.FC<RecordingCanvasProps> = ({
       <div
         ref={stageRef}
         id="recording-hero-stage"
+        style={
+          screenStream && aspectRatio === '16:9' && (layout === 'overlay' || layout === 'screen')
+            ? { aspectRatio: `${screenAspectNumeric}` }
+            : undefined
+        }
         className={`relative ${getAspectClass()} rounded-2xl bg-[#181D27] border border-slate-300/80 dark:border-[#343C4D] shadow-2xl shadow-slate-900/15 dark:shadow-black/45 overflow-hidden flex flex-col justify-between transition-[background-color,border-color,box-shadow] duration-150`}
       >
         {/* Canvas Background Layer (kept inside stage bounds so gradients never bleed into the outer border) */}

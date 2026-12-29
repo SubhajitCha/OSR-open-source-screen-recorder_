@@ -1202,10 +1202,13 @@ export function drawCompositionScene(options: DrawSceneOptions): void {
     Math.max(40, width - userPadPx * 2),
     Math.max(40, height - userPadPx * 2)
   );
-  const hasFrame = userPadPx > 0 || userRadiusPx > 0 || scr.x > 1 || scr.y > 1;
+  const hasFrame = userPadPx > 0 || userRadiusPx > 0;
   ctx.clearRect(0, 0, width, height);
   if (hasFrame) {
     renderBackgroundToCanvas(ctx, width, height, bgValue);
+  } else {
+    ctx.fillStyle = '#090a0f';
+    ctx.fillRect(0, 0, width, height);
   }
 
   ctx.save();

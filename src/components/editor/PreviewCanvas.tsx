@@ -348,7 +348,11 @@ export const PreviewCanvas: React.FC<PreviewCanvasProps> = ({
   let canvasNativeH = 1080;
   let targetRatio = 16 / 9;
 
-  if (ar === '9:16') {
+  if (ar === 'auto' && project.source.width > 0 && project.source.height > 0) {
+    canvasNativeW = project.source.width;
+    canvasNativeH = project.source.height;
+    targetRatio = canvasNativeW / canvasNativeH;
+  } else if (ar === '9:16') {
     canvasNativeW = 1080;
     canvasNativeH = 1920;
     targetRatio = 9 / 16;

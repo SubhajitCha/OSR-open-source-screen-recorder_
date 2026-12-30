@@ -401,6 +401,29 @@ async function runExport(sourceBlob: Blob, edl: ExportEdl) {
   // 2. Mode A — Lossless Stream Copy (when NO visual edits, zooms, captions, or speed changes exist)
   const vTimescale = vTrack.timescale || 30000;
   if (!hasVisualEdits) {
+    // Snap each segment start to the nearest preceding keyframe (is_sync) so stream-copied MP4 decodes cleanly
+    const snappedSegments: EdlSegment[] = [];
+    let runningOutUs = 0;
+    for (const seg of edl.segments) {
+      let keyStart = seg.start;
+      for (let k = videoSamples.length - 1; k >= 0; k--) {
+        const s = videoSamples[k];
+        if (!s.is_sync) continue;
+        const t = s.cts / vTimescale;
+        if (t <= seg.start + 0.02) {
+          keyStart = t;
+          break;
+        }
+      }
+      snappedSegments.push({
+        start: keyStart,
+        end: seg.end,
+        speed: seg.speed,
+        outStartUs: runningOutUs,
+      });
+      runningOutUs += Math.round(((seg.end - keyStart) / seg.speed) * 1_000_000);
+    }
+
     let lastVideoUs = -1;
     const total = Math.max(1, videoSamples.length);
     for (let i = 0; i < videoSamples.length; i++) {
@@ -408,7 +431,7 @@ async function runExport(sourceBlob: Blob, edl: ExportEdl) {
       const sample = videoSamples[i];
       if (!sample.data) continue;
       const srcSec = sample.cts / vTimescale;
-      const mappedUs = mapSourceTimeToOutputUs(srcSec, edl.segments);
+      const mappedUs = mapSourceTimeToOutputUs(srcSec, snappedSegments);
       if (mappedUs === null) continue;
 
       const tsUs = Math.max(lastVideoUs + 1, mappedUs);

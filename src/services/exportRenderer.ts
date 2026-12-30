@@ -1,10 +1,132 @@
 import { Muxer, ArrayBufferTarget } from 'mp4-muxer';
-import { CutSegment, Project, SpeedSegment } from '../types';
-import { extractCutSegments, extractSpeedSegments, extractZoomSegments } from './editorEngine';
+import { AppearanceSettings, CutSegment, Project, SpeedSegment } from '../types';
+import {
+  extractAnnotationItems,
+  extractCaptionSegments,
+  extractCutSegments,
+  extractSpeedSegments,
+  extractZoomSegments,
+} from './editorEngine';
 import { fixWebmDuration } from './webmDurationFixer';
 import { drawCompositionScene } from './layoutRenderer';
 import { ensureMp4Blob } from './mp4Converter';
 import { runOfflineWorkerMp4Export } from './exportWorkerController';
+
+export interface ExportAnalysis {
+  mode: 'direct' | 'lossless_trim' | 'rerender';
+  reasons: string[];
+}
+
+export function analyzeExportRequirements(
+  project: Project,
+  options: ExportOptions,
+  initialAppearance?: AppearanceSettings
+): ExportAnalysis {
+  const reasons: string[] = [];
+  const app = project.appearance;
+  const base = initialAppearance;
+
+  const captions = extractCaptionSegments(project.timeline);
+  if (app.captionsEnabled !== false && captions.length > 0) {
+    reasons.push(`Auto-captions (${captions.length} segment${captions.length > 1 ? 's' : ''})`);
+  }
+
+  const zooms = extractZoomSegments(project.timeline);
+  if (zooms.length > 0) {
+    reasons.push(`${zooms.length} Zoom keyframe${zooms.length > 1 ? 's' : ''}`);
+  }
+
+  const annotations = extractAnnotationItems(project.timeline);
+  const blurs = annotations.filter((a) => a.kind === 'blur');
+  const overlays = annotations.filter((a) => a.kind !== 'blur');
+  if (blurs.length > 0) {
+    reasons.push(`${blurs.length} Privacy blur region${blurs.length > 1 ? 's' : ''}`);
+  }
+  if (overlays.length > 0) {
+    reasons.push(`${overlays.length} Text/Arrow overlay${overlays.length > 1 ? 's' : ''}`);
+  }
+
+  const speeds = extractSpeedSegments(project.timeline);
+  if (speeds.length > 0) {
+    reasons.push(`${speeds.length} Speed ramp${speeds.length > 1 ? 's' : ''}`);
+  }
+
+  if (app.crop && (app.crop.x > 0.005 || app.crop.y > 0.005 || app.crop.width < 0.995 || app.crop.height < 0.995)) {
+    reasons.push('Screen crop');
+  }
+
+  if (app.showCursor && (project.metadata?.cursor?.length || 0) > 0) {
+    reasons.push('Custom cursor & click effects');
+  }
+
+  if (base) {
+    if (app.aspectRatio !== base.aspectRatio) {
+      reasons.push(`Aspect ratio changed to ${app.aspectRatio}`);
+    }
+    if (app.background !== base.background || app.padding !== base.padding || app.borderRadius !== base.borderRadius) {
+      reasons.push('Canvas background, padding, or corner radius');
+    }
+    if (
+      app.layout !== base.layout ||
+      app.cameraPosition !== base.cameraPosition ||
+      app.cameraSize !== base.cameraSize ||
+      app.cameraShape !== base.cameraShape ||
+      app.cameraHidden !== base.cameraHidden ||
+      app.cameraMirror !== base.cameraMirror ||
+      app.cameraBorderWidth !== base.cameraBorderWidth ||
+      app.cameraBorderColor !== base.cameraBorderColor ||
+      app.cameraCustomX !== base.cameraCustomX ||
+      app.cameraCustomY !== base.cameraCustomY
+    ) {
+      reasons.push('Camera layout or styling');
+    }
+    if (app.screenBorderWidth !== base.screenBorderWidth || app.screenBorderColor !== base.screenBorderColor) {
+      reasons.push('Screen border styling');
+    }
+  }
+
+  const srcIsMp4 = (project.source.videoBlob.type || '').toLowerCase().includes('mp4');
+  if (options.format === 'mp4' && !srcIsMp4) {
+    reasons.push('Convert WebM recording to MP4');
+  } else if (options.format === 'webm' && srcIsMp4) {
+    reasons.push('Convert MP4 recording to WebM');
+  }
+
+  if (options.resolutionPreset !== 'native') {
+    const targetH =
+      options.resolutionPreset === '4k' ? 2160 : options.resolutionPreset === '1080p' ? 1080 : 720;
+    if (Math.abs((project.source.height || 1080) - targetH) > 16) {
+      reasons.push(`Resolution scaling (${options.resolutionPreset})`);
+    }
+  }
+
+  const trimStart = project.source.trimStart ?? 0;
+  const trimEnd = project.source.trimEnd ?? project.source.duration;
+  const hasTrim = trimStart > 0.05 || trimEnd < project.source.duration - 0.1;
+  const cuts = extractCutSegments(project.timeline);
+
+  if (reasons.length > 0) {
+    if (hasTrim) reasons.push('Trimmed start/end');
+    if (cuts.length > 0) reasons.push(`${cuts.length} Cut segment${cuts.length > 1 ? 's' : ''}`);
+    return { mode: 'rerender', reasons };
+  }
+
+  if (hasTrim || cuts.length > 0) {
+    const trimReasons: string[] = [];
+    if (hasTrim) trimReasons.push('Trimmed start/end');
+    if (cuts.length > 0) trimReasons.push(`${cuts.length} Cut segment${cuts.length > 1 ? 's' : ''}`);
+
+    const canStreamCopy =
+      srcIsMp4 &&
+      (!project.source.camBlob || Boolean(app.cameraHidden));
+    return {
+      mode: canStreamCopy ? 'lossless_trim' : 'rerender',
+      reasons: trimReasons,
+    };
+  }
+
+  return { mode: 'direct', reasons: [] };
+}
 
 export interface ExportProgress {
   progress: number; // 0 to 100

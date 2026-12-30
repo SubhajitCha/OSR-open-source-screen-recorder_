@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Download01Icon,
   FloppyDiskIcon,
@@ -7,8 +7,13 @@ import {
   Tick01Icon,
 } from 'hugeicons-react';
 import confetti from 'canvas-confetti';
-import { Project } from '../../types';
-import { ExportOptions, ExportProgress, renderProjectToVideo } from '../../services/exportRenderer';
+import { AppearanceSettings, Project } from '../../types';
+import {
+  analyzeExportRequirements,
+  ExportOptions,
+  ExportProgress,
+  renderProjectToVideo,
+} from '../../services/exportRenderer';
 import { saveRecordingToDB, generateThumbnailFromBlob, formatBytes } from '../../services/db';
 import { useLanguage } from '../../context/LanguageContext';
 import { Youtube } from 'lucide-react';
@@ -16,22 +21,30 @@ import { YouTubeUploadModal } from '../YouTubeUploadModal';
 
 interface ExportModalProps {
   project: Project;
+  initialAppearance?: AppearanceSettings;
   onClose: () => void;
   onSavedToLibrary: () => void;
 }
 
 export const ExportModal: React.FC<ExportModalProps> = ({
   project,
+  initialAppearance,
   onClose,
   onSavedToLibrary,
 }) => {
   const { currentLang } = useLanguage();
+  const srcIsMp4 = (project.source.videoBlob.type || '').toLowerCase().includes('mp4');
   const [options, setOptions] = useState<ExportOptions>({
-    resolutionPreset: '1080p',
-    fps: 60,
+    resolutionPreset: 'native',
+    fps: project.source.fps || 30,
     bitrateMbps: 12,
-    format: 'mp4',
+    format: srcIsMp4 ? 'mp4' : 'mp4',
   });
+
+  const analysis = useMemo(
+    () => analyzeExportRequirements(project, options, initialAppearance),
+    [project, options, initialAppearance]
+  );
 
   const [isExporting, setIsExporting] = useState(false);
   const [progress, setProgress] = useState<ExportProgress | null>(null);
@@ -42,6 +55,20 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const abortControllerRef = useRef<AbortController | null>(null);
 
   const handleStartExport = async () => {
+    if (analysis.mode === 'direct') {
+      const ext = (project.source.videoBlob.type || '').toLowerCase().includes('mp4') ? 'mp4' : 'webm';
+      const url = URL.createObjectURL(project.source.videoBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${project.title || 'ScreenStudio_Recording'}.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setExportedBlob(project.source.videoBlob);
+      return;
+    }
+
     const controller = new AbortController();
     abortControllerRef.current = controller;
     setIsExporting(true);
@@ -239,23 +266,40 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                 </div>
               </div>
 
-              {/* Summary box */}
-              <div className="p-3.5 bg-slate-50 dark:bg-[#181C25] rounded-2xl border border-slate-200 dark:border-white/10 space-y-1.5 text-[11px] text-slate-500 dark:text-[#8E8E98]">
-                <div className="flex justify-between">
-                  <span>Aspect Ratio:</span>
-                  <span className="font-semibold text-slate-900 dark:text-white">{project.appearance.aspectRatio}</span>
+              {/* Smart Export Mode Banner */}
+              {analysis.mode === 'direct' ? (
+                <div className="p-3.5 bg-[#5B8F0F]/10 rounded-2xl border border-[#5B8F0F]/30 space-y-1 text-[11px]">
+                  <div className="font-bold text-[#5B8F0F] flex items-center gap-1.5">
+                    <Tick01Icon className="w-4 h-4" />
+                    <span>Instant Download Ready — No Re-Render Needed</span>
+                  </div>
+                  <p className="text-slate-600 dark:text-zinc-300 leading-snug">
+                    No visual, caption, or timeline edits require re-rendering. Click below to download your recorded file directly.
+                  </p>
                 </div>
-                <div className="flex justify-between">
-                  <span>Background:</span>
-                  <span className="font-semibold text-[#5B8F0F]">Applied canvas style</span>
+              ) : analysis.mode === 'lossless_trim' ? (
+                <div className="p-3.5 bg-slate-100 dark:bg-[#181C25] rounded-2xl border border-slate-200 dark:border-white/10 space-y-1.5 text-[11px]">
+                  <div className="font-bold text-slate-900 dark:text-white">
+                    Fast Lossless Trim/Cut (No Re-Encoding)
+                  </div>
+                  <ul className="list-disc list-inside text-slate-600 dark:text-zinc-400 space-y-0.5">
+                    {analysis.reasons.map((r) => (
+                      <li key={r}>{r}</li>
+                    ))}
+                  </ul>
                 </div>
-                <div className="flex justify-between">
-                  <span>Framing:</span>
-                  <span className="font-semibold text-slate-700 dark:text-zinc-300">
-                    {project.appearance.padding}px padding · {project.appearance.borderRadius}px radius
-                  </span>
+              ) : (
+                <div className="p-3.5 bg-amber-500/10 rounded-2xl border border-amber-500/30 space-y-1.5 text-[11px]">
+                  <div className="font-bold text-amber-800 dark:text-amber-300">
+                    Re-rendering required for your edits:
+                  </div>
+                  <ul className="list-disc list-inside text-slate-700 dark:text-zinc-300 space-y-0.5">
+                    {analysis.reasons.map((r) => (
+                      <li key={r}>{r}</li>
+                    ))}
+                  </ul>
                 </div>
-              </div>
+              )}
             </div>
           ) : isExporting ? (
             /* Rendering Progress State */
@@ -315,10 +359,20 @@ export const ExportModal: React.FC<ExportModalProps> = ({
               </button>
               <button
                 onClick={handleStartExport}
-                className="px-5 py-2.5 rounded-full bg-[#B91C1C] hover:bg-[#991B1B] text-white text-xs font-bold shadow-sm flex items-center gap-2 transition-all active:scale-95 cursor-pointer tracking-wide"
+                className={`px-5 py-2.5 rounded-full text-white text-xs font-bold shadow-sm flex items-center gap-2 transition-all active:scale-95 cursor-pointer tracking-wide ${
+                  analysis.mode === 'direct'
+                    ? 'bg-[#5B8F0F] hover:bg-[#4a750c]'
+                    : 'bg-[#B91C1C] hover:bg-[#991B1B]'
+                }`}
               >
                 <Download01Icon className="w-4 h-4 stroke-[2.5]" />
-                <span>START EXPORT</span>
+                <span>
+                  {analysis.mode === 'direct'
+                    ? 'DOWNLOAD DIRECTLY'
+                    : analysis.mode === 'lossless_trim'
+                    ? 'FAST TRIM EXPORT'
+                    : 'RENDER & EXPORT'}
+                </span>
               </button>
             </>
           ) : isExporting ? (

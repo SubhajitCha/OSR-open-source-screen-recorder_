@@ -128,6 +128,7 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
   const [selectedSpeedId, setSelectedSpeedId] = useState<string | null>(null);
   const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null);
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
+  const initialAppearanceRef = useRef<AppearanceSettings>(project.appearance);
 
   // Temporary in-memory snapshot of custom recorded layout (cleared on refresh / tab close)
   const [customLayoutSnapshot, setCustomLayoutSnapshot] = useState<Partial<AppearanceSettings> | null>(() => {
@@ -1116,6 +1117,7 @@ export const VideoEditor: React.FC<VideoEditorProps> = ({
       {isExportModalOpen && (
         <ExportModal
           project={project}
+          initialAppearance={initialAppearanceRef.current}
           onClose={() => setIsExportModalOpen(false)}
           onSavedToLibrary={() => {
             setIsExportModalOpen(false);

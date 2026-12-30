@@ -301,6 +301,7 @@ async function renderWithWebCodecsMp4(
           },
         }
       : {}),
+    firstTimestampBehavior: 'offset',
     fastStart: 'in-memory',
   });
 

@@ -370,6 +370,7 @@ async function runExport(sourceBlob: Blob, edl: ExportEdl) {
           },
         }
       : {}),
+    firstTimestampBehavior: 'offset',
     fastStart: opfsWritable ? false : 'in-memory',
   });
 

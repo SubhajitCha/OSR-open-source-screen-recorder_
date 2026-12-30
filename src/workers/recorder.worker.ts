@@ -543,6 +543,7 @@ self.addEventListener('message', async (event: MessageEvent<WorkerControlMessage
               },
             }
           : {}),
+        firstTimestampBehavior: 'offset',
         fastStart: 'in-memory',
       });
 

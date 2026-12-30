@@ -5,6 +5,11 @@ import { fixWebmDuration } from './webmDurationFixer';
 import { CursorTracker } from './cursorTracker';
 import { EventTracker, buildRecordingMetadata } from './eventTracker';
 import { logbook } from './logbook';
+import {
+  isWebCodecsWorkerSupported,
+  RecorderWorkerController,
+  WorkerRecorderStartOptions,
+} from './recorderWorkerController';
 
 export interface RecorderCallbacks {
   onTimeUpdate: (durationSeconds: number) => void;
@@ -23,6 +28,8 @@ export class RecorderEngine {
   private mediaRecorder: MediaRecorder | null = null;
   private screenRecorder: MediaRecorder | null = null;
   private camRecorder: MediaRecorder | null = null;
+  private workerController: RecorderWorkerController | null = null;
+  private pendingWorkerOptions: WorkerRecorderStartOptions | null = null;
 
   // Phase 1 Telemetry Trackers
   private cursorTracker: CursorTracker = new CursorTracker();
@@ -281,47 +288,114 @@ export class RecorderEngine {
 
       const hasAudioInFinalStream = finalStream.getAudioTracks().length > 0;
 
-      // 5. Setup MediaRecorder with native MP4 preference where supported, falling back to WebM
-      let mimeType = 'video/webm';
-      if (mode === 'audio_only') {
-        mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : 'audio/webm';
+      // 4B. Check if zero-lag WebCodecs + OffscreenCanvas Web Worker pipeline is supported
+      const primaryVideoTrack =
+        this.screenStream?.getVideoTracks()[0] || this.webcamStream?.getVideoTracks()[0] || null;
+      const mixedAudioTrack =
+        shouldAttachAudio && this.audioMixer
+          ? this.audioMixer.destinationStream.getAudioTracks()[0] || null
+          : null;
+
+      let targetW = resolvedScreenDims?.width || 1920;
+      let targetH = resolvedScreenDims?.height || 1080;
+      if (mode === 'cam_only' && this.webcamStream) {
+        const camSettings = this.webcamStream.getVideoTracks()[0]?.getSettings();
+        targetW = camSettings?.width || 1280;
+        targetH = camSettings?.height || 720;
+      }
+      if (aspectRatio === '9:16') {
+        targetW = Math.max(2, Math.floor(((targetH * 9) / 16) / 2) * 2);
+      } else if (aspectRatio === '1:1') {
+        targetW = Math.max(2, Math.floor(targetH / 2) * 2);
+      } else if (aspectRatio === '4:3') {
+        targetW = Math.max(2, Math.floor(((targetH * 4) / 3) / 2) * 2);
+      } else if (aspectRatio === '4:5') {
+        targetW = Math.max(2, Math.floor(((targetH * 4) / 5) / 2) * 2);
+      }
+      targetW = Math.max(2, targetW - (targetW % 2));
+      targetH = Math.max(2, targetH - (targetH % 2));
+
+      const workerSupport =
+        mode !== 'audio_only' && primaryVideoTrack
+          ? await isWebCodecsWorkerSupported(targetW, targetH, videoSettings.fps || 30)
+          : { supported: false, codec: null };
+
+      if (workerSupport.supported && primaryVideoTrack) {
+        // Zero-lag WebCodecs + OffscreenCanvas Worker path: bypasses main-thread rAF & MediaRecorder
+        if (this.compositor) {
+          this.compositor.cleanup();
+          this.compositor = null;
+        }
+        this.workerController = new RecorderWorkerController();
+        this.pendingWorkerOptions = {
+          width: targetW,
+          height: targetH,
+          fps: videoSettings.fps || 30,
+          bitrateMbps: videoSettings.bitrateMbps || 10,
+          screenTrack: this.screenStream?.getVideoTracks()[0] || null,
+          camTrack: this.webcamStream?.getVideoTracks()[0] || null,
+          audioTrack: mixedAudioTrack,
+          layout,
+          pipConfig,
+          background,
+          onError: (err) => this.callbacks.onError(err),
+        };
+        this.mediaRecorder = null;
+        this.recordedChunks = [];
       } else {
-        const supportedTypes = hasAudioInFinalStream
-          ? [
-              'video/mp4;codecs=avc1,mp4a.40.2',
-              'video/mp4',
-              videoSettings.codec,
-              'video/webm;codecs=vp9,opus',
-              'video/webm;codecs=vp8,opus',
-              'video/webm;codecs=h264,opus',
-              'video/webm',
-            ]
-          : [
-              'video/mp4;codecs=avc1',
-              'video/mp4',
-              'video/webm;codecs=vp9',
-              'video/webm;codecs=vp8',
-              'video/webm',
-              videoSettings.codec,
-            ];
-        for (const t of supportedTypes) {
-          if (t && MediaRecorder.isTypeSupported(t)) {
-            mimeType = t;
-            break;
+        this.workerController = null;
+        this.pendingWorkerOptions = null;
+
+        // 5. Setup MediaRecorder with native MP4 preference where supported, falling back to WebM
+        let mimeType = 'video/webm';
+        if (mode === 'audio_only') {
+          mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : 'audio/webm';
+        } else {
+          const supportedTypes = hasAudioInFinalStream
+            ? [
+                'video/mp4;codecs=avc1,mp4a.40.2',
+                'video/mp4',
+                videoSettings.codec,
+                'video/webm;codecs=vp9,opus',
+                'video/webm;codecs=vp8,opus',
+                'video/webm;codecs=h264,opus',
+                'video/webm',
+              ]
+            : [
+                'video/mp4;codecs=avc1',
+                'video/mp4',
+                'video/webm;codecs=vp9',
+                'video/webm;codecs=vp8',
+                'video/webm',
+                videoSettings.codec,
+              ];
+          for (const t of supportedTypes) {
+            if (t && MediaRecorder.isTypeSupported(t)) {
+              mimeType = t;
+              break;
+            }
           }
         }
+
+        const recorderOptions: MediaRecorderOptions = {
+          mimeType,
+        };
+
+        if (videoSettings.bitrateMbps > 0 && mode !== 'audio_only') {
+          recorderOptions.videoBitsPerSecond = videoSettings.bitrateMbps * 1000000;
+        }
+
+        this.mediaRecorder = new MediaRecorder(finalStream, recorderOptions);
+        this.recordedChunks = [];
       }
 
-      const recorderOptions: MediaRecorderOptions = {
-        mimeType,
-      };
-
-      if (videoSettings.bitrateMbps > 0 && mode !== 'audio_only') {
-        recorderOptions.videoBitsPerSecond = videoSettings.bitrateMbps * 1000000;
-      }
-
-      this.mediaRecorder = new MediaRecorder(finalStream, recorderOptions);
-      this.recordedChunks = [];
+      const secondaryMime =
+        this.mediaRecorder?.mimeType ||
+        (MediaRecorder.isTypeSupported('video/mp4;codecs=avc1,mp4a.40.2')
+          ? 'video/mp4;codecs=avc1,mp4a.40.2'
+          : MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
+          ? 'video/webm;codecs=vp9,opus'
+          : 'video/webm');
 
       // Setup lightweight secondary isolated recorders if both screen and webcam are active
       if (this.screenStream && this.webcamStream) {
@@ -332,7 +406,7 @@ export class RecorderEngine {
             this.audioMixer.destinationStream.getAudioTracks().forEach((track) => isolatedScreenStream.addTrack(track));
           }
           const screenOpts: MediaRecorderOptions = {
-            mimeType,
+            mimeType: secondaryMime,
             videoBitsPerSecond: Math.min(videoSettings.bitrateMbps || 6, 4) * 1000000,
           };
           this.screenRecorder = new MediaRecorder(isolatedScreenStream, screenOpts);
@@ -351,7 +425,7 @@ export class RecorderEngine {
           const isolatedCamStream = new MediaStream();
           this.webcamStream.getVideoTracks().forEach((track) => isolatedCamStream.addTrack(track));
           this.camRecorder = new MediaRecorder(isolatedCamStream, {
-            mimeType,
+            mimeType: secondaryMime,
             videoBitsPerSecond: 1200000,
           });
           this.camChunks = [];
@@ -371,78 +445,80 @@ export class RecorderEngine {
         this.camChunks = [];
       }
 
-      this.mediaRecorder.ondataavailable = (event) => {
-        if (event.data && event.data.size > 0) {
-          this.recordedChunks.push(event.data);
-          this.bytesRecorded += event.data.size;
+      if (this.mediaRecorder) {
+        this.mediaRecorder.ondataavailable = (event) => {
+          if (event.data && event.data.size > 0) {
+            this.recordedChunks.push(event.data);
+            this.bytesRecorded += event.data.size;
 
-          const durationSeconds = (Date.now() - this.startTime - this.totalPausedDuration) / 1000;
-          const bitrateMbps = durationSeconds > 0 ? (this.bytesRecorded * 8) / (durationSeconds * 1000000) : 0;
-          this.callbacks.onDataChunk(this.bytesRecorded, parseFloat(bitrateMbps.toFixed(2)));
-        }
-      };
+            const durationSeconds = (Date.now() - this.startTime - this.totalPausedDuration) / 1000;
+            const bitrateMbps = durationSeconds > 0 ? (this.bytesRecorded * 8) / (durationSeconds * 1000000) : 0;
+            this.callbacks.onDataChunk(this.bytesRecorded, parseFloat(bitrateMbps.toFixed(2)));
+          }
+        };
 
-      this.mediaRecorder.onstart = () => {
-        this.isRecording = true;
-        this.isPaused = false;
-        this.startTime = Date.now();
-        this.startTimer();
+        this.mediaRecorder.onstart = () => {
+          this.isRecording = true;
+          this.isPaused = false;
+          this.startTime = Date.now();
+          this.startTimer();
 
-        // Start event and cursor tracking
-        try {
-          this.cursorTracker.start();
-          this.eventTracker.start();
-        } catch (e) {
-          console.warn('Telemetry tracker error on start:', e);
-        }
+          // Start event and cursor tracking
+          try {
+            this.cursorTracker.start();
+            this.eventTracker.start();
+          } catch (e) {
+            console.warn('Telemetry tracker error on start:', e);
+          }
 
-        this.callbacks.onStateChange('recording');
-        logbook.addLog('info', 'media', `MediaRecorder pipeline engaged (${mimeType})`, {
-          digest: `Hardware encoding stream active at ~${videoSettings.bitrateMbps} Mbps, ${videoSettings.fps} FPS.`,
-        });
-      };
+          this.callbacks.onStateChange('recording');
+          logbook.addLog('info', 'media', `MediaRecorder pipeline engaged (${this.mediaRecorder?.mimeType})`, {
+            digest: `Hardware encoding stream active at ~${videoSettings.bitrateMbps} Mbps, ${videoSettings.fps} FPS.`,
+          });
+        };
 
-      this.mediaRecorder.onpause = () => {
-        this.isPaused = true;
-        this.pausedTime = Date.now();
-        try {
-          this.cursorTracker.pause();
-          this.eventTracker.pause();
-        } catch {}
-        this.callbacks.onStateChange('paused');
-        logbook.addLog('info', 'media', 'Recording session paused by user');
-      };
+        this.mediaRecorder.onpause = () => {
+          this.isPaused = true;
+          this.pausedTime = Date.now();
+          try {
+            this.cursorTracker.pause();
+            this.eventTracker.pause();
+          } catch {}
+          this.callbacks.onStateChange('paused');
+          logbook.addLog('info', 'media', 'Recording session paused by user');
+        };
 
-      this.mediaRecorder.onresume = () => {
-        this.isPaused = false;
-        if (this.pausedTime > 0) {
-          this.totalPausedDuration += Date.now() - this.pausedTime;
-          this.pausedTime = 0;
-        }
-        try {
-          this.cursorTracker.resume();
-          this.eventTracker.resume();
-        } catch {}
-        this.callbacks.onStateChange('recording');
-        logbook.addLog('info', 'media', 'Recording session resumed');
-      };
+        this.mediaRecorder.onresume = () => {
+          this.isPaused = false;
+          if (this.pausedTime > 0) {
+            this.totalPausedDuration += Date.now() - this.pausedTime;
+            this.pausedTime = 0;
+          }
+          try {
+            this.cursorTracker.resume();
+            this.eventTracker.resume();
+          } catch {}
+          this.callbacks.onStateChange('recording');
+          logbook.addLog('info', 'media', 'Recording session resumed');
+        };
 
-      this.mediaRecorder.onstop = () => {
-        this.isRecording = false;
-        this.isPaused = false;
-        this.stopTimer();
-        this.callbacks.onStateChange('stopped');
-        logbook.addLog('info', 'media', `MediaRecorder pipeline finalized (${this.recordedChunks.length} chunks buffered)`);
-      };
+        this.mediaRecorder.onstop = () => {
+          this.isRecording = false;
+          this.isPaused = false;
+          this.stopTimer();
+          this.callbacks.onStateChange('stopped');
+          logbook.addLog('info', 'media', `MediaRecorder pipeline finalized (${this.recordedChunks.length} chunks buffered)`);
+        };
 
-      this.mediaRecorder.onerror = (e) => {
-        console.error('MediaRecorder error:', e);
-        logbook.addLog('error', 'media', 'MediaRecorder emitted an internal pipeline error', {
-          data: e,
-          digest: 'MediaRecorder internal stream encoding failure or track discontinuity.',
-        });
-        this.callbacks.onError(new Error('Recording error occurred'));
-      };
+        this.mediaRecorder.onerror = (e) => {
+          console.error('MediaRecorder error:', e);
+          logbook.addLog('error', 'media', 'MediaRecorder emitted an internal pipeline error', {
+            data: e,
+            digest: 'MediaRecorder internal stream encoding failure or track discontinuity.',
+          });
+          this.callbacks.onError(new Error('Recording error occurred'));
+        };
+      }
 
       return {
         webcamStream: this.webcamStream,
@@ -459,12 +535,29 @@ export class RecorderEngine {
   }
 
   public startMediaRecorder(): void {
-    if (!this.mediaRecorder) {
+    if (this.workerController && this.pendingWorkerOptions) {
+      const opts = this.pendingWorkerOptions;
+      this.pendingWorkerOptions = null;
+      this.startTime = Date.now();
+      this.isRecording = true;
+      this.isPaused = false;
+      this.startTimer();
+      try {
+        this.cursorTracker.start();
+        this.eventTracker.start();
+      } catch {}
+      this.callbacks.onStateChange('recording');
+      this.workerController.start(opts).catch((err) => {
+        this.callbacks.onError(err instanceof Error ? err : new Error(String(err)));
+      });
+    } else if (this.mediaRecorder) {
+      if (this.mediaRecorder.state === 'inactive') {
+        this.mediaRecorder.start(3000);
+      }
+    } else {
       throw new Error('No media streams prepared for recording.');
     }
-    if (this.mediaRecorder.state === 'inactive') {
-      this.mediaRecorder.start(3000);
-    }
+
     if (this.screenRecorder && this.screenRecorder.state === 'inactive') {
       try {
         this.screenRecorder.start(3000);
@@ -493,7 +586,16 @@ export class RecorderEngine {
   }
 
   public pauseRecording(): void {
-    if (this.mediaRecorder && this.mediaRecorder.state === 'recording') {
+    if (this.workerController) {
+      this.workerController.pause();
+      this.isPaused = true;
+      this.pausedTime = Date.now();
+      try {
+        this.cursorTracker.pause();
+        this.eventTracker.pause();
+      } catch {}
+      this.callbacks.onStateChange('paused');
+    } else if (this.mediaRecorder && this.mediaRecorder.state === 'recording') {
       this.mediaRecorder.pause();
     }
     if (this.screenRecorder && this.screenRecorder.state === 'recording') {
@@ -509,7 +611,19 @@ export class RecorderEngine {
   }
 
   public resumeRecording(): void {
-    if (this.mediaRecorder && this.mediaRecorder.state === 'paused') {
+    if (this.workerController) {
+      this.workerController.resume();
+      this.isPaused = false;
+      if (this.pausedTime > 0) {
+        this.totalPausedDuration += Date.now() - this.pausedTime;
+        this.pausedTime = 0;
+      }
+      try {
+        this.cursorTracker.resume();
+        this.eventTracker.resume();
+      } catch {}
+      this.callbacks.onStateChange('recording');
+    } else if (this.mediaRecorder && this.mediaRecorder.state === 'paused') {
       this.mediaRecorder.resume();
     }
     if (this.screenRecorder && this.screenRecorder.state === 'paused') {
@@ -536,18 +650,16 @@ export class RecorderEngine {
     if (this.stopPromise) {
       return this.stopPromise;
     }
-    if (!this.mediaRecorder) {
+    if (!this.mediaRecorder && !this.workerController) {
       throw new Error('No active recorder found');
     }
 
     this.stopPromise = (async () => {
       if (flushMs > 0 && this.isRecording && !this.isPaused) {
-        // Keep stream and compositor active briefly so in-flight OS capture frames
-        // are rendered and encoded before stopping
         await new Promise((resolve) => setTimeout(resolve, flushMs));
       }
 
-      if (!this.mediaRecorder) {
+      if (!this.mediaRecorder && !this.workerController) {
         throw new Error('No active recorder found');
       }
 
@@ -578,38 +690,50 @@ export class RecorderEngine {
         });
       };
 
-      const actualMimeType = this.mediaRecorder.mimeType || 'video/webm';
       const durationSeconds = Math.max(1, Math.round((Date.now() - this.startTime - this.totalPausedDuration) / 1000));
       const durationMs = Math.max(1000, Date.now() - this.startTime - this.totalPausedDuration);
       const bookmarks = [...this.bookmarks];
 
-      // Harvest metadata
       const cursorPoints = this.cursorTracker.stop();
       const events = this.eventTracker.stop();
       const metadata = buildRecordingMetadata(cursorPoints, events.clicks, events.keyboard, bookmarks);
 
-      // Wait for all active recorders to flush their final dataavailable chunk and stop
-      await Promise.all([
-        stopSingleRecorder(this.mediaRecorder),
-        stopSingleRecorder(this.screenRecorder),
-        stopSingleRecorder(this.camRecorder),
-      ]);
+      let actualMimeType = this.mediaRecorder?.mimeType || 'video/webm';
+      let fullBlob: Blob;
 
-      const capturedChunks = [...this.recordedChunks];
+      if (this.workerController) {
+        this.isRecording = false;
+        this.isPaused = false;
+        this.stopTimer();
+        const [workerBlob] = await Promise.all([
+          this.workerController.stop(),
+          stopSingleRecorder(this.screenRecorder),
+          stopSingleRecorder(this.camRecorder),
+        ]);
+        this.workerController = null;
+        actualMimeType = workerBlob.type || 'video/mp4';
+        fullBlob = workerBlob;
+      } else {
+        await Promise.all([
+          stopSingleRecorder(this.mediaRecorder),
+          stopSingleRecorder(this.screenRecorder),
+          stopSingleRecorder(this.camRecorder),
+        ]);
+        const capturedChunks = [...this.recordedChunks];
+        fullBlob = new Blob(capturedChunks, { type: actualMimeType });
+      }
+
       const capturedScreenChunks = [...this.screenChunks];
       const capturedCamChunks = [...this.camChunks];
 
-      // Immediately revoke and stop all hardware capture streams
       this.cleanupStreams();
 
-      const isWebm = actualMimeType.toLowerCase().includes('webm');
-
-      let fullBlob = new Blob(capturedChunks, { type: actualMimeType });
       if (fullBlob.size === 0) {
         this.callbacks.onStateChange('stopped');
         throw new Error('Recording produced no video data.');
       }
-      if (isWebm) {
+
+      if (actualMimeType.toLowerCase().includes('webm')) {
         try {
           fullBlob = await fixWebmDuration(fullBlob, durationMs);
         } catch (e) {
@@ -691,6 +815,9 @@ export class RecorderEngine {
   }
 
   public updatePipConfig(config: PipConfig): void {
+    if (this.workerController) {
+      this.workerController.updatePip(config);
+    }
     if (this.compositor) {
       this.compositor.updatePipConfig(config);
     }
@@ -819,6 +946,14 @@ export class RecorderEngine {
       });
       this.micStream = null;
     }
+
+    if (this.workerController) {
+      try {
+        this.workerController.terminate();
+      } catch (_) {}
+      this.workerController = null;
+    }
+    this.pendingWorkerOptions = null;
 
     if (this.compositor) {
       try {

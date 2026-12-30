@@ -43,6 +43,15 @@ export class RecorderEngine {
   private isPaused = false;
   private isRecording = false;
   private isStarting = false;
+  private stopPromise: Promise<{
+    blob: Blob;
+    screenBlob?: Blob;
+    camBlob?: Blob;
+    duration: number;
+    mimeType: string;
+    bookmarks: VideoBookmark[];
+    metadata: RecordingMetadata;
+  }> | null = null;
 
   constructor(private callbacks: RecorderCallbacks) {}
 
@@ -272,27 +281,27 @@ export class RecorderEngine {
 
       const hasAudioInFinalStream = finalStream.getAudioTracks().length > 0;
 
-      // 5. Setup MediaRecorder with robust mimeType fallback
+      // 5. Setup MediaRecorder with native MP4 preference where supported, falling back to WebM
       let mimeType = 'video/webm';
       if (mode === 'audio_only') {
         mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : 'audio/webm';
       } else {
         const supportedTypes = hasAudioInFinalStream
           ? [
+              'video/mp4;codecs=avc1,mp4a.40.2',
+              'video/mp4',
               videoSettings.codec,
               'video/webm;codecs=vp9,opus',
               'video/webm;codecs=vp8,opus',
               'video/webm;codecs=h264,opus',
               'video/webm',
-              'video/mp4;codecs=avc1,mp4a.40.2',
-              'video/mp4',
             ]
           : [
+              'video/mp4;codecs=avc1',
+              'video/mp4',
               'video/webm;codecs=vp9',
               'video/webm;codecs=vp8',
               'video/webm',
-              'video/mp4;codecs=avc1',
-              'video/mp4',
               videoSettings.codec,
             ];
         for (const t of supportedTypes) {
@@ -524,23 +533,52 @@ export class RecorderEngine {
     bookmarks: VideoBookmark[];
     metadata: RecordingMetadata;
   }> {
+    if (this.stopPromise) {
+      return this.stopPromise;
+    }
     if (!this.mediaRecorder) {
       throw new Error('No active recorder found');
     }
 
-    if (flushMs > 0 && this.isRecording && !this.isPaused) {
-      // Keep stream and compositor active briefly so in-flight OS capture frames
-      // (such as moving the mouse and clicking Stop) are rendered and encoded before stopping
-      await new Promise((resolve) => setTimeout(resolve, flushMs));
-    }
-
-    return new Promise((resolve, reject) => {
-      if (!this.mediaRecorder) {
-        reject(new Error('No active recorder found'));
-        return;
+    this.stopPromise = (async () => {
+      if (flushMs > 0 && this.isRecording && !this.isPaused) {
+        // Keep stream and compositor active briefly so in-flight OS capture frames
+        // are rendered and encoded before stopping
+        await new Promise((resolve) => setTimeout(resolve, flushMs));
       }
 
-      const mimeType = this.mediaRecorder.mimeType || 'video/webm';
+      if (!this.mediaRecorder) {
+        throw new Error('No active recorder found');
+      }
+
+      const stopSingleRecorder = (rec: MediaRecorder | null): Promise<void> => {
+        if (!rec || rec.state === 'inactive') return Promise.resolve();
+        return new Promise<void>((res) => {
+          let settled = false;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            rec.removeEventListener('stop', onStop);
+            rec.removeEventListener('error', onErr);
+            res();
+          };
+          const onStop = () => finish();
+          const onErr = () => finish();
+          rec.addEventListener('stop', onStop, { once: true });
+          rec.addEventListener('error', onErr, { once: true });
+          try {
+            if (rec.state === 'recording') {
+              rec.requestData();
+            }
+            rec.stop();
+          } catch {
+            finish();
+          }
+          setTimeout(finish, 1500);
+        });
+      };
+
+      const actualMimeType = this.mediaRecorder.mimeType || 'video/webm';
       const durationSeconds = Math.max(1, Math.round((Date.now() - this.startTime - this.totalPausedDuration) / 1000));
       const durationMs = Math.max(1000, Date.now() - this.startTime - this.totalPausedDuration);
       const bookmarks = [...this.bookmarks];
@@ -550,102 +588,82 @@ export class RecorderEngine {
       const events = this.eventTracker.stop();
       const metadata = buildRecordingMetadata(cursorPoints, events.clicks, events.keyboard, bookmarks);
 
-      // Stop secondary recorders if active
-      if (this.screenRecorder && this.screenRecorder.state !== 'inactive') {
-        try {
-          if (this.screenRecorder.state === 'recording') {
-            this.screenRecorder.requestData();
-          }
-          this.screenRecorder.stop();
-        } catch (_) {}
+      // Wait for all active recorders to flush their final dataavailable chunk and stop
+      await Promise.all([
+        stopSingleRecorder(this.mediaRecorder),
+        stopSingleRecorder(this.screenRecorder),
+        stopSingleRecorder(this.camRecorder),
+      ]);
+
+      const capturedChunks = [...this.recordedChunks];
+      const capturedScreenChunks = [...this.screenChunks];
+      const capturedCamChunks = [...this.camChunks];
+
+      // Immediately revoke and stop all hardware capture streams
+      this.cleanupStreams();
+
+      const isWebm = actualMimeType.toLowerCase().includes('webm');
+
+      let fullBlob = new Blob(capturedChunks, { type: actualMimeType });
+      if (fullBlob.size === 0) {
+        this.callbacks.onStateChange('stopped');
+        throw new Error('Recording produced no video data.');
       }
-      if (this.camRecorder && this.camRecorder.state !== 'inactive') {
+      if (isWebm) {
         try {
-          if (this.camRecorder.state === 'recording') {
-            this.camRecorder.requestData();
-          }
-          this.camRecorder.stop();
-        } catch (_) {}
-      }
-
-      let isFinalized = false;
-      const finalize = async () => {
-        if (isFinalized) return;
-        isFinalized = true;
-
-        const capturedChunks = [...this.recordedChunks];
-        const capturedScreenChunks = [...this.screenChunks];
-        const capturedCamChunks = [...this.camChunks];
-
-        // Immediately revoke and stop all hardware capture streams so camera/mic/screen indicators vanish instantly
-        this.cleanupStreams();
-
-        let fullBlob = new Blob(capturedChunks, { type: mimeType });
-        if (fullBlob.size > 0) {
-          try {
-            // Patch WebM header with accurate duration so video seeks instantly and never freezes
-            fullBlob = await fixWebmDuration(fullBlob, durationMs);
-          } catch (e) {
-            console.warn('WebM duration fix skipped for composite blob:', e);
-          }
+          fullBlob = await fixWebmDuration(fullBlob, durationMs);
+        } catch (e) {
+          console.warn('WebM duration fix skipped for composite blob:', e);
         }
+      }
 
-        let screenBlob: Blob | undefined;
-        if (capturedScreenChunks.length > 0) {
-          let sBlob = new Blob(capturedScreenChunks, { type: mimeType });
-          if (sBlob.size > 0) {
+      let screenBlob: Blob | undefined;
+      if (capturedScreenChunks.length > 0) {
+        const screenMime = this.screenRecorder?.mimeType || actualMimeType;
+        let sBlob = new Blob(capturedScreenChunks, { type: screenMime });
+        if (sBlob.size > 0) {
+          if (screenMime.toLowerCase().includes('webm')) {
             try {
               sBlob = await fixWebmDuration(sBlob, durationMs);
             } catch (e) {
               console.warn('WebM duration fix skipped for screen track:', e);
             }
-            screenBlob = sBlob;
           }
+          screenBlob = sBlob;
         }
+      }
 
-        let camBlob: Blob | undefined;
-        if (capturedCamChunks.length > 0) {
-          let cBlob = new Blob(capturedCamChunks, { type: mimeType });
-          if (cBlob.size > 0) {
+      let camBlob: Blob | undefined;
+      if (capturedCamChunks.length > 0) {
+        const camMime = this.camRecorder?.mimeType || actualMimeType;
+        let cBlob = new Blob(capturedCamChunks, { type: camMime });
+        if (cBlob.size > 0) {
+          if (camMime.toLowerCase().includes('webm')) {
             try {
               cBlob = await fixWebmDuration(cBlob, durationMs);
             } catch (e) {
               console.warn('WebM duration fix skipped for camera track:', e);
             }
-            camBlob = cBlob;
           }
+          camBlob = cBlob;
         }
-
-        this.callbacks.onStateChange('stopped');
-        resolve({
-          blob: fullBlob,
-          screenBlob,
-          camBlob,
-          duration: durationSeconds,
-          mimeType,
-          bookmarks,
-          metadata,
-        });
-      };
-
-      if (this.mediaRecorder.state !== 'inactive') {
-        this.mediaRecorder.onstop = () => {
-          finalize();
-        };
-
-        try {
-          if (this.mediaRecorder.state === 'recording') {
-            this.mediaRecorder.requestData();
-          }
-          this.mediaRecorder.stop();
-        } catch (e) {
-          console.warn('Error stopping mediaRecorder:', e);
-          finalize();
-        }
-      } else {
-        finalize();
       }
+
+      this.callbacks.onStateChange('stopped');
+      return {
+        blob: fullBlob,
+        screenBlob,
+        camBlob,
+        duration: durationSeconds,
+        mimeType: actualMimeType,
+        bookmarks,
+        metadata,
+      };
+    })().finally(() => {
+      this.stopPromise = null;
     });
+
+    return this.stopPromise;
   }
 
   public addBookmark(label?: string): VideoBookmark {

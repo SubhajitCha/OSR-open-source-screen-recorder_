@@ -1536,6 +1536,8 @@ export default function App() {
       } catch (_) {}
     } catch (err) {
       console.error('Error stopping recording:', err);
+      const msg = err instanceof Error ? err.message : 'Failed to finalize recording.';
+      showToast(msg, 'error');
       if (recorderEngineRef.current) {
         recorderEngineRef.current.cleanupStreams();
         recorderEngineRef.current = null;

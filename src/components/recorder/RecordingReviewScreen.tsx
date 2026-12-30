@@ -79,6 +79,11 @@ export const RecordingReviewScreen: React.FC<RecordingReviewScreenProps> = ({
   const [isConvertingMp4, setIsConvertingMp4] = useState<boolean>(false);
   const [conversionProgress, setConversionProgress] = useState<number>(0);
   const [conversionStatus, setConversionStatus] = useState<string>('');
+  const [conversionError, setConversionError] = useState<string | null>(null);
+  const mp4AbortRef = useRef<AbortController | null>(null);
+
+  const actualMime = (videoBlob.type || mimeType || '').toLowerCase();
+  const isNativeMp4 = actualMime.includes('mp4');
   const [isDownloadMenuOpen, setIsDownloadMenuOpen] = useState<boolean>(false);
   const [isYouTubeModalOpen, setIsYouTubeModalOpen] = useState<boolean>(false);
 
@@ -310,6 +315,11 @@ export const RecordingReviewScreen: React.FC<RecordingReviewScreenProps> = ({
   };
 
   const handleDownloadWebm = () => {
+    if (isNativeMp4) {
+      // Never mislabel a native MP4 blob as .webm
+      handleDownloadMp4();
+      return;
+    }
     const filename = `${title.trim() || 'ScreenRecording'}.webm`;
     downloadBlob(videoBlob, filename);
     setIsDownloaded(true);
@@ -319,6 +329,18 @@ export const RecordingReviewScreen: React.FC<RecordingReviewScreenProps> = ({
   };
 
   const handleDownloadMp4 = async () => {
+    setConversionError(null);
+
+    if (isNativeMp4) {
+      const filename = `${title.trim() || 'ScreenRecording'}.mp4`;
+      downloadBlob(videoBlob, filename);
+      setIsDownloaded(true);
+      setIsDownloadMenuOpen(false);
+      if (onDownload) onDownload();
+      setTimeout(() => setIsDownloaded(false), 4000);
+      return;
+    }
+
     if (mp4Blob) {
       const filename = `${title.trim() || 'ScreenRecording'}.mp4`;
       downloadBlob(mp4Blob, filename);
@@ -331,6 +353,8 @@ export const RecordingReviewScreen: React.FC<RecordingReviewScreenProps> = ({
 
     if (isConvertingMp4) return;
 
+    const controller = new AbortController();
+    mp4AbortRef.current = controller;
     setIsConvertingMp4(true);
     setConversionProgress(5);
     setConversionStatus(ui.initializingMp4);
@@ -339,6 +363,7 @@ export const RecordingReviewScreen: React.FC<RecordingReviewScreenProps> = ({
       const converted = await convertWebmToMp4(videoBlob, {
         duration: duration > 0 ? duration : undefined,
         fps: 30,
+        signal: controller.signal,
         onProgress: (p) => {
           setConversionProgress(Math.round(p.progress * 100));
           if (p.message) setConversionStatus(p.message);
@@ -352,13 +377,11 @@ export const RecordingReviewScreen: React.FC<RecordingReviewScreenProps> = ({
       if (onDownload) onDownload();
       setTimeout(() => setIsDownloaded(false), 4000);
     } catch (err) {
-      console.warn('MP4 conversion error, falling back to WebM download:', err);
-      const filename = `${title.trim() || 'ScreenRecording'}.webm`;
-      downloadBlob(videoBlob, filename);
-      setIsDownloaded(true);
-      setIsDownloadMenuOpen(false);
-      if (onDownload) onDownload();
-      setTimeout(() => setIsDownloaded(false), 4000);
+      if ((err as Error)?.name === 'AbortError') {
+        return;
+      }
+      console.warn('MP4 conversion error:', err);
+      setConversionError('MP4 conversion failed in this browser. You can download WebM directly below.');
     } finally {
       setIsConvertingMp4(false);
       setConversionStatus('');
@@ -857,35 +880,56 @@ export const RecordingReviewScreen: React.FC<RecordingReviewScreenProps> = ({
                         </div>
 
                         {isConvertingMp4 && (
-                          <div className="mt-1.5 w-full pt-1.5 border-t border-slate-200/60 dark:border-white/10">
-                            <div className="flex items-center justify-between text-[10px] font-bold text-amber-600 dark:text-amber-400 mb-1">
+                          <div className="mt-1.5 w-full pt-1.5 border-t border-slate-200/60 dark:border-white/10 space-y-1.5">
+                            <div className="flex items-center justify-between text-[10px] font-bold text-slate-600 dark:text-zinc-300">
                               <span className="truncate mr-1">{conversionStatus || `${ui.convertingMp4}...`}</span>
                               <span>{conversionProgress}%</span>
                             </div>
                             <div className="w-full h-1 bg-slate-200 dark:bg-zinc-700 rounded-full overflow-hidden">
                               <div
-                                className="h-full bg-gradient-to-r from-amber-500 to-[#D90000] transition-all duration-150 rounded-full"
+                                className="h-full bg-[#B91C1C] dark:bg-rose-500 transition-all duration-150 rounded-full"
                                 style={{ width: `${conversionProgress}%` }}
                               />
                             </div>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                mp4AbortRef.current?.abort();
+                                mp4AbortRef.current = null;
+                                setIsConvertingMp4(false);
+                                setConversionStatus('');
+                              }}
+                              className="w-full py-1 rounded-lg text-[10px] font-semibold bg-white dark:bg-[#1E232E] border border-slate-200 dark:border-white/15 text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-[#2B3242] transition-colors cursor-pointer"
+                            >
+                              Cancel
+                            </button>
                           </div>
                         )}
                       </button>
 
-                      {/* Option 2: WebM */}
-                      <button
-                        type="button"
-                        onClick={handleDownloadWebm}
-                        disabled={isConvertingMp4}
-                        className="w-full flex items-center justify-between p-2 rounded-xl border border-slate-200/80 dark:border-white/10 hover:border-slate-400 dark:hover:border-white/25 bg-slate-50/70 dark:bg-[#2B3242] hover:bg-slate-100/60 dark:hover:bg-[#343C4F] transition-all cursor-pointer group/opt text-left"
-                      >
-                        <span className="font-bold text-xs text-slate-900 dark:text-white">
-                          WebM
-                        </span>
-                        <span className="px-1.5 py-0.5 text-[9px] font-bold rounded-md bg-slate-200 dark:bg-[#1E232E] text-slate-700 dark:text-zinc-300">
-                          {ui.original}
-                        </span>
-                      </button>
+                      {/* Option 2: WebM (only shown when the recorded source is WebM) */}
+                      {!isNativeMp4 && (
+                        <button
+                          type="button"
+                          onClick={handleDownloadWebm}
+                          disabled={isConvertingMp4}
+                          className="w-full flex items-center justify-between p-2 rounded-xl border border-slate-200/80 dark:border-white/10 hover:border-slate-400 dark:hover:border-white/25 bg-slate-50/70 dark:bg-[#2B3242] hover:bg-slate-100/60 dark:hover:bg-[#343C4F] transition-all cursor-pointer group/opt text-left"
+                        >
+                          <span className="font-bold text-xs text-slate-900 dark:text-white">
+                            WebM
+                          </span>
+                          <span className="px-1.5 py-0.5 text-[9px] font-bold rounded-md bg-slate-200 dark:bg-[#1E232E] text-slate-700 dark:text-zinc-300">
+                            {ui.original}
+                          </span>
+                        </button>
+                      )}
+
+                      {conversionError && (
+                        <p className="text-[10px] text-rose-600 dark:text-rose-400 px-1 pt-0.5 leading-snug">
+                          {conversionError}
+                        </p>
+                      )}
                     </div>
                   </div>
                 </>

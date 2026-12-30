@@ -13,6 +13,7 @@ export interface Mp4ConversionOptions {
   bitrateMode?: 'variable' | 'constant';
   audioBitrateKbps?: number;
   onProgress?: (progress: Mp4ConversionProgress) => void;
+  signal?: AbortSignal;
 }
 
 /**
@@ -338,6 +339,9 @@ export async function convertWebmToMp4(
       const keyFrameInterval = Math.max(fps * 2, 30); // Keyframe every 2 seconds
 
       for (let frameIndex = 0; frameIndex < totalFrames; frameIndex++) {
+        if (options.signal?.aborted) {
+          throw new DOMException('Conversion cancelled', 'AbortError');
+        }
         if (hasEncoderError) {
           throw new Error(`Video encoding aborted: ${encoderErrorMessage}`);
         }

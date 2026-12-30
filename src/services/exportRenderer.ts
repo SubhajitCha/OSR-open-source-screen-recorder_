@@ -215,7 +215,8 @@ async function renderWithWebCodecsMp4(
   mainBlob: Blob,
   outWidth: number,
   outHeight: number,
-  onProgress: (prog: ExportProgress) => void
+  onProgress: (prog: ExportProgress) => void,
+  signal?: AbortSignal
 ): Promise<Blob | null> {
   if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') {
     return null;
@@ -423,6 +424,9 @@ async function renderWithWebCodecsMp4(
 
   try {
     while (!encoderError) {
+      if (signal?.aborted) {
+        throw new DOMException('Export cancelled', 'AbortError');
+      }
       let currentTime = video.currentTime;
 
       // Skip any cut segments cleanly
@@ -561,7 +565,8 @@ async function renderWithWebCodecsMp4(
 export async function renderProjectToVideo(
   project: Project,
   options: ExportOptions,
-  onProgress: (prog: ExportProgress) => void
+  onProgress: (prog: ExportProgress) => void,
+  signal?: AbortSignal
 ): Promise<Blob> {
   onProgress({
     progress: 0,
@@ -632,13 +637,17 @@ export async function renderProjectToVideo(
           mainBlob,
           outWidth,
           outHeight,
-          onProgress
+          onProgress,
+          signal
         );
         if (webCodecsBlob && webCodecsBlob.size > 0) {
           cleanup();
           return webCodecsBlob;
         }
       } catch (wcErr) {
+        if ((wcErr as Error)?.name === 'AbortError' || signal?.aborted) {
+          throw wcErr;
+        }
         console.warn('WebCodecs single-pass export failed, falling back to MediaRecorder:', wcErr);
       }
     }
@@ -792,6 +801,19 @@ export async function renderProjectToVideo(
 
         const renderFrame = () => {
           if (isCancelled) return;
+          if (signal?.aborted) {
+            isCancelled = true;
+            video.pause();
+            camVideo?.pause();
+            try {
+              recorder.onstop = null;
+              recorder.stop();
+            } catch {}
+            audioCtx.close().catch(() => {});
+            cleanup();
+            reject(new DOMException('Export cancelled', 'AbortError'));
+            return;
+          }
           let currentTime = video.currentTime;
 
           const activeSpeed = speedSegments.find((s) => currentTime >= s.start && currentTime < s.end);

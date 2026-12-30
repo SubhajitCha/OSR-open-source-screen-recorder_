@@ -52,6 +52,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const [isSaved, setIsSaved] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isYouTubeModalOpen, setIsYouTubeModalOpen] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
 
   const triggerBlobDownload = (blob: Blob, ext: 'mp4' | 'webm') => {
@@ -66,6 +67,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   };
 
   const handleStartExport = async () => {
+    setExportError(null);
     if (analysis.mode === 'direct') {
       const ext = (project.source.videoBlob.type || '').toLowerCase().includes('mp4') ? 'mp4' : 'webm';
       triggerBlobDownload(project.source.videoBlob, ext);
@@ -111,6 +113,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
     } catch (err) {
       if ((err as Error)?.name !== 'AbortError') {
         console.error('Export failed:', err);
+        setExportError(err instanceof Error ? err.message : 'Export rendering failed.');
       }
       setIsExporting(false);
       setProgress(null);
@@ -305,6 +308,11 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                       <li key={r}>{r}</li>
                     ))}
                   </ul>
+                </div>
+              )}
+              {exportError && (
+                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-700 dark:text-rose-300">
+                  {exportError}
                 </div>
               )}
             </div>

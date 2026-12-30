@@ -77,6 +77,19 @@ async function ensureWorkerFont() {
   }
 }
 
+export interface ExportMetrics {
+  route: 'worker-stream-copy' | 'worker-gpu-rerender';
+  codec: string;
+  demuxMs: number;
+  audioMs: number;
+  videoMs: number;
+  muxMs: number;
+  totalMs: number;
+  videoFrames: number;
+  audioSamples: number;
+  audioMode: 'passthrough' | 'retimed-aac' | 'none';
+}
+
 function getTrackCodecDescription(trak: unknown): Uint8Array | undefined {
   const t = trak as { mdia?: { minf?: { stbl?: { stsd?: { entries?: Array<Record<string, unknown>> } } } } } | undefined;
   if (!t?.mdia?.minf?.stbl?.stsd?.entries?.length) return undefined;
@@ -88,6 +101,22 @@ function getTrackCodecDescription(trak: unknown): Uint8Array | undefined {
       const stream = new DataStream(undefined, 0);
       box.write(stream);
       return new Uint8Array(stream.buffer, 8);
+    }
+  }
+  return undefined;
+}
+
+function getAudioSpecificConfig(trak: unknown): Uint8Array | undefined {
+  const t = trak as { mdia?: { minf?: { stbl?: { stsd?: { entries?: Array<Record<string, unknown>> } } } } } | undefined;
+  if (!t?.mdia?.minf?.stbl?.stsd?.entries?.length) return undefined;
+  for (const entry of t.mdia.minf.stbl.stsd.entries) {
+    const esds = entry.esds as { esd?: { descs?: Array<{ tag?: number; data?: Uint8Array; descs?: Array<{ tag?: number; data?: Uint8Array }> }> } } | undefined;
+    const topDescs = esds?.esd?.descs || [];
+    for (const d of topDescs) {
+      if (d.tag === 5 && d.data) return d.data;
+      for (const sub of d.descs || []) {
+        if (sub.tag === 5 && sub.data) return sub.data;
+      }
     }
   }
   return undefined;
@@ -233,7 +262,10 @@ function renderCaptionsOffscreen(
   ctx.restore();
 }
 
-async function demuxSourceMp4(sourceBlob: Blob): Promise<{
+async function demuxSourceMp4(
+  sourceBlob: Blob,
+  segments: EdlSegment[]
+): Promise<{
   info: Movie;
   videoSamples: Sample[];
   audioSamples: Sample[];
@@ -247,6 +279,8 @@ async function demuxSourceMp4(sourceBlob: Blob): Promise<{
     let infoRef: Movie | null = null;
     let videoTrackId: number | null = null;
     let audioTrackId: number | null = null;
+    let vScale = 30000;
+    let aScale = 48000;
 
     mp4box.onError = (_mod: string, msg: string) => {
       reject(new Error(`MP4 demux error: ${msg}`));
@@ -258,25 +292,48 @@ async function demuxSourceMp4(sourceBlob: Blob): Promise<{
       const aTrack = info.audioTracks[0];
       if (vTrack) {
         videoTrackId = vTrack.id;
-        mp4box.setExtractionOptions(vTrack.id, null, { nbSamples: 1000 });
+        vScale = vTrack.timescale || 30000;
+        mp4box.setExtractionOptions(vTrack.id, null, { nbSamples: 500 });
       }
       if (aTrack) {
         audioTrackId = aTrack.id;
-        mp4box.setExtractionOptions(aTrack.id, null, { nbSamples: 1000 });
+        aScale = aTrack.timescale || 48000;
+        mp4box.setExtractionOptions(aTrack.id, null, { nbSamples: 500 });
       }
       mp4box.start();
     };
 
+    const isNearKeptSegment = (sec: number, padBefore: number) =>
+      segments.some((seg) => sec >= seg.start - padBefore && sec <= seg.end + 0.25);
+
     mp4box.onSamples = (id: number, _user: unknown, samples: Sample[]) => {
+      if (samples.length === 0) return;
       if (id === videoTrackId) {
-        for (const s of samples) videoSamples.push(s);
+        for (const s of samples) {
+          if (isNearKeptSegment(s.cts / vScale, 3.0)) {
+            videoSamples.push(s);
+          }
+        }
       } else if (id === audioTrackId) {
-        for (const s of samples) audioSamples.push(s);
+        for (const s of samples) {
+          if (isNearKeptSegment(s.cts / aScale, 0.5)) {
+            audioSamples.push(s);
+          }
+        }
+      }
+      const lastNum = samples[samples.length - 1]?.number;
+      if (typeof lastNum === 'number') {
+        try {
+          (mp4box as unknown as { releaseUsedSamples?: (tid: number, num: number) => void }).releaseUsedSamples?.(
+            id,
+            lastNum
+          );
+        } catch {}
       }
     };
 
     try {
-      const chunkSize = 4 * 1024 * 1024;
+      const chunkSize = 2 * 1024 * 1024;
       for (let offset = 0; offset < sourceBlob.size; offset += chunkSize) {
         if (cancelled) throw new Error('Export cancelled');
         const slice = sourceBlob.slice(offset, Math.min(sourceBlob.size, offset + chunkSize));
@@ -292,7 +349,7 @@ async function demuxSourceMp4(sourceBlob: Blob): Promise<{
       }
 
       const vDesc = videoTrackId !== null ? getTrackCodecDescription(mp4box.getTrackById(videoTrackId)) : undefined;
-      const aDesc = audioTrackId !== null ? getTrackCodecDescription(mp4box.getTrackById(audioTrackId)) : undefined;
+      const aDesc = audioTrackId !== null ? getAudioSpecificConfig(mp4box.getTrackById(audioTrackId)) : undefined;
 
       resolve({
         info: infoRef,
@@ -309,9 +366,16 @@ async function demuxSourceMp4(sourceBlob: Blob): Promise<{
 
 async function runExport(sourceBlob: Blob, edl: ExportEdl) {
   cancelled = false;
+  const tStart = performance.now();
   await ensureWorkerFont();
 
-  const { info, videoSamples, audioSamples, videoDescription } = await demuxSourceMp4(sourceBlob);
+  self.postMessage({ type: 'PROGRESS', percent: 2, stage: 'demuxing' });
+  const tDemux0 = performance.now();
+  const { info, videoSamples, audioSamples, videoDescription, audioDescription } = await demuxSourceMp4(
+    sourceBlob,
+    edl.segments
+  );
+  const demuxMs = Math.round(performance.now() - tDemux0);
   if (cancelled) return;
 
   const vTrack = info.videoTracks[0];
@@ -321,6 +385,7 @@ async function runExport(sourceBlob: Blob, edl: ExportEdl) {
   const outW = edl.appearance.outWidth;
   const outH = edl.appearance.outHeight;
 
+  const hasSpeedEdits = edl.segments.some((s) => Math.abs(s.speed - 1) > 0.01);
   const hasVisualEdits =
     (edl.appearance.captionsEnabled && edl.captions.length > 0) ||
     edl.zooms.length > 0 ||
@@ -330,9 +395,45 @@ async function runExport(sourceBlob: Blob, edl: ExportEdl) {
     edl.appearance.borderRadius > 0 ||
     outW !== srcW ||
     outH !== srcH ||
-    edl.segments.some((s) => Math.abs(s.speed - 1) > 0.01);
+    hasSpeedEdits;
 
-  const canStreamCopyAudio = Boolean(aTrack) && edl.segments.every((s) => Math.abs(s.speed - 1) <= 0.01);
+  const hasAudio = Boolean(aTrack) && audioSamples.length > 0;
+  const canStreamCopyAudio = hasAudio && !hasSpeedEdits;
+  const vTimescale = vTrack.timescale || 30000;
+
+  // Compute keyframe-aligned segments up front for Mode A so BOTH audio and video share exact boundaries
+  let effectiveSegments = edl.segments;
+  if (!hasVisualEdits) {
+    const snapped: EdlSegment[] = [];
+    let runningOutUs = 0;
+    for (const seg of edl.segments) {
+      let keyStart = seg.start;
+      for (let k = videoSamples.length - 1; k >= 0; k--) {
+        const s = videoSamples[k];
+        if (!s.is_sync) continue;
+        const t = s.cts / vTimescale;
+        if (t <= seg.start + 0.02) {
+          keyStart = t;
+          break;
+        }
+      }
+      snapped.push({ start: keyStart, end: seg.end, speed: seg.speed, outStartUs: runningOutUs });
+      runningOutUs += Math.round(((seg.end - keyStart) / seg.speed) * 1_000_000);
+    }
+    effectiveSegments = snapped;
+  }
+
+  // Verify speed-edited audio support explicitly instead of silently omitting audio
+  let audioMode: ExportMetrics['audioMode'] = 'none';
+  if (hasAudio) {
+    if (canStreamCopyAudio) {
+      audioMode = 'passthrough';
+    } else if (typeof AudioDecoder !== 'undefined' && typeof AudioEncoder !== 'undefined') {
+      audioMode = 'retimed-aac';
+    } else {
+      throw new Error('Speed-edited audio requires WebCodecs AudioDecoder/AudioEncoder support in this browser.');
+    }
+  }
 
   // Setup OPFS writable stream target (falls back to ArrayBufferTarget if OPFS unavailable)
   let opfsFileName: string | null = null;
@@ -354,6 +455,9 @@ async function runExport(sourceBlob: Blob, edl: ExportEdl) {
     ? new FileSystemWritableFileStreamTarget(opfsWritable)
     : arrayTarget!;
 
+  const aSampleRate = aTrack?.audio?.sample_rate || 48000;
+  const aChannels = Math.min(2, aTrack?.audio?.channel_count || 2);
+
   const muxer = new Muxer({
     target,
     video: {
@@ -361,12 +465,12 @@ async function runExport(sourceBlob: Blob, edl: ExportEdl) {
       width: outW,
       height: outH,
     },
-    ...(canStreamCopyAudio && aTrack
+    ...(audioMode !== 'none'
       ? {
           audio: {
             codec: 'aac',
-            numberOfChannels: Math.min(2, aTrack.audio.channel_count || 2),
-            sampleRate: aTrack.audio.sample_rate || 48000,
+            numberOfChannels: aChannels,
+            sampleRate: aSampleRate,
           },
         }
       : {}),
@@ -374,16 +478,22 @@ async function runExport(sourceBlob: Blob, edl: ExportEdl) {
     fastStart: opfsWritable ? false : 'in-memory',
   });
 
-  // 1. Audio Passthrough (zero decode/re-encode for cuts & trims)
-  if (canStreamCopyAudio && aTrack && audioSamples.length > 0) {
+  // 1. Audio Processing (Passthrough aligned to effectiveSegments, or explicit time-scaled re-encode for speed edits)
+  const tAudio0 = performance.now();
+  let audioSampleCount = 0;
+
+  if (audioMode === 'passthrough' && aTrack) {
     const aTimescale = aTrack.timescale || 48000;
     let lastAudioUs = -1;
     for (const sample of audioSamples) {
       if (cancelled) break;
       if (!sample.data) continue;
       const srcSec = sample.cts / aTimescale;
-      const mappedUs = mapSourceTimeToOutputUs(srcSec, edl.segments);
-      if (mappedUs === null) continue;
+      const mappedUs = mapSourceTimeToOutputUs(srcSec, effectiveSegments);
+      if (mappedUs === null) {
+        sample.data = undefined;
+        continue;
+      }
 
       const tsUs = Math.max(lastAudioUs + 1, mappedUs);
       lastAudioUs = tsUs;
@@ -395,35 +505,117 @@ async function runExport(sourceBlob: Blob, edl: ExportEdl) {
         data: sample.data,
       });
       muxer.addAudioChunk(chunk);
+      sample.data = undefined;
+      audioSampleCount++;
     }
+  } else if (audioMode === 'retimed-aac' && aTrack) {
+    // Explicit speed-edited audio: decode -> linear time-scale resample (pitch-shifted) -> AAC encode
+    const aTimescale = aTrack.timescale || 48000;
+    let audioErr: Error | null = null;
+    const audioEncoder = new AudioEncoder({
+      output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
+      error: (e) => {
+        audioErr = e instanceof Error ? e : new Error(String(e));
+      },
+    });
+    audioEncoder.configure({
+      codec: 'mp4a.40.2',
+      sampleRate: aSampleRate,
+      numberOfChannels: aChannels,
+      bitrate: 128_000,
+    });
+
+    let lastOutAudioUs = -1;
+    const audioDecoder = new AudioDecoder({
+      output: (ad: AudioData) => {
+        try {
+          if (cancelled || audioErr) return;
+          const srcSec = ad.timestamp / 1_000_000;
+          const seg = effectiveSegments.find((s) => srcSec >= s.start - 0.02 && srcSec <= s.end + 0.02);
+          if (!seg) return;
+
+          const outTsUs = Math.max(
+            lastOutAudioUs + 1,
+            seg.outStartUs + Math.round(((Math.max(seg.start, srcSec) - seg.start) / seg.speed) * 1_000_000)
+          );
+          const inFrames = ad.numberOfFrames;
+          const outFrames = Math.max(1, Math.round(inFrames / seg.speed));
+          const chCount = Math.min(aChannels, ad.numberOfChannels);
+          const planar = new Float32Array(chCount * outFrames);
+
+          for (let ch = 0; ch < chCount; ch++) {
+            const srcBuf = new Float32Array(inFrames);
+            ad.copyTo(srcBuf, { planeIndex: ch, format: 'f32-planar' });
+            const destOffset = ch * outFrames;
+            for (let k = 0; k < outFrames; k++) {
+              const idx = Math.min(inFrames - 1, Math.floor(k * seg.speed));
+              planar[destOffset + k] = srcBuf[idx];
+            }
+          }
+
+          const outData = new AudioData({
+            format: 'f32-planar',
+            sampleRate: ad.sampleRate,
+            numberOfFrames: outFrames,
+            numberOfChannels: chCount,
+            timestamp: outTsUs,
+            data: planar,
+          });
+          lastOutAudioUs = outTsUs + Math.round((outFrames / ad.sampleRate) * 1_000_000);
+          audioEncoder.encode(outData);
+          outData.close();
+          audioSampleCount++;
+        } finally {
+          ad.close();
+        }
+      },
+      error: (e) => {
+        audioErr = e instanceof Error ? e : new Error(String(e));
+      },
+    });
+
+    audioDecoder.configure({
+      codec: aTrack.codec,
+      sampleRate: aSampleRate,
+      numberOfChannels: aChannels,
+      ...(audioDescription ? { description: audioDescription } : {}),
+    });
+
+    for (const sample of audioSamples) {
+      if (cancelled || audioErr) break;
+      if (!sample.data) continue;
+      const srcSec = sample.cts / aTimescale;
+      if (mapSourceTimeToOutputUs(srcSec, effectiveSegments) === null) {
+        sample.data = undefined;
+        continue;
+      }
+      while (audioDecoder.decodeQueueSize > 12 && !cancelled && !audioErr) {
+        await new Promise<void>((r) => setTimeout(r, 4));
+      }
+      audioDecoder.decode(
+        new EncodedAudioChunk({
+          type: sample.is_sync ? 'key' : 'delta',
+          timestamp: Math.round(srcSec * 1_000_000),
+          duration: Math.max(1, Math.round((sample.duration / aTimescale) * 1_000_000)),
+          data: sample.data,
+        })
+      );
+      sample.data = undefined;
+    }
+
+    await audioDecoder.flush();
+    await audioEncoder.flush();
+    audioDecoder.close();
+    audioEncoder.close();
+    if (audioErr) throw audioErr;
   }
+  const audioMs = Math.round(performance.now() - tAudio0);
 
   // 2. Mode A — Lossless Stream Copy (when NO visual edits, zooms, captions, or speed changes exist)
-  const vTimescale = vTrack.timescale || 30000;
-  if (!hasVisualEdits) {
-    // Snap each segment start to the nearest preceding keyframe (is_sync) so stream-copied MP4 decodes cleanly
-    const snappedSegments: EdlSegment[] = [];
-    let runningOutUs = 0;
-    for (const seg of edl.segments) {
-      let keyStart = seg.start;
-      for (let k = videoSamples.length - 1; k >= 0; k--) {
-        const s = videoSamples[k];
-        if (!s.is_sync) continue;
-        const t = s.cts / vTimescale;
-        if (t <= seg.start + 0.02) {
-          keyStart = t;
-          break;
-        }
-      }
-      snappedSegments.push({
-        start: keyStart,
-        end: seg.end,
-        speed: seg.speed,
-        outStartUs: runningOutUs,
-      });
-      runningOutUs += Math.round(((seg.end - keyStart) / seg.speed) * 1_000_000);
-    }
+  const tVideo0 = performance.now();
+  let videoFrameCount = 0;
 
+  if (!hasVisualEdits) {
     let lastVideoUs = -1;
     const total = Math.max(1, videoSamples.length);
     for (let i = 0; i < videoSamples.length; i++) {
@@ -431,8 +623,11 @@ async function runExport(sourceBlob: Blob, edl: ExportEdl) {
       const sample = videoSamples[i];
       if (!sample.data) continue;
       const srcSec = sample.cts / vTimescale;
-      const mappedUs = mapSourceTimeToOutputUs(srcSec, snappedSegments);
-      if (mappedUs === null) continue;
+      const mappedUs = mapSourceTimeToOutputUs(srcSec, effectiveSegments);
+      if (mappedUs === null) {
+        sample.data = undefined;
+        continue;
+      }
 
       const tsUs = Math.max(lastVideoUs + 1, mappedUs);
       lastVideoUs = tsUs;
@@ -444,9 +639,15 @@ async function runExport(sourceBlob: Blob, edl: ExportEdl) {
         data: sample.data,
       });
       muxer.addVideoChunk(chunk);
+      sample.data = undefined;
+      videoFrameCount++;
 
       if (i % 60 === 0 || i === total - 1) {
-        self.postMessage({ type: 'PROGRESS', percent: Math.min(98, Math.round(((i + 1) / total) * 95) + 3) });
+        self.postMessage({
+          type: 'PROGRESS',
+          percent: Math.min(96, Math.round(((i + 1) / total) * 90) + 5),
+          stage: 'stream-copy',
+        });
       }
     }
   } else {
@@ -613,6 +814,7 @@ async function runExport(sourceBlob: Blob, edl: ExportEdl) {
         data: sample.data,
       });
       videoDecoder.decode(chunk);
+      sample.data = undefined;
     }
 
     if (!cancelled) {
@@ -622,7 +824,10 @@ async function runExport(sourceBlob: Blob, edl: ExportEdl) {
     videoDecoder.close();
     videoEncoder.close();
     if (encoderErr) throw encoderErr;
+    videoFrameCount = processedCount;
   }
+
+  const videoMs = Math.round(performance.now() - tVideo0);
 
   if (cancelled) {
     if (opfsWritable) await opfsWritable.close().catch(() => {});
@@ -635,14 +840,32 @@ async function runExport(sourceBlob: Blob, edl: ExportEdl) {
     return;
   }
 
+  const tMux0 = performance.now();
   muxer.finalize();
   if (opfsWritable) {
     await opfsWritable.close();
-    self.postMessage({ type: 'DONE', opfsFileName });
+  }
+  const muxMs = Math.round(performance.now() - tMux0);
+
+  const metrics: ExportMetrics = {
+    route: hasVisualEdits ? 'worker-gpu-rerender' : 'worker-stream-copy',
+    codec: hasVisualEdits ? edl.appearance.codec : vTrack.codec,
+    demuxMs,
+    audioMs,
+    videoMs,
+    muxMs,
+    totalMs: Math.round(performance.now() - tStart),
+    videoFrames: videoFrameCount,
+    audioSamples: audioSampleCount,
+    audioMode,
+  };
+
+  if (opfsWritable) {
+    self.postMessage({ type: 'DONE', opfsFileName, metrics });
   } else if (arrayTarget) {
     const buf = arrayTarget.buffer;
     (self as unknown as { postMessage: (msg: unknown, transfer: Transferable[]) => void }).postMessage(
-      { type: 'DONE', buffer: buf },
+      { type: 'DONE', buffer: buf, metrics },
       [buf]
     );
   }

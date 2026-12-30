@@ -9,7 +9,7 @@ import {
 } from './editorEngine';
 import { fixWebmDuration } from './webmDurationFixer';
 import { drawCompositionScene } from './layoutRenderer';
-import { ensureMp4Blob } from './mp4Converter';
+import { convertWebmToMp4 } from './mp4Converter';
 import { runOfflineWorkerMp4Export } from './exportWorkerController';
 
 export interface ExportAnalysis {
@@ -927,14 +927,13 @@ export async function renderProjectToVideo(
                 totalSeconds: Math.round(totalDurationSec),
                 stage: 'finalizing',
               });
-              try {
-                finalBlob = await ensureMp4Blob(finalBlob, {
-                  fps: options.fps,
-                  bitrateMbps: options.bitrateMbps,
-                  bitrateMode: 'variable',
-                });
-              } catch (convErr) {
-                console.warn('MP4 conversion error in exportRenderer:', convErr);
+              finalBlob = await convertWebmToMp4(finalBlob, {
+                fps: options.fps,
+                bitrateMbps: options.bitrateMbps,
+                bitrateMode: 'variable',
+              });
+              if (!finalBlob.type.includes('mp4')) {
+                throw new Error('MP4 export could not be produced in this browser. Try WebM format instead.');
               }
             }
 

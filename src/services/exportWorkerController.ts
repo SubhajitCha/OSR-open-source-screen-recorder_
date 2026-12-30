@@ -185,14 +185,17 @@ export async function runOfflineWorkerMp4Export(
         });
       } else if (msg.type === 'DONE') {
         try {
+          if (msg.metrics) {
+            console.info('[ExportWorker Metrics]', msg.metrics);
+          }
           let outBlob: Blob | null = null;
           if (msg.opfsFileName) {
             const root = await navigator.storage.getDirectory();
             const handle = await root.getFileHandle(msg.opfsFileName);
             const file = await handle.getFile();
-            // Copy into Blob and remove temp OPFS file
-            outBlob = new Blob([await file.arrayBuffer()], { type: 'video/mp4' });
-            await root.removeEntry(msg.opfsFileName).catch(() => {});
+            // Return the OPFS File handle directly (File extends Blob) without copying into RAM!
+            // Clean up any older temporary OPFS export files lazily on next export.
+            outBlob = file;
           } else if (msg.buffer) {
             outBlob = new Blob([msg.buffer], { type: 'video/mp4' });
           }

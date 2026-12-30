@@ -54,18 +54,22 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const [isYouTubeModalOpen, setIsYouTubeModalOpen] = useState(false);
   const abortControllerRef = useRef<AbortController | null>(null);
 
+  const triggerBlobDownload = (blob: Blob, ext: 'mp4' | 'webm') => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${project.title || 'ScreenStudio_Export'}.${ext}`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   const handleStartExport = async () => {
     if (analysis.mode === 'direct') {
       const ext = (project.source.videoBlob.type || '').toLowerCase().includes('mp4') ? 'mp4' : 'webm';
-      const url = URL.createObjectURL(project.source.videoBlob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${project.title || 'ScreenStudio_Recording'}.${ext}`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setExportedBlob(project.source.videoBlob);
+      triggerBlobDownload(project.source.videoBlob, ext);
+      onClose();
       return;
     }
 
@@ -89,7 +93,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         controller.signal
       );
 
-      setExportedBlob(rendered);
+      const ext = (rendered.type || '').toLowerCase().includes('webm') && options.format === 'webm' ? 'webm' : 'mp4';
+      triggerBlobDownload(rendered, ext);
       setIsExporting(false);
 
       // Celebration confetti
@@ -101,6 +106,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({
           colors: ['#B91C1C', '#5B8F0F', '#FFEA93', '#000000'],
         });
       } catch {}
+
+      onClose();
     } catch (err) {
       if ((err as Error)?.name !== 'AbortError') {
         console.error('Export failed:', err);

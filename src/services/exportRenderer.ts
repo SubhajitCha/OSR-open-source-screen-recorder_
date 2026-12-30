@@ -63,24 +63,31 @@ export function analyzeExportRequirements(
     if (app.aspectRatio !== base.aspectRatio) {
       reasons.push(`Aspect ratio changed to ${app.aspectRatio}`);
     }
-    if (app.background !== base.background || app.padding !== base.padding || app.borderRadius !== base.borderRadius) {
+    if (
+      app.background !== base.background ||
+      (app.padding ?? 0) !== (base.padding ?? 0) ||
+      (app.borderRadius ?? 0) !== (base.borderRadius ?? 0)
+    ) {
       reasons.push('Canvas background, padding, or corner radius');
     }
     if (
       app.layout !== base.layout ||
       app.cameraPosition !== base.cameraPosition ||
-      app.cameraSize !== base.cameraSize ||
+      (app.cameraSize ?? 24) !== (base.cameraSize ?? 24) ||
       app.cameraShape !== base.cameraShape ||
-      app.cameraHidden !== base.cameraHidden ||
-      app.cameraMirror !== base.cameraMirror ||
-      app.cameraBorderWidth !== base.cameraBorderWidth ||
-      app.cameraBorderColor !== base.cameraBorderColor ||
+      Boolean(app.cameraHidden) !== Boolean(base.cameraHidden) ||
+      Boolean(app.cameraMirror) !== Boolean(base.cameraMirror) ||
+      (app.cameraBorderWidth ?? 0) !== (base.cameraBorderWidth ?? 0) ||
+      ((app.cameraBorderWidth ?? 0) > 0 && app.cameraBorderColor !== base.cameraBorderColor) ||
       app.cameraCustomX !== base.cameraCustomX ||
       app.cameraCustomY !== base.cameraCustomY
     ) {
       reasons.push('Camera layout or styling');
     }
-    if (app.screenBorderWidth !== base.screenBorderWidth || app.screenBorderColor !== base.screenBorderColor) {
+    if (
+      (app.screenBorderWidth ?? 0) !== (base.screenBorderWidth ?? 0) ||
+      ((app.screenBorderWidth ?? 0) > 0 && app.screenBorderColor !== base.screenBorderColor)
+    ) {
       reasons.push('Screen border styling');
     }
   }

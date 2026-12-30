@@ -1,6 +1,7 @@
 import { createFile, DataStream, type Movie, type Sample } from 'mp4box';
 import { Muxer, ArrayBufferTarget, FileSystemWritableFileStreamTarget } from 'mp4-muxer';
 import type { CaptionSegment, CaptionStyleType, CaptionPositionType, CropRect } from '../types';
+import { clampFrameDurationUs } from '../services/exportTiming';
 
 type MP4BoxArrayBuffer = ArrayBuffer & { fileStart: number };
 
@@ -695,6 +696,10 @@ async function runExport(sourceBlob: Blob, edl: ExportEdl) {
             return;
           }
 
+          const seg = edl.segments.find((s) => srcSec >= s.start - 0.002 && srcSec <= s.end + 0.002);
+          const segSpeed = seg ? seg.speed : 1.0;
+          const rawFrameDurUs = frame.duration && frame.duration > 0 ? frame.duration : Math.round(1_000_000 / Math.max(15, edl.appearance.fps));
+          const safeDurUs = clampFrameDurationUs(Math.round(rawFrameDurUs / segSpeed), 500_000, 33_333);
           const outTsUs = Math.max(lastOutUs + 1000, mappedUs);
           lastOutUs = outTsUs;
 
@@ -770,7 +775,7 @@ async function runExport(sourceBlob: Blob, edl: ExportEdl) {
           // Render styled captions on top
           renderCaptionsOffscreen(ctx, outW, outH, edl.captions, srcSec, edl);
 
-          const outFrame = new VideoFrame(canvas, { timestamp: outTsUs });
+          const outFrame = new VideoFrame(canvas, { timestamp: outTsUs, duration: safeDurUs });
           try {
             videoEncoder.encode(outFrame, { keyFrame: processedCount % keyFrameEvery === 0 });
           } finally {

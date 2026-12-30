@@ -11,6 +11,7 @@ import { fixWebmDuration } from './webmDurationFixer';
 import { drawCompositionScene } from './layoutRenderer';
 import { convertWebmToMp4 } from './mp4Converter';
 import { runOfflineWorkerMp4Export } from './exportWorkerController';
+import { clampFrameDurationUs, validateExportedMp4Blob } from './exportTiming';
 
 export interface ExportAnalysis {
   mode: 'direct' | 'lossless_trim' | 'rerender';
@@ -547,11 +548,39 @@ async function renderWithWebCodecsMp4(
   ]);
 
   const frameIntervalMs = 1000 / fps;
+  const frameDurationUs = Math.round(1_000_000 / fps);
   const keyFrameEvery = fps * 2;
   let frameIndex = 0;
   let lastTimestampUs = -1;
   let lastProgressAt = performance.now();
   let lastCamWaitAt = 0;
+
+  // Unthrottled Web Worker ticker so background tabs never stall to 1 FPS (1000ms setTimeout)
+  let tickerWorker: Worker | null = null;
+  let tickerUrl: string | null = null;
+  let nextTickResolve: (() => void) | null = null;
+  try {
+    const tickerCode = `self.onmessage = (e) => { if (e.data === 'wait') setTimeout(() => self.postMessage('tick'), ${Math.max(4, Math.round(frameIntervalMs * 0.85))}); };`;
+    tickerUrl = URL.createObjectURL(new Blob([tickerCode], { type: 'application/javascript' }));
+    tickerWorker = new Worker(tickerUrl);
+    tickerWorker.onmessage = () => {
+      const res = nextTickResolve;
+      nextTickResolve = null;
+      res?.();
+    };
+  } catch {
+    tickerWorker = null;
+  }
+
+  const waitNextTick = () =>
+    new Promise<void>((r) => {
+      if (tickerWorker) {
+        nextTickResolve = r;
+        tickerWorker.postMessage('wait');
+      } else {
+        setTimeout(r, Math.max(4, Math.round(frameIntervalMs * 0.85)));
+      }
+    });
 
   try {
     while (!encoderError) {
@@ -634,10 +663,18 @@ async function renderWithWebCodecsMp4(
         });
 
         const rawTsUs = mapSourceTimeToOutputUs(currentTime, intervals);
-        const tsUs = Math.max(lastTimestampUs + 1000, rawTsUs);
+        const tsUs =
+          lastTimestampUs < 0
+            ? Math.max(0, rawTsUs)
+            : Math.min(lastTimestampUs + frameDurationUs * 2, Math.max(lastTimestampUs + 1000, rawTsUs));
+        const durUs = clampFrameDurationUs(
+          lastTimestampUs < 0 ? frameDurationUs : tsUs - lastTimestampUs,
+          frameDurationUs * 2,
+          frameDurationUs
+        );
         lastTimestampUs = tsUs;
 
-        const frame = new VideoFrame(canvas, { timestamp: tsUs });
+        const frame = new VideoFrame(canvas, { timestamp: tsUs, duration: durUs });
         videoEncoder.encode(frame, { keyFrame: frameIndex % keyFrameEvery === 0 });
         frame.close();
         frameIndex++;
@@ -655,7 +692,7 @@ async function renderWithWebCodecsMp4(
         });
       }
 
-      await new Promise<void>((r) => setTimeout(r, Math.max(4, Math.round(frameIntervalMs * 0.85))));
+      await waitNextTick();
     }
 
     if (encoderError) throw encoderError;
@@ -690,6 +727,15 @@ async function renderWithWebCodecsMp4(
       // ignore
     }
     throw err;
+  } finally {
+    if (tickerWorker) {
+      try {
+        tickerWorker.terminate();
+      } catch {}
+    }
+    if (tickerUrl) {
+      URL.revokeObjectURL(tickerUrl);
+    }
   }
 }
 
@@ -756,6 +802,24 @@ export async function renderProjectToVideo(
       project.appearance.aspectRatio
     );
 
+    const trimStart = project.source.trimStart ?? 0;
+    const trimEnd = project.source.trimEnd ?? project.source.duration;
+    const { totalDurationSec: expectedOutSec } = buildActiveTimelineIntervals(
+      trimStart,
+      trimEnd,
+      extractCutSegments(project.timeline),
+      extractSpeedSegments(project.timeline)
+    );
+
+    const validateAndReturnMp4 = async (blob: Blob): Promise<Blob> => {
+      const check = await validateExportedMp4Blob(blob, expectedOutSec);
+      console.info('[Export Validation]', check.stats);
+      if (!check.valid) {
+        throw new Error(`Exported MP4 failed timing validation: ${check.errors.join(' ')}`);
+      }
+      return blob;
+    };
+
     // Fast-path 1: Dedicated Export Web Worker (mp4box demux -> VideoDecoder/OffscreenCanvas -> VideoEncoder -> OPFS)
     // Uses Mode A lossless stream-copy when only trimming/cutting, or Mode B faster-than-realtime GPU re-render
     if (
@@ -774,6 +838,7 @@ export async function renderProjectToVideo(
           signal
         );
         if (workerOut && workerOut.size > 0) {
+          await validateAndReturnMp4(workerOut);
           cleanup();
           return workerOut;
         }
@@ -800,6 +865,7 @@ export async function renderProjectToVideo(
           signal
         );
         if (webCodecsBlob && webCodecsBlob.size > 0) {
+          await validateAndReturnMp4(webCodecsBlob);
           cleanup();
           return webCodecsBlob;
         }

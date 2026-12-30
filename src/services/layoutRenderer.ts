@@ -1187,6 +1187,16 @@ export function drawCompositionScene(options: DrawSceneOptions): void {
         pipMetrics.borderColor
       );
     }
+    drawAnnotationsOnCanvas(ctx, width, height, annotations, currentTime, scaleFactor, selectedAnnotationId);
+    drawCaptionsOnCanvas(
+      ctx,
+      width,
+      height,
+      extractCaptionSegments(project.timeline),
+      currentTime,
+      appearance,
+      scaleFactor
+    );
     return;
   }
 

@@ -81,9 +81,6 @@ export const RecordingReviewScreen: React.FC<RecordingReviewScreenProps> = ({
   const [conversionStatus, setConversionStatus] = useState<string>('');
   const [conversionError, setConversionError] = useState<string | null>(null);
   const mp4AbortRef = useRef<AbortController | null>(null);
-
-  const actualMime = (videoBlob.type || mimeType || '').toLowerCase();
-  const isNativeMp4 = actualMime.includes('mp4');
   const [isDownloadMenuOpen, setIsDownloadMenuOpen] = useState<boolean>(false);
   const [isYouTubeModalOpen, setIsYouTubeModalOpen] = useState<boolean>(false);
 
@@ -116,7 +113,15 @@ export const RecordingReviewScreen: React.FC<RecordingReviewScreenProps> = ({
     userVolumeRef.current = volume;
   }, [volume]);
 
-  const formatLabel = mimeType.includes('mp4') ? 'MP4 (H.264/AAC)' : 'WebM (VP9/Opus)';
+  const actualMime = (videoBlob.type || mimeType || '').toLowerCase();
+  const isNativeMp4 = actualMime.includes('mp4');
+  const formatLabel = isNativeMp4 ? 'MP4 (H.264/AAC)' : 'WebM (VP9/Opus)';
+
+  useEffect(() => {
+    return () => {
+      mp4AbortRef.current?.abort();
+    };
+  }, []);
 
   // Synchronize title bar width with the exact rendered width of the video preview
   useEffect(() => {
@@ -788,7 +793,13 @@ export const RecordingReviewScreen: React.FC<RecordingReviewScreenProps> = ({
               <button
                 id="action-download-recording"
                 type="button"
-                onClick={() => setIsDownloadMenuOpen((prev) => !prev)}
+                onClick={() => {
+                  if (isNativeMp4) {
+                    handleDownloadMp4();
+                  } else {
+                    setIsDownloadMenuOpen((prev) => !prev);
+                  }
+                }}
                 aria-label={
                   isConvertingMp4
                     ? `${ui.convertingMp4} (${conversionProgress}%)...`

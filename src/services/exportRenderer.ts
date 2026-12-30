@@ -4,6 +4,7 @@ import { extractCutSegments, extractSpeedSegments, extractZoomSegments } from '.
 import { fixWebmDuration } from './webmDurationFixer';
 import { drawCompositionScene } from './layoutRenderer';
 import { ensureMp4Blob } from './mp4Converter';
+import { runOfflineWorkerMp4Export } from './exportWorkerController';
 
 export interface ExportProgress {
   progress: number; // 0 to 100
@@ -625,8 +626,36 @@ export async function renderProjectToVideo(
       project.appearance.aspectRatio
     );
 
-    // Prefer single-pass WebCodecs MP4 (eliminates real-time MediaRecorder freezes,
-    // blank frames, audio loss, and multi-GB double-encoding RAM overhead).
+    // Fast-path 1: Dedicated Export Web Worker (mp4box demux -> VideoDecoder/OffscreenCanvas -> VideoEncoder -> OPFS)
+    // Uses Mode A lossless stream-copy when only trimming/cutting, or Mode B faster-than-realtime GPU re-render
+    if (
+      options.format === 'mp4' &&
+      mainBlob.type.toLowerCase().includes('mp4') &&
+      (!project.source.camBlob || project.appearance.cameraHidden)
+    ) {
+      try {
+        const workerOut = await runOfflineWorkerMp4Export(
+          project,
+          mainBlob,
+          outWidth,
+          outHeight,
+          options,
+          onProgress,
+          signal
+        );
+        if (workerOut && workerOut.size > 0) {
+          cleanup();
+          return workerOut;
+        }
+      } catch (workerErr) {
+        if ((workerErr as Error)?.name === 'AbortError' || signal?.aborted) {
+          throw workerErr;
+        }
+        console.warn('Offline export worker failed, falling back to single-pass WebCodecs:', workerErr);
+      }
+    }
+
+    // Fast-path 2: Single-pass WebCodecs MP4 (handles WebM sources & dual-track camBlob compositing)
     if (options.format === 'mp4') {
       try {
         const webCodecsBlob = await renderWithWebCodecsMp4(

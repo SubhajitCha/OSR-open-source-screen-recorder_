@@ -55,116 +55,7 @@ import { NotFoundPage } from './components/pages/NotFoundPage';
 import { ServerErrorPage } from './components/pages/ServerErrorPage';
 import { AppFooter } from './components/AppFooter';
 import { useLanguage } from './context/LanguageContext';
-
-const SITE_ORIGIN = 'https://freescreenrecord.com';
-
-const ROUTE_SEO_META: Record<
-  Exclude<ActiveView, 'studio'>,
-  { path: string; title: string; description: string; robots?: string }
-> = {
-  about: {
-    path: '/about',
-    title: 'About FSR Studio — Free Online Screen Recorder',
-    description:
-      'Learn how FSR Studio (formerly OSR Studio) delivers free, watermark-free online screen recording and desktop sound capture 100% locally in your browser.',
-  },
-  privacy: {
-    path: '/privacy',
-    title: 'Privacy Policy — Zero-Upload Browser Recorder | FSR Studio',
-    description:
-      "Read FSR Studio's zero-upload Privacy Policy. Every screen, webcam, and desktop sound recording stays locally in your browser with no cloud storage.",
-  },
-  terms: {
-    path: '/terms',
-    title: 'Terms & Conditions — Free Screen Record Studio',
-    description:
-      "Review FSR Studio's Terms & Conditions. You keep 100% ownership of all screen and audio recordings created locally with zero royalties or watermarks.",
-  },
-  contact: {
-    path: '/contact',
-    title: 'Contact Us — FSR Studio Support & Feedback',
-    description:
-      'Contact the FSR Studio team for screen recorder troubleshooting, desktop sound setup help, bug reports, feature requests, or open-source collaboration.',
-  },
-  docs: {
-    path: '/docs',
-    title: 'Technical Architecture & Docs — FSR Studio',
-    description:
-      "Explore FSR Studio's browser recording architecture: MediaStream capture, Web Audio API desktop sound mixing, HTML5 Canvas compositing, and MP4 muxing.",
-  },
-  services: {
-    path: '/services',
-    title: 'Browser Capability & System Diagnostics — FSR Studio',
-    description:
-      "Check your browser's MediaRecorder, WebCodecs MP4 export, system audio capture, and IndexedDB storage readiness for online screen recording.",
-  },
-  library: {
-    path: '/library',
-    title: 'Recordings Library — Local Offline Videos | FSR Studio',
-    description:
-      "Access, preview, trim, and export your offline screen and desktop audio recordings saved securely inside your browser's local IndexedDB storage.",
-  },
-  logbook: {
-    path: '/logbook',
-    title: 'Session Logbook — FSR Studio',
-    description: 'Inspect local recording session diagnostics and browser media events inside FSR Studio.',
-    robots: 'noindex, follow',
-  },
-  faq: {
-    path: '/faq',
-    title: 'FAQ & Screen Recording Guide — FSR Studio',
-    description:
-      'Answers on unlimited, cloud-free browser screen recording, phone-as-webcam QR pairing, direct YouTube upload, MP4 export, and privacy.',
-  },
-  updates: {
-    path: '/updates',
-    title: 'Updates Log & Changelog — FSR Studio',
-    description:
-      'Latest features, editor improvements, and fixes shipped to Free Screen Record Studio (FSR Studio).',
-  },
-  'compare-screen-studio': {
-    path: '/screen-studio-alternative',
-    title: 'Free Screen Studio Alternative (Browser-Based) — FSR Studio',
-    description:
-      'Compare FSR Studio vs Screen Studio. Record, frame, zoom, and export MP4 in any browser with zero installs, no macOS lock-in, and no watermark.',
-  },
-  'compare-camtasia': {
-    path: '/camtasia-alternative',
-    title: 'Free Camtasia Alternative Online — FSR Studio',
-    description:
-      'Compare FSR Studio vs Camtasia. Unlimited browser screen recording, built-in timeline editing, QR phone camera swap, and direct YouTube upload.',
-  },
-  'compare-loom': {
-    path: '/loom-alternative',
-    title: 'Unlimited Cloud-Free Loom Alternative — FSR Studio',
-    description:
-      'Compare FSR Studio vs Loom. Unlimited recording duration, 100% local browser privacy, no 5-minute caps, and direct YouTube publishing.',
-  },
-  'compare-cap': {
-    path: '/fsr-studio-vs-cap',
-    title: 'FSR Studio vs Cap — Zero-Install Browser Screen Recorder',
-    description:
-      'Compare FSR Studio vs Cap. Zero-install browser studio with QR mobile camera pairing, live camera swap, and direct YouTube OAuth upload.',
-  },
-  'compare-obs': {
-    path: '/fsr-studio-vs-obs-studio',
-    title: 'FSR Studio vs OBS Studio — Instant Browser Recording & Editor',
-    description:
-      'Compare FSR Studio vs OBS Studio. Skip scene configuration and external editors — record, frame, zoom, and export MP4 in one browser tab.',
-  },
-  '404': {
-    path: '/',
-    title: 'Page Not Found (404) — FSR Studio',
-    description: 'The requested page could not be found. Return to Free Screen Record Studio to record your screen online.',
-    robots: 'noindex, follow',
-  },
-  '500': {
-    path: '/',
-    title: 'Application Error (500) — FSR Studio',
-    description: 'An unexpected browser error occurred. Return to Free Screen Record Studio to resume recording.',
-    robots: 'noindex, follow',
-  },
-};
+import { ROUTE_SEO_META, SITE_ORIGIN, normalizeRequestedView } from './seo/routes';
 
 function resolveViewFromLocation(): ActiveView {
   try {
@@ -173,50 +64,9 @@ function resolveViewFromLocation(): ActiveView {
       const searchParams = new URLSearchParams(window.location.search);
       const rawPath = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
 
-      let requested = (searchParams.get('view') || hash || rawPath || '').toLowerCase();
-
-      // Standardize common SEO path aliases
-      if (requested === 'about-us') requested = 'about';
-      if (requested === 'privacy-policy') requested = 'privacy';
-      if (requested === 'terms-conditions' || requested === 'terms-of-service') requested = 'terms';
-      if (requested === 'contact-us') requested = 'contact';
-      if (requested === 'documentation') requested = 'docs';
-      if (requested === 'status') requested = 'services';
-      if (requested === 'recordings') requested = 'library';
-      if (requested === 'faqs') requested = 'faq';
-      if (requested === 'changelog' || requested === 'whats-new') requested = 'updates';
-      if (requested === 'screen-studio-alternative' || requested === 'compare/screen-studio') requested = 'compare-screen-studio';
-      if (requested === 'camtasia-alternative' || requested === 'compare/camtasia') requested = 'compare-camtasia';
-      if (requested === 'loom-alternative' || requested === 'compare/loom') requested = 'compare-loom';
-      if (requested === 'fsr-studio-vs-cap' || requested === 'compare/cap') requested = 'compare-cap';
-      if (requested === 'fsr-studio-vs-obs-studio' || requested === 'compare/obs') requested = 'compare-obs';
-
-      const validViews: ActiveView[] = [
-        'studio',
-        'library',
-        'docs',
-        'services',
-        'logbook',
-        'faq',
-        'updates',
-        'compare-screen-studio',
-        'compare-camtasia',
-        'compare-loom',
-        'compare-cap',
-        'compare-obs',
-        'privacy',
-        'about',
-        'terms',
-        'contact',
-        '404',
-        '500',
-      ];
-
+      const requested = (searchParams.get('view') || hash || rawPath || '').toLowerCase();
       if (requested) {
-        if (validViews.includes(requested as ActiveView)) {
-          return requested as ActiveView;
-        }
-        return '404';
+        return normalizeRequestedView(requested) || '404';
       }
     }
   } catch {

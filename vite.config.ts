@@ -1,7 +1,9 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
+import {injectRouteSeoMeta, ROUTE_SEO_META} from './src/seo/routes';
 
 const excludeLargeOrtWasmPlugin = () => ({
   name: 'exclude-large-ort-wasm',
@@ -14,9 +16,31 @@ const excludeLargeOrtWasmPlugin = () => ({
   },
 });
 
+const generateStaticRouteHtmlPlugin = () => ({
+  name: 'generate-static-route-html',
+  closeBundle() {
+    const distDir = path.resolve(__dirname, 'dist');
+    const baseHtmlPath = path.join(distDir, 'index.html');
+    if (!fs.existsSync(baseHtmlPath)) return;
+
+    const baseHtml = fs.readFileSync(baseHtmlPath, 'utf-8');
+    const seenPaths = new Set<string>(['/']);
+
+    for (const meta of Object.values(ROUTE_SEO_META)) {
+      if (!meta.path || meta.path === '/' || seenPaths.has(meta.path)) continue;
+      seenPaths.add(meta.path);
+
+      const routeDir = path.join(distDir, meta.path.replace(/^\/+/, ''));
+      fs.mkdirSync(routeDir, {recursive: true});
+      const routeHtml = injectRouteSeoMeta(baseHtml, meta);
+      fs.writeFileSync(path.join(routeDir, 'index.html'), routeHtml, 'utf-8');
+    }
+  },
+});
+
 export default defineConfig(() => {
   return {
-    plugins: [react(), tailwindcss(), excludeLargeOrtWasmPlugin()],
+    plugins: [react(), tailwindcss(), excludeLargeOrtWasmPlugin(), generateStaticRouteHtmlPlugin()],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

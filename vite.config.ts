@@ -2,8 +2,11 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import {defineConfig} from 'vite';
 import {injectRouteSeoMeta, ROUTE_SEO_META} from './src/seo/routes';
+import {CompareLandingRoute, compareSlugFromPath} from './src/seo/CompareLandingRoute';
 
 const excludeLargeOrtWasmPlugin = () => ({
   name: 'exclude-large-ort-wasm',
@@ -32,7 +35,17 @@ const generateStaticRouteHtmlPlugin = () => ({
 
       const routeDir = path.join(distDir, meta.path.replace(/^\/+/, ''));
       fs.mkdirSync(routeDir, {recursive: true});
-      const routeHtml = injectRouteSeoMeta(baseHtml, meta);
+      let routeHtml = injectRouteSeoMeta(baseHtml, meta);
+      const compareSlug = compareSlugFromPath(meta.path);
+      if (compareSlug) {
+        const renderedRoute = renderToStaticMarkup(
+          React.createElement(CompareLandingRoute, { competitor: compareSlug }),
+        );
+        routeHtml = routeHtml.replace(
+          /<div id="root">[\s\S]*?<\/div>/,
+          `<div id="root">${renderedRoute}</div>`,
+        );
+      }
       fs.writeFileSync(path.join(routeDir, 'index.html'), routeHtml, 'utf-8');
     }
   },

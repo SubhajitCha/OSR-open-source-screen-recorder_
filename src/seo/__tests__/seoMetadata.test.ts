@@ -24,13 +24,10 @@ function checkHtml(filePath: string, expectedPath: string, expectedTitle: string
   // Ensure Vite root-relative asset URLs remain intact
   assert.ok(html.includes('/assets/'), `Expected /assets/ bundle references in ${filePath}`);
 
-  if (expectedPath === '/') {
-    const enAlt = html.match(/<link\s+rel="alternate"\s+hreflang="en"\s+href="([^"]+)"\s*\/?>/i);
-    assert.ok(enAlt, 'Homepage must include hreflang="en"');
-    assert.equal(enAlt[1], `${SITE_ORIGIN}/`, 'English hreflang must match homepage canonical /');
-  } else {
-    assert.ok(!/hreflang=/i.test(html), `Subpage ${expectedPath} must not emit homepage ?lang= hreflang links`);
-  }
+  assert.ok(
+    !/hreflang=/i.test(html),
+    `Do not advertise locale alternates until locale URLs have distinct canonical HTML: ${expectedPath}`,
+  );
 }
 
 const distDir = path.resolve(process.cwd(), 'dist');
@@ -52,9 +49,19 @@ assert.equal(resolveLegacyRedirectUrl('https://freescreenrecord.com/?view=unknow
 // Sitemap coherence checks
 const sitemap = fs.readFileSync(path.join(distDir, 'sitemap.xml'), 'utf-8');
 assert.ok(sitemap.includes('<loc>https://freescreenrecord.com/about</loc>'));
-assert.ok(sitemap.includes('hreflang="en" href="https://freescreenrecord.com/"'));
+for (const route of [
+  '/faq',
+  '/screen-studio-alternative',
+  '/camtasia-alternative',
+  '/loom-alternative',
+  '/fsr-studio-vs-cap',
+  '/fsr-studio-vs-obs-studio',
+]) {
+  assert.ok(sitemap.includes(`<loc>${SITE_ORIGIN}${route}</loc>`), `Sitemap must include ${route}`);
+}
 assert.ok(!sitemap.includes('?view='), 'Sitemap must not include legacy ?view= URLs');
 assert.ok(!sitemap.includes('?lang=en'), 'Sitemap must not include ?lang=en');
+assert.ok(!/hreflang=/i.test(sitemap), 'Sitemap must not advertise locale alternates until locale URLs are canonicalized');
 assert.ok(!sitemap.includes('/logbook'), 'Sitemap must not include noindex /logbook');
 
 console.log('All SEO canonical, hreflang, sitemap, and legacy redirect checks passed!');

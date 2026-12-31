@@ -1,91 +1,51 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:xhtml="http://www.w3.org/1999/xhtml"
-        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-        xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9
-        http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd">
-  <!-- Homepage / Studio Recorder View -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://freescreenrecord.com/</loc>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://freescreenrecord.com/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://freescreenrecord.com/"/>
-    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://freescreenrecord.com/?lang=zh-CN"/>
-    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://freescreenrecord.com/?lang=zh-TW"/>
-    <xhtml:link rel="alternate" hreflang="cs" href="https://freescreenrecord.com/?lang=cs"/>
-    <xhtml:link rel="alternate" hreflang="fr" href="https://freescreenrecord.com/?lang=fr"/>
-    <xhtml:link rel="alternate" hreflang="de" href="https://freescreenrecord.com/?lang=de"/>
-    <xhtml:link rel="alternate" hreflang="es" href="https://freescreenrecord.com/?lang=es"/>
-    <xhtml:link rel="alternate" hreflang="it" href="https://freescreenrecord.com/?lang=it"/>
-    <xhtml:link rel="alternate" hreflang="ja" href="https://freescreenrecord.com/?lang=ja"/>
-    <xhtml:link rel="alternate" hreflang="ko" href="https://freescreenrecord.com/?lang=ko"/>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://freescreenrecord.com/?lang=nl"/>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://freescreenrecord.com/?lang=ru"/>
-    <xhtml:link rel="alternate" hreflang="pt" href="https://freescreenrecord.com/?lang=pt"/>
-    <xhtml:link rel="alternate" hreflang="da" href="https://freescreenrecord.com/?lang=da"/>
-    <xhtml:link rel="alternate" hreflang="no" href="https://freescreenrecord.com/?lang=no"/>
-    <xhtml:link rel="alternate" hreflang="fi" href="https://freescreenrecord.com/?lang=fi"/>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://freescreenrecord.com/?lang=sv"/>
-    <xhtml:link rel="alternate" hreflang="th" href="https://freescreenrecord.com/?lang=th"/>
-    <xhtml:link rel="alternate" hreflang="ms" href="https://freescreenrecord.com/?lang=ms"/>
-    <xhtml:link rel="alternate" hreflang="tr" href="https://freescreenrecord.com/?lang=tr"/>
-    <lastmod>2026-12-02</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>
+    <lastmod>2026-12-31</lastmod>
   </url>
-
-  <!-- About Us -->
+  <url>
+    <loc>https://freescreenrecord.com/faq</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://freescreenrecord.com/screen-studio-alternative</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://freescreenrecord.com/camtasia-alternative</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://freescreenrecord.com/loom-alternative</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://freescreenrecord.com/fsr-studio-vs-cap</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://freescreenrecord.com/fsr-studio-vs-obs-studio</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
   <url>
     <loc>https://freescreenrecord.com/about</loc>
     <lastmod>2026-12-02</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
   </url>
-
-  <!-- Privacy Policy -->
   <url>
     <loc>https://freescreenrecord.com/privacy</loc>
     <lastmod>2026-12-02</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
   </url>
-
-  <!-- Terms & Conditions -->
   <url>
     <loc>https://freescreenrecord.com/terms</loc>
     <lastmod>2026-12-02</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
   </url>
-
-  <!-- Contact Us -->
   <url>
     <loc>https://freescreenrecord.com/contact</loc>
     <lastmod>2026-12-02</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
   </url>
-
-  <!-- Technical Architecture & Documentation -->
   <url>
     <loc>https://freescreenrecord.com/docs</loc>
     <lastmod>2026-12-02</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-
-  <!-- System Diagnostics & Status -->
-  <url>
-    <loc>https://freescreenrecord.com/services</loc>
-    <lastmod>2026-12-02</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-
-  <!-- Recordings Library -->
-  <url>
-    <loc>https://freescreenrecord.com/library</loc>
-    <lastmod>2026-12-02</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
   </url>
 </urlset>

@@ -203,6 +203,24 @@ function restoreTokens(text: string, tokens: string[]): string {
   return text.replace(/__PH_(\d+)__/g, (_, idxStr) => tokens[Number(idxStr)] ?? '');
 }
 
+async function translateWithClients5(text: string, targetLang: string): Promise<string> {
+  if (!text.trim()) return text;
+  const { masked, tokens } = protectTokens(text);
+  const url = `https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=en&tl=${encodeURIComponent(
+    targetLang,
+  )}&q=${encodeURIComponent(masked)}`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
+  if (!res.ok) throw new Error(`Clients5 HTTP ${res.status}`);
+  const data = (await res.json()) as unknown;
+  let translated = text;
+  if (Array.isArray(data) && typeof data[0] === 'string') {
+    translated = data[0];
+  } else if (Array.isArray(data) && Array.isArray(data[0]) && typeof data[0][0] === 'string') {
+    translated = data[0][0];
+  }
+  return restoreTokens(translated, tokens).trim() || text;
+}
+
 async function translateWithGoogleGtx(
   text: string,
   targetLang: string,
@@ -215,15 +233,21 @@ async function translateWithGoogleGtx(
   )}&dt=t&q=${encodeURIComponent(masked)}`;
 
   try {
-    const res = await fetch(url);
+    const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
     if (!res.ok) {
-      throw new Error(`HTTP ${res.status}`);
+      const err = new Error(`HTTP ${res.status}`) as Error & { status?: number };
+      err.status = res.status;
+      throw err;
     }
     const data = (await res.json()) as Array<Array<[string]>>;
     const translated = (data[0] || []).map((seg) => seg[0] || '').join('');
     return restoreTokens(translated, tokens).trim() || text;
   } catch (err) {
-    if (attempt < 3) {
+    const status = (err as { status?: number })?.status;
+    if (status === 429) {
+      return translateWithClients5(text, targetLang);
+    }
+    if (attempt < 2) {
       await new Promise((r) => setTimeout(r, 500 * (attempt + 1)));
       return translateWithGoogleGtx(text, targetLang, attempt + 1);
     }
@@ -296,20 +320,51 @@ async function translateEntries(
     if (allOk) return result;
   }
 
-  // Zero-config Google Translate GTX fallback with bounded concurrency
+  // Zero-config Google Translate GTX (batched) with MyMemory fallback
   const result: Record<string, string> = {};
-  const CONCURRENCY = 6;
-  let cursor = 0;
+  const BATCH_SEP = '\n[[[SEP]]]\n';
+  const batches: string[][] = [];
+  let currentBatch: string[] = [];
+  let currentLen = 0;
 
-  async function worker(): Promise<void> {
-    while (cursor < keys.length) {
-      const idx = cursor++;
-      const key = keys[idx];
-      result[key] = await translateWithGoogleGtx(entries[key], lang.code);
+  for (const k of keys) {
+    const len = entries[k].length;
+    if (currentBatch.length >= 10 || (currentBatch.length > 0 && currentLen + len > 1400)) {
+      batches.push(currentBatch);
+      currentBatch = [];
+      currentLen = 0;
+    }
+    currentBatch.push(k);
+    currentLen += len;
+  }
+  if (currentBatch.length > 0) batches.push(currentBatch);
+
+  for (const batch of batches) {
+    if (batch.length === 1) {
+      const k = batch[0];
+      result[k] = await translateWithGoogleGtx(entries[k], lang.code);
+      await new Promise((r) => setTimeout(r, 120));
+      continue;
+    }
+    const joined = batch.map((k) => entries[k]).join(BATCH_SEP);
+    try {
+      const translatedJoined = await translateWithGoogleGtx(joined, lang.code);
+      const parts = translatedJoined.split(/\n?\[\[\[SEP\]\]\]\n?/);
+      if (parts.length === batch.length) {
+        batch.forEach((k, idx) => {
+          result[k] = parts[idx].trim() || entries[k];
+        });
+        await new Promise((r) => setTimeout(r, 120));
+        continue;
+      }
+    } catch {
+      // Fall back to individual translation below
+    }
+    for (const k of batch) {
+      result[k] = await translateWithGoogleGtx(entries[k], lang.code);
+      await new Promise((r) => setTimeout(r, 120));
     }
   }
-
-  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, keys.length) }, () => worker()));
   return result;
 }
 

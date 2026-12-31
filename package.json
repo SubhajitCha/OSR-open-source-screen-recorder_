@@ -9,6 +9,9 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
+    "i18n:sync": "tsx scripts/sync-i18n.ts",
+    "i18n:check": "tsx scripts/sync-i18n.ts --check",
+    "i18n:watch": "tsx scripts/sync-i18n.ts --watch",
     "deploy": "npm run build && npx wrangler pages deploy"
   },
   "dependencies": {

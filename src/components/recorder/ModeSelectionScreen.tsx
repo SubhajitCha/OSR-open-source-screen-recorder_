@@ -1,6 +1,7 @@
 import React from 'react';
 import { ActiveView, CompositionLayout, RecordingMode } from '../../types';
 import { LandingShowcase } from '../home/LandingShowcase';
+import { useLanguage } from '../../context/LanguageContext';
 
 interface ModeSelectionScreenProps {
   onSelectSetup: (mode: RecordingMode, layout: CompositionLayout) => void;
@@ -12,6 +13,8 @@ export const ModeSelectionScreen: React.FC<ModeSelectionScreenProps> = ({
   onSelectSetup,
   onSelectView,
 }) => {
+  const { t } = useLanguage();
+  const L = t.landing!;
   const handleOpenStudio = () => {
     onSelectSetup('screen_cam', 'overlay');
   };
@@ -31,15 +34,15 @@ export const ModeSelectionScreen: React.FC<ModeSelectionScreenProps> = ({
         <div className="relative z-10 max-w-5xl mx-auto flex flex-col items-center text-center space-y-4">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white dark:bg-[#1E2430] border border-slate-200/90 dark:border-white/10 shadow-2xs text-[11px] font-semibold text-slate-700 dark:text-zinc-300">
             <span className="w-2 h-2 rounded-full bg-[#D90000]" />
-            <span>Unlimited · Cloud-Free · Zero Installs</span>
+            <span>{L.hero.badge}</span>
           </div>
 
           <h1 className="text-3xl sm:text-5xl lg:text-[52px] font-extrabold tracking-[-0.03em] leading-[1.08] text-slate-900 dark:text-white max-w-3xl">
-            Unlimited, cloud-free screen recording right in your browser.
+            {L.hero.title}
           </h1>
 
           <p className="text-sm sm:text-base text-slate-600 dark:text-zinc-400 max-w-2xl leading-relaxed">
-            Record your screen, webcam, and phone camera with zero watermarks or cloud uploads. Edit on a real studio timeline, export MP4, or publish straight to YouTube.
+            {L.hero.subtitle}
           </p>
 
           <div className="pt-1 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
@@ -48,7 +51,7 @@ export const ModeSelectionScreen: React.FC<ModeSelectionScreenProps> = ({
               onClick={handleOpenStudio}
               className="px-6 py-2.5 rounded-full bg-[#D90000] hover:bg-[#B80000] text-white text-xs sm:text-sm font-bold shadow-sm hover:shadow-md transition-all cursor-pointer active:scale-[0.98]"
             >
-              Open Screen + Camera Studio →
+              {L.hero.ctaPrimary}
             </button>
             {onSelectView && (
               <button
@@ -59,7 +62,7 @@ export const ModeSelectionScreen: React.FC<ModeSelectionScreenProps> = ({
                 }}
                 className="px-4 py-2.5 rounded-full bg-white dark:bg-[#1E2430] hover:bg-slate-100 dark:hover:bg-[#252C3B] border border-slate-200 dark:border-white/15 text-slate-800 dark:text-zinc-200 text-xs sm:text-sm font-semibold transition-all cursor-pointer"
               >
-                FAQ & Comparison
+                {L.hero.ctaFaq}
               </button>
             )}
             <a

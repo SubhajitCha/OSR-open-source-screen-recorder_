@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ActiveView } from '../../types';
+import { useLanguage } from '../../context/LanguageContext';
 
 interface LandingShowcaseProps {
   onOpenStudio: () => void;
@@ -39,73 +40,21 @@ const BACKDROPS = [
   },
 ];
 
-const TOUR_STEPS = [
-  {
-    id: 'style',
-    eyebrow: 'CLOUD-FREE · STYLE',
-    title: 'Swap the background',
-  },
-  {
-    id: 'framing',
-    eyebrow: 'FRAMING',
-    title: 'Frame it your way',
-  },
-  {
-    id: 'mobile',
-    eyebrow: 'MOBILE QR',
-    title: 'Pair phone & swap live',
-  },
-  {
-    id: 'timeline',
-    eyebrow: 'TIMELINE',
-    title: 'Trim, zoom & speed',
-  },
-  {
-    id: 'publish',
-    eyebrow: 'PUBLISH',
-    title: 'Export MP4 or YouTube',
-  },
-] as const;
-
-const COMPARISON_ROWS = [
-  {
-    feature: 'Recording Duration',
-    fsr: 'Unlimited',
-    others: '5–15 min cap on free tier',
-  },
-  {
-    feature: 'Cloud Uploads & Privacy',
-    fsr: '100% Local in Browser',
-    others: 'Uploaded to remote servers',
-  },
-  {
-    feature: 'Watermarks',
-    fsr: 'Never',
-    others: 'Removed only on paid plans',
-  },
-  {
-    feature: 'Mobile Phone Camera + Live Swap',
-    fsr: 'QR Pair + Mid-Recording Swap',
-    others: 'Not supported',
-  },
-  {
-    feature: 'Direct Safe YouTube Upload',
-    fsr: 'Built-in Client OAuth',
-    others: 'Download & upload manually',
-  },
-  {
-    feature: 'Installs & Account Sign-up',
-    fsr: 'None — runs in any browser',
-    others: 'Desktop app or login required',
-  },
-];
-
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
 export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
   onOpenStudio,
   onSelectView,
 }) => {
+  const { t } = useLanguage();
+  const L = t.landing!;
+  const TOUR_STEPS_LIST = [
+    { id: 'style', ...L.tour.steps.style },
+    { id: 'framing', ...L.tour.steps.framing },
+    { id: 'mobile', ...L.tour.steps.mobile },
+    { id: 'timeline', ...L.tour.steps.timeline },
+    { id: 'publish', ...L.tour.steps.publish },
+  ] as const;
   const runwayRef = useRef<HTMLDivElement | null>(null);
   const comparisonRef = useRef<HTMLDivElement | null>(null);
   const rafRef = useRef<number | null>(null);
@@ -241,11 +190,11 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
     cursorTop = 62;
   }
 
-  const currentStep = TOUR_STEPS[stepIndex];
+  const currentStep = TOUR_STEPS_LIST[stepIndex];
 
   return (
     <section
-      aria-label="Interactive FSR Studio Tour and Comparison"
+      aria-label={L.tour.ariaLabel}
       className="w-full max-w-7xl 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pb-16 sm:pb-24 space-y-20 sm:space-y-24"
     >
       {/* 1. OpenScreen-Style Sticky Interactive Editor Tour */}
@@ -254,7 +203,7 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
           {/* Top Bar: Step Pills + Skip Link */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
-              {TOUR_STEPS.map((st, idx) => {
+              {TOUR_STEPS_LIST.map((st, idx) => {
                 const active = idx === stepIndex;
                 return (
                   <button
@@ -280,7 +229,7 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
               }
               className="text-xs font-medium text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
             >
-              Skip the editor ↓
+              {L.tour.skipEditor}
             </button>
           </div>
 
@@ -304,9 +253,9 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
                   {stepIndex === 0 && (
                     <div className="space-y-3">
                       <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-zinc-400">
-                        <span>Canvas Background</span>
+                        <span>{L.tour.canvasBackground}</span>
                         <span className="text-emerald-600 dark:text-emerald-400">
-                          100% Local
+                          {L.tour.localBadge}
                         </span>
                       </div>
                       <div className="grid grid-cols-3 gap-2.5">
@@ -326,7 +275,7 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
                         ))}
                       </div>
                       <p className="text-xs text-slate-500 dark:text-zinc-400 pt-1">
-                        Unlimited, cloud-free recording — restyle any take in one click.
+                        {L.tour.styleDesc}
                       </p>
                     </div>
                   )}
@@ -335,7 +284,7 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
                     <div className="space-y-4">
                       <div className="space-y-1.5">
                         <div className="flex justify-between text-xs font-semibold">
-                          <span className="text-slate-600 dark:text-zinc-300">Canvas Padding</span>
+                          <span className="text-slate-600 dark:text-zinc-300">{L.tour.canvasPadding}</span>
                           <span className="font-mono text-[#D90000]">{activePadding}px</span>
                         </div>
                         <input
@@ -345,13 +294,13 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
                           value={activePadding}
                           onChange={(e) => setManualPadding(Number(e.target.value))}
                           className="w-full accent-[#D90000] cursor-pointer"
-                          aria-label="Canvas Padding"
+                          aria-label={L.tour.canvasPadding}
                         />
                       </div>
 
                       <div className="space-y-1.5">
                         <div className="flex justify-between text-xs font-semibold">
-                          <span className="text-slate-600 dark:text-zinc-300">Corner Radius</span>
+                          <span className="text-slate-600 dark:text-zinc-300">{L.tour.cornerRadius}</span>
                           <span className="font-mono text-slate-500 dark:text-zinc-400">
                             {autoRadius}px
                           </span>
@@ -365,7 +314,7 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
                       </div>
 
                       <p className="text-xs text-slate-500 dark:text-zinc-400">
-                        Expand or frame your recording with live padding, radius, and custom hex borders.
+                        {L.tour.framingDesc}
                       </p>
                     </div>
                   )}
@@ -385,10 +334,10 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
                         </div>
                         <div>
                           <div className="text-xs font-bold text-slate-900 dark:text-white">
-                            Mobile Companion QR
+                            {L.tour.mobileQrTitle}
                           </div>
                           <div className="text-[11px] text-slate-500 dark:text-zinc-400">
-                            P2P WebRTC · Zero app install
+                            {L.tour.mobileQrDesc}
                           </div>
                         </div>
                       </div>
@@ -402,12 +351,12 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
                             : 'bg-white dark:bg-[#1E2430] border-slate-200 dark:border-white/15 text-slate-800 dark:text-zinc-200'
                         }`}
                       >
-                        <span>{isPhoneActive ? 'Phone Cam (Active)' : 'Laptop Cam (Active)'}</span>
-                        <span>⇄ Swap</span>
+                        <span>{isPhoneActive ? L.tour.phoneCamActive : L.tour.laptopCamActive}</span>
+                        <span>{L.tour.swapBtn}</span>
                       </button>
 
                       <p className="text-xs text-slate-500 dark:text-zinc-400">
-                        Switch between your laptop webcam and phone camera mid-recording without stopping.
+                        {L.tour.mobileDesc}
                       </p>
                     </div>
                   )}
@@ -416,10 +365,10 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
                     <div className="space-y-3">
                       <div className="grid grid-cols-2 gap-2">
                         {[
-                          { label: 'Cut', active: false },
-                          { label: '+ Zoom 1.5x', active: isZoomActive },
-                          { label: '+ Speed 1.5x', active: !isZoomActive },
-                          { label: 'Annotate', active: false },
+                          { label: L.tour.toolCut, active: false },
+                          { label: L.tour.toolZoom, active: isZoomActive },
+                          { label: L.tour.toolSpeed, active: !isZoomActive },
+                          { label: L.tour.toolAnnotate, active: false },
                         ].map((tool) => (
                           <div
                             key={tool.label}
@@ -434,7 +383,7 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
                         ))}
                       </div>
                       <p className="text-xs text-slate-500 dark:text-zinc-400">
-                        Scrub the timeline to place smooth zoom keyframes and speed segments non-destructively.
+                        {L.tour.timelineDesc}
                       </p>
                     </div>
                   )}
@@ -443,15 +392,15 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
                     <div className="space-y-3">
                       <div className="rounded-xl bg-white dark:bg-[#1E2430] border border-slate-200 dark:border-white/10 p-3 space-y-2">
                         <div className="flex items-center justify-between text-xs font-bold">
-                          <span>Google OAuth Connected</span>
-                          <span className="text-emerald-600 dark:text-emerald-400">Safe</span>
+                          <span>{L.tour.oauthConnected}</span>
+                          <span className="text-emerald-600 dark:text-emerald-400">{L.tour.oauthSafe}</span>
                         </div>
                         <div className="py-2 px-3 rounded-lg bg-[#D90000] text-white text-xs font-bold text-center">
-                          Uploading to YouTube · {uploadPercent}%
+                          {L.tour.uploadingPrefix} · {uploadPercent}%
                         </div>
                       </div>
                       <p className="text-xs text-slate-500 dark:text-zinc-400">
-                        Download watermark-free MP4 locally or stream directly to YouTube — zero intermediary servers.
+                        {L.tour.publishDesc}
                       </p>
                     </div>
                   )}
@@ -460,7 +409,7 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
                 {/* Progress Indicator */}
                 <div className="flex items-center justify-between pt-3 border-t border-slate-200/70 dark:border-white/10 text-[11px] font-mono text-slate-400">
                   <span>0{stepIndex + 1} / 05</span>
-                  <span>Scroll or click tabs</span>
+                  <span>{L.tour.scrollOrClick}</span>
                 </div>
 
                 {/* Simulated Gliding Mouse Cursor (Desktop) */}
@@ -510,7 +459,7 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
                         <span className="w-2 h-2 rounded-full bg-emerald-400/80" />
                       </div>
                       <span className="text-[10px] font-mono text-slate-400">
-                        freescreenrecord.com — Live Demo Recording
+                        {L.tour.previewTitle}
                       </span>
                       <span className="text-[10px] font-mono text-emerald-400">60 FPS</span>
                     </div>
@@ -524,8 +473,8 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
                       </div>
                       <div className="col-span-7 h-full rounded-xl bg-[#090D16] border border-white/10 p-3.5 flex flex-col justify-between">
                         <div className="flex items-center justify-between text-[10px] font-mono">
-                          <span className="text-emerald-400">● Local WebCodecs</span>
-                          <span className="text-slate-500">0 Watermarks</span>
+                          <span className="text-emerald-400">{L.tour.localWebcodecs}</span>
+                          <span className="text-slate-500">{L.tour.zeroWatermarks}</span>
                         </div>
                         <div className="space-y-2 my-auto">
                           <div className="h-2.5 w-3/4 rounded bg-slate-700" />
@@ -534,10 +483,10 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
                         </div>
                         <div className="flex gap-2">
                           <span className="px-2 py-0.5 rounded bg-[#D90000] text-[9px] font-bold">
-                            Export MP4
+                            {L.tour.exportMp4}
                           </span>
                           <span className="px-2 py-0.5 rounded bg-white/10 text-[9px] font-semibold">
-                            YouTube OAuth
+                            {L.tour.youtubeOauth}
                           </span>
                         </div>
                       </div>
@@ -552,10 +501,10 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
                       }`}
                     >
                       <span className="text-[10px] font-bold">
-                        {isPhoneActive ? '📱 Phone Cam' : '💻 Laptop Cam'}
+                        {isPhoneActive ? L.tour.phoneCamLabel : L.tour.laptopCamLabel}
                       </span>
                       <span className="text-[9px] text-slate-300">
-                        {isPhoneActive ? 'WebRTC 1080p' : 'System Webcam'}
+                        {isPhoneActive ? L.tour.webrtc1080p : L.tour.systemWebcam}
                       </span>
                     </div>
 
@@ -564,7 +513,7 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
                       <div className="absolute inset-0 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
                         <div className="w-full max-w-xs rounded-2xl bg-[#181C25] border border-white/15 p-4 space-y-3 shadow-2xl">
                           <div className="flex items-center justify-between text-xs font-bold">
-                            <span>Direct Browser → YouTube</span>
+                            <span>{L.tour.directBrowserYt}</span>
                             <span className="text-emerald-400 font-mono">{uploadPercent}%</span>
                           </div>
                           <div className="h-2 rounded-full bg-white/10 overflow-hidden">
@@ -574,7 +523,7 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
                             />
                           </div>
                           <div className="text-[10px] text-slate-400">
-                            Zero server storage · Token stays in memory
+                            {L.tour.zeroServerStorage}
                           </div>
                         </div>
                       </div>
@@ -601,7 +550,7 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
                 {/* Track Bars */}
                 <div className="relative h-10 rounded-xl bg-white dark:bg-[#1B202B] border border-slate-200 dark:border-white/10 px-2 flex items-center gap-2 overflow-hidden">
                   <div className="h-6 w-[28%] rounded-md bg-emerald-500/20 border border-emerald-500/40 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 flex items-center px-2">
-                    Screen + Cam
+                    {L.tour.trackScreenCam}
                   </div>
                   <div
                     className={`h-6 w-[28%] rounded-md border text-[10px] font-bold flex items-center justify-center transition-all ${
@@ -610,10 +559,10 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
                         : 'bg-[#D90000]/15 text-[#D90000] border-[#D90000]/40'
                     }`}
                   >
-                    Zoom 1.5x
+                    {L.tour.trackZoom}
                   </div>
                   <div className="h-6 w-[26%] rounded-md bg-amber-500/15 border border-amber-500/40 text-[10px] font-semibold text-amber-700 dark:text-amber-300 flex items-center justify-center">
-                    Speed 1.5x
+                    {L.tour.trackSpeed}
                   </div>
 
                   {/* Scrubbing Red Playhead */}
@@ -634,13 +583,15 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
       <div className="space-y-10 pt-4">
         <div className="max-w-2xl mx-auto text-center space-y-3">
           <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#5B8F0F] dark:text-[#84cc16]">
-            Zero Cloud · Zero Installs
+            {L.studioSection.eyebrow}
           </span>
           <h2 className="text-3xl sm:text-5xl font-extrabold tracking-[-0.03em] text-slate-900 dark:text-white leading-[1.1]">
-            Studio-grade recording without a single install.
+            {L.studioSection.title}
           </h2>
           <p className="text-sm sm:text-base text-slate-600 dark:text-zinc-400 leading-relaxed">
-            Every take stays <strong className="text-slate-900 dark:text-white font-semibold">100% local in your browser</strong> — ready to style with wallpapers, padding, rounded corners, and borders before exporting an unlimited, watermark-free MP4.
+            {L.studioSection.descPrefix}{' '}
+            <strong className="text-slate-900 dark:text-white font-semibold">{L.studioSection.descStrong}</strong>{' '}
+            {L.studioSection.descSuffix}
           </p>
         </div>
 
@@ -662,26 +613,26 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8 pt-2">
           <div className="space-y-1.5">
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
-              A finished frame.
+              {L.studioSection.card1Title}
             </h3>
             <p className="text-sm text-slate-600 dark:text-zinc-400 leading-relaxed">
-              Add padding, corner roundness, hex borders, and custom image or gradient backdrops without leaving your browser.
+              {L.studioSection.card1Desc}
             </p>
           </div>
           <div className="space-y-1.5">
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
-              Unlimited &amp; cloud-free.
+              {L.studioSection.card2Title}
             </h3>
             <p className="text-sm text-slate-600 dark:text-zinc-400 leading-relaxed">
-              No 5-minute timers, no server queues, and no watermarks. Everything stays private inside local IndexedDB storage.
+              {L.studioSection.card2Desc}
             </p>
           </div>
           <div className="space-y-1.5">
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
-              Non-destructive timeline.
+              {L.studioSection.card3Title}
             </h3>
             <p className="text-sm text-slate-600 dark:text-zinc-400 leading-relaxed">
-              Trim dead air, place smooth zoom keyframes, adjust speed segments, and annotate before exporting to MP4.
+              {L.studioSection.card3Desc}
             </p>
           </div>
         </div>
@@ -691,13 +642,15 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
       <div className="space-y-10 pt-4">
         <div className="max-w-2xl mx-auto text-center space-y-3">
           <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#5B8F0F] dark:text-[#84cc16]">
-            Phone Sync &amp; Direct Publish
+            {L.publishSection.eyebrow}
           </span>
           <h2 className="text-3xl sm:text-5xl font-extrabold tracking-[-0.03em] text-slate-900 dark:text-white leading-[1.1]">
-            Swap cameras mid-take. Publish straight to YouTube.
+            {L.publishSection.title}
           </h2>
           <p className="text-sm sm:text-base text-slate-600 dark:text-zinc-400 leading-relaxed">
-            Pair your phone via QR to switch angles live without stopping, choose from <strong className="text-slate-900 dark:text-white font-semibold">four presets or custom placement</strong>, and upload directly to YouTube via safe in-browser Google OAuth.
+            {L.publishSection.descPrefix}{' '}
+            <strong className="text-slate-900 dark:text-white font-semibold">{L.publishSection.descStrong}</strong>{' '}
+            {L.publishSection.descSuffix}
           </p>
         </div>
 
@@ -717,9 +670,9 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
           <div className="absolute top-4 sm:top-5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 p-1 rounded-full bg-slate-950/75 backdrop-blur-md border border-white/15 shadow-xl">
             {(
               [
-                { id: 'layouts', label: 'Framing Layouts' },
-                { id: 'qr-swap', label: 'Phone QR Swap' },
-                { id: 'youtube', label: 'Direct YouTube' },
+                { id: 'layouts', label: L.publishSection.tabLayouts },
+                { id: 'qr-swap', label: L.publishSection.tabQrSwap },
+                { id: 'youtube', label: L.publishSection.tabYoutube },
               ] as const
             ).map((tab) => {
               const isActive = cameraSectionTab === tab.id;
@@ -764,11 +717,11 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
             >
               <div className="w-full grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
                 {[
-                  { name: 'End to End', desc: 'Full screen · Edge cam', type: 'overlay' },
-                  { name: 'Floating Corner', desc: 'Inset corner cam', type: 'corner' },
-                  { name: 'Spacing Around', desc: 'Padded backdrop', type: 'spaced' },
-                  { name: 'Beside', desc: 'Camera next to screen', type: 'split' },
-                  { name: 'Custom Placement', desc: 'Drag camera anywhere', type: 'custom' },
+                  { name: L.publishSection.layoutEndToEnd, desc: L.publishSection.layoutEndToEndDesc, type: 'overlay' },
+                  { name: L.publishSection.layoutFloating, desc: L.publishSection.layoutFloatingDesc, type: 'corner' },
+                  { name: L.publishSection.layoutSpaced, desc: L.publishSection.layoutSpacedDesc, type: 'spaced' },
+                  { name: L.publishSection.layoutBeside, desc: L.publishSection.layoutBesideDesc, type: 'split' },
+                  { name: L.publishSection.layoutCustom, desc: L.publishSection.layoutCustomDesc, type: 'custom' },
                 ].map((layout) => (
                   <div
                     key={layout.name}
@@ -828,13 +781,13 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
                 <div className="md:col-span-7 space-y-3">
                   <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-semibold">
                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                    WebRTC P2P Connected
+                    {L.publishSection.webrtcConnected}
                   </span>
                   <h3 className="text-xl sm:text-2xl font-bold">
-                    Swap from Laptop Webcam to Phone Camera without stopping
+                    {L.publishSection.qrHeading}
                   </h3>
                   <p className="text-sm text-slate-300 leading-relaxed">
-                    Open the QR link in your phone browser, point at a whiteboard, desk hardware, or product demo, and switch camera streams seamlessly mid-recording.
+                    {L.publishSection.qrDesc}
                   </p>
                 </div>
                 <div className="md:col-span-5 rounded-2xl bg-white text-slate-900 p-5 flex items-center gap-4 shadow-xl">
@@ -855,12 +808,12 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
                     <div className="absolute inset-x-1 top-1 h-0.5 bg-emerald-400 shadow-[0_0_8px_#34d399] animate-qr-scan" />
                   </div>
                   <div className="space-y-1">
-                    <div className="text-sm font-extrabold">Scan to Pair Phone</div>
+                    <div className="text-sm font-extrabold">{L.publishSection.scanToPair}</div>
                     <div className="text-xs text-slate-500">
-                      Zero app install · 1080p stream
+                      {L.publishSection.zeroAppInstall}
                     </div>
                     <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
-                      System Cam ⇄ Phone Cam
+                      {L.publishSection.camSwapBadge}
                     </span>
                   </div>
                 </div>
@@ -882,9 +835,9 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
                       ▶
                     </span>
                     <div>
-                      <div className="text-sm font-bold">Direct YouTube Publish</div>
+                      <div className="text-sm font-bold">{L.publishSection.ytTitle}</div>
                       <div className="text-[11px] text-slate-400">
-                        Client-side Google OAuth · Zero intermediary server
+                        {L.publishSection.ytSubtitle}
                       </div>
                     </div>
                   </div>
@@ -895,7 +848,7 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
                         : 'bg-white/10 text-slate-200'
                     }`}
                   >
-                    {ytUploaded ? '100% Complete' : 'Uploading...'}
+                    {ytUploaded ? L.publishSection.ytComplete : L.publishSection.ytUploading}
                   </span>
                 </div>
 
@@ -917,16 +870,16 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
                   <div className="animate-pop-bounce flex items-center justify-between gap-3 rounded-xl bg-emerald-500/15 border border-emerald-400/35 px-3.5 py-2.5">
                     <div className="flex items-center gap-2 text-xs font-bold text-emerald-300">
                       <span className="text-base leading-none">🎉</span>
-                      <span>Video uploaded on YouTube!</span>
+                      <span>{L.publishSection.ytSuccessMsg}</span>
                     </div>
                     <span className="text-[10px] font-mono text-emerald-200/80">
-                      Unlisted · Ready to share
+                      {L.publishSection.ytUnlistedReady}
                     </span>
                   </div>
                 ) : (
                   <div className="flex items-center justify-between text-xs text-slate-300">
-                    <span>Private · Unlisted · Public</span>
-                    <span className="font-mono text-slate-300">Browser → YouTube API</span>
+                    <span>{L.publishSection.ytVisibility}</span>
+                    <span className="font-mono text-slate-300">{L.publishSection.ytApiRoute}</span>
                   </div>
                 )}
               </div>
@@ -937,26 +890,26 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8 pt-2">
           <div className="space-y-1.5">
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
-              Four studio layouts.
+              {L.publishSection.card1Title}
             </h3>
             <p className="text-sm text-slate-600 dark:text-zinc-400 leading-relaxed">
-              Switch between End-to-End, Floating Corner, Spacing Around, or Beside — or drag your camera anywhere manually.
+              {L.publishSection.card1Desc}
             </p>
           </div>
           <div className="space-y-1.5">
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
-              Phone-as-webcam QR sync.
+              {L.publishSection.card2Title}
             </h3>
             <p className="text-sm text-slate-600 dark:text-zinc-400 leading-relaxed">
-              Pair your phone over WebRTC in one scan and swap cameras mid-take without interrupting your recording.
+              {L.publishSection.card2Desc}
             </p>
           </div>
           <div className="space-y-1.5">
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
-              Safe YouTube publishing.
+              {L.publishSection.card3Title}
             </h3>
             <p className="text-sm text-slate-600 dark:text-zinc-400 leading-relaxed">
-              Sign in with Google OAuth inside the editor to upload directly to YouTube while keeping tokens strictly in memory.
+              {L.publishSection.card3Desc}
             </p>
           </div>
         </div>
@@ -967,10 +920,10 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="space-y-1.5">
             <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500 dark:text-zinc-400">
-              Comparison
+              {L.comparison.eyebrow}
             </span>
             <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-              How FSR Studio compares
+              {L.comparison.title}
             </h2>
           </div>
           {onSelectView && (
@@ -982,7 +935,7 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
               }}
               className="text-xs font-semibold text-slate-600 dark:text-zinc-300 hover:text-[#D90000] dark:hover:text-red-400 underline underline-offset-4 cursor-pointer self-start sm:self-auto"
             >
-              Read full FAQ & technical guide →
+              {L.comparison.readFaq}
             </button>
           )}
         </div>
@@ -991,15 +944,15 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
           <table className="w-full text-left border-collapse text-xs sm:text-sm">
             <thead>
               <tr className="bg-slate-50 dark:bg-[#131720] border-b border-slate-200 dark:border-white/10">
-                <th className="py-3.5 px-5 font-bold text-slate-900 dark:text-white">Capability</th>
-                <th className="py-3.5 px-5 font-bold text-[#D90000] dark:text-red-400">FSR Studio</th>
+                <th className="py-3.5 px-5 font-bold text-slate-900 dark:text-white">{L.comparison.colCapability}</th>
+                <th className="py-3.5 px-5 font-bold text-[#D90000] dark:text-red-400">{L.comparison.colFsr}</th>
                 <th className="py-3.5 px-5 font-semibold text-slate-500 dark:text-zinc-400">
-                  Typical Recorders
+                  {L.comparison.colOthers}
                 </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200/70 dark:divide-white/10">
-              {COMPARISON_ROWS.map((row) => (
+              {L.comparison.rows.map((row) => (
                 <tr key={row.feature} className="hover:bg-slate-50/70 dark:hover:bg-white/[0.02]">
                   <td className="py-3.5 px-5 font-semibold text-slate-900 dark:text-white">
                     {row.feature}
@@ -1019,10 +972,10 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
       <div className="rounded-3xl border border-slate-200/90 dark:border-white/10 bg-white dark:bg-[#1B202B] p-8 sm:p-12 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
         <div className="space-y-2 max-w-xl">
           <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-            Start recording in seconds — no installs, no limits.
+            {L.finalCta.title}
           </h2>
           <p className="text-sm sm:text-base text-slate-600 dark:text-zinc-400">
-            Open the Screen + Camera studio, capture locally, and export watermark-free MP4 or upload straight to YouTube.
+            {L.finalCta.subtitle}
           </p>
         </div>
         <button
@@ -1030,7 +983,7 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = ({
           onClick={onOpenStudio}
           className="shrink-0 px-7 py-3.5 rounded-full bg-[#D90000] hover:bg-[#B80000] text-white text-sm font-bold shadow-sm hover:shadow-md transition-all cursor-pointer active:scale-[0.98]"
         >
-          Open Screen + Camera Studio →
+          {L.finalCta.button}
         </button>
       </div>
     </section>

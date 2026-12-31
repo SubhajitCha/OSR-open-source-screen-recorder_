@@ -360,10 +360,14 @@ async function translateEntries(
     } catch {
       // Fall back to individual translation below
     }
-    for (const k of batch) {
-      result[k] = await translateWithGoogleGtx(entries[k], lang.code);
-      await new Promise((r) => setTimeout(r, 120));
-    }
+    let cursor = 0;
+    const workers = Array.from({ length: Math.min(5, batch.length) }, async () => {
+      while (cursor < batch.length) {
+        const k = batch[cursor++];
+        result[k] = await translateWithGoogleGtx(entries[k], lang.code);
+      }
+    });
+    await Promise.all(workers);
   }
   return result;
 }

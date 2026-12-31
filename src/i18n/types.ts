@@ -349,4 +349,133 @@ export interface TranslationDictionary {
     copyright: string;
     chooseLanguage: string;
   };
+
+  // Landing Page Hero & Showcase
+  landing?: {
+    hero: {
+      badge: string;
+      title: string;
+      subtitle: string;
+      ctaPrimary: string;
+      ctaFaq: string;
+    };
+    tour: {
+      ariaLabel: string;
+      skipEditor: string;
+      scrollOrClick: string;
+      steps: {
+        style: { eyebrow: string; title: string };
+        framing: { eyebrow: string; title: string };
+        mobile: { eyebrow: string; title: string };
+        timeline: { eyebrow: string; title: string };
+        publish: { eyebrow: string; title: string };
+      };
+      canvasBackground: string;
+      localBadge: string;
+      styleDesc: string;
+      canvasPadding: string;
+      cornerRadius: string;
+      framingDesc: string;
+      mobileQrTitle: string;
+      mobileQrDesc: string;
+      phoneCamActive: string;
+      laptopCamActive: string;
+      swapBtn: string;
+      mobileDesc: string;
+      toolCut: string;
+      toolZoom: string;
+      toolSpeed: string;
+      toolAnnotate: string;
+      timelineDesc: string;
+      oauthConnected: string;
+      oauthSafe: string;
+      uploadingPrefix: string;
+      publishDesc: string;
+      previewTitle: string;
+      localWebcodecs: string;
+      zeroWatermarks: string;
+      exportMp4: string;
+      youtubeOauth: string;
+      phoneCamLabel: string;
+      laptopCamLabel: string;
+      webrtc1080p: string;
+      systemWebcam: string;
+      directBrowserYt: string;
+      zeroServerStorage: string;
+      trackScreenCam: string;
+      trackZoom: string;
+      trackSpeed: string;
+    };
+    studioSection: {
+      eyebrow: string;
+      title: string;
+      descPrefix: string;
+      descStrong: string;
+      descSuffix: string;
+      card1Title: string;
+      card1Desc: string;
+      card2Title: string;
+      card2Desc: string;
+      card3Title: string;
+      card3Desc: string;
+    };
+    publishSection: {
+      eyebrow: string;
+      title: string;
+      descPrefix: string;
+      descStrong: string;
+      descSuffix: string;
+      tabLayouts: string;
+      tabQrSwap: string;
+      tabYoutube: string;
+      layoutEndToEnd: string;
+      layoutEndToEndDesc: string;
+      layoutFloating: string;
+      layoutFloatingDesc: string;
+      layoutSpaced: string;
+      layoutSpacedDesc: string;
+      layoutBeside: string;
+      layoutBesideDesc: string;
+      layoutCustom: string;
+      layoutCustomDesc: string;
+      webrtcConnected: string;
+      qrHeading: string;
+      qrDesc: string;
+      scanToPair: string;
+      zeroAppInstall: string;
+      camSwapBadge: string;
+      ytTitle: string;
+      ytSubtitle: string;
+      ytComplete: string;
+      ytUploading: string;
+      ytSuccessMsg: string;
+      ytUnlistedReady: string;
+      ytVisibility: string;
+      ytApiRoute: string;
+      card1Title: string;
+      card1Desc: string;
+      card2Title: string;
+      card2Desc: string;
+      card3Title: string;
+      card3Desc: string;
+    };
+    comparison: {
+      eyebrow: string;
+      title: string;
+      readFaq: string;
+      colCapability: string;
+      colFsr: string;
+      colOthers: string;
+      rows: Array<{
+        feature: string;
+        fsr: string;
+        others: string;
+      }>;
+    };
+    finalCta: {
+      title: string;
+      subtitle: string;
+      button: string;
+    };
+  };
 }
